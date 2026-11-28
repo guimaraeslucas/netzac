@@ -17,6 +17,9 @@ netzac/
 ├── meson.build
 ├── meson_options.txt
 ├── share/applications/zacos9-netzac.desktop
+├── resources/html/
+│   ├── en/                     # extracted source pages (from the .pot / C++)
+│   └── <lang>/                 # ar, de, es, fr_CA, fr_FR, it, ja, pt, ru, zh_CN
 ├── po/
 │   ├── meson.build
 │   ├── LINGUAS
@@ -41,6 +44,60 @@ netzac/
     ├── netzacwindow.h / netzacwindow.cpp
     └── main.cpp
 ```
+
+## Built-in HTML Pages (`resources/html`)
+
+The built-in `about:` pages and the Navigator start page are kept as plain HTML
+resources instead of string literals, so they can be reviewed, diffed and translated
+without touching C++. Every page exists once per language directory, always under the
+same English file name:
+
+```
+resources/html/<lang>/<filename>.html
+```
+
+`<lang>` matches `po/LINGUAS` (`ar`, `de`, `es`, `fr_CA`, `fr_FR`, `it`, `ja`, `pt`,
+`ru`, `zh_CN`) plus `en` (default).
+
+| File | Extracted from | Purpose |
+|---|---|---|
+| `index.html` | `navigatorStartHtmlPage()` in `netzacwindow.cpp` | Navigator start page (`about:navigator`, `about:netzac`): brand heading and the DuckDuckGo search form. Placeholders: `%1` title, `%2` search placeholder, `%3` search button label. |
+| `retro-page.html` | `retroHtmlPage()` in `netzacwindow.cpp` | Platinum page shell shared by every other built-in page. Placeholders: `%1` title, `%2` subtitle, `%3` body, `%4` footer. |
+| `welcome.html` | `.pot` line 52 | Welcome body: the four quick-link cards plus the credits & community box. |
+| `chat-quick-link.html` | `.pot` line 36 | `about:chat` / `about:news` body. |
+| `git-quick-link.html` | `.pot` line 40 | `about:git` / `about:composer` body. |
+| `mail-quick-link.html` | `.pot` line 44 | `about:mail` body. |
+| `keyboard-shortcuts.html` | `.pot` line 56 | `about:help` body: the keyboard shortcut list. |
+| `unknown-location.html` | `.pot` line 48 | Fallback body for an unknown built-in location. |
+
+The body fragments are copied verbatim from the matching `msgstr` of each `.po` file,
+so a missing translation there becomes a missing translation here. `index.html` and
+`retro-page.html` contain no translatable text, so they are byte-identical in every
+language directory.
+
+The catalog bodies (including the `credits-box` wrapper and heading) are the richer
+variants shipped in the translation catalogs; `netzacwindow.cpp` still builds shorter
+inline equivalents for the same `about:` pages, so keep both in sync whenever the
+catalogs are regenerated.
+
+### Using the resources from Qt
+
+Keep the file names identical across languages: the lookup path is derived from the
+active language only, never from a per-language file name.
+
+```xml
+<!-- shell/netzac/netzac.qrc -->
+<qresource prefix="/netzac">
+  <file alias="html/en/index.html">../../resources/html/en/index.html</file>
+  <file alias="html/pt/index.html">../../resources/html/pt/index.html</file>
+</qresource>
+```
+
+`shell/netzac/meson.build` already compiles the resource collection with
+`qt6.compile_resources(name: 'netzac_resources', sources: 'netzac.qrc')`, so adding
+entries to `netzac.qrc` is enough; a CMake based build would use `qt_add_resources`
+with the same `PREFIX /netzac` instead. Page contents are then read with
+`QFile(QStringLiteral(":/netzac/html/%1/index.html").arg(lang))`.
 
 ## Tabs and the Netzac Ad Blocker
 

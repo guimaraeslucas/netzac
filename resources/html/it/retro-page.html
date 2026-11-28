@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>%1</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 20px 36px 20px;
+    background-color: #e8e8e8;
+    color: #000000;
+    font-family: 'ZacOS 9 System', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .page {
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  h1 {
+    margin: 0 0 4px 0;
+    font-size: 20px;
+    font-weight: bold;
+    color: #005a5a;
+  }
+  .subtitle {
+    margin: 0 0 14px 0;
+    color: #444444;
+    font-size: 12px;
+  }
+  hr {
+    border: none;
+    border-top: 1px solid #b0b0b0;
+    margin: 14px 0;
+  }
+  .shortcut-list {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0;
+  }
+  .shortcut-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 4px;
+    border-bottom: 1px solid #d0d0d0;
+  }
+  .shortcut-list li:last-child { border-bottom: none; }
+  a { color: #0000ee; }
+  a:visited { color: #551a8b; }
+  code {
+    font-family: monospace;
+    font-size: 12px;
+    background: #dcdcdc;
+    padding: 1px 5px;
+    border: 1px solid #999999;
+  }
+  .footer {
+    margin-top: 18px;
+    font-size: 11px;
+    color: #555555;
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <h1>%1</h1>
+    <p class="subtitle">%2</p>
+    <hr>
+    %3
+    <hr>
+    <div class="footer">%4</div>
+  </div>
+</body>
+</html>
