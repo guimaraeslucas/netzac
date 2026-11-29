@@ -178,6 +178,8 @@ public:
     void recordUrl(const QString &url);
     void setReadOnly(bool readOnly);
     bool isReadOnly() const;
+    void focusAndSelect();
+    bool hasInputFocus() const;
 
 signals:
     void urlSubmitted(const QString &url);

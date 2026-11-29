@@ -1,6 +1,6 @@
-# Netzac Navigator 1.0 for ZacOS 9
+# Netzac Navigator 1.0 for ZacOS 9 and Windows
 <p align="center">
-<img src="share/icons/hicolor/scalable/apps/netzac.svg" width="64">
+<img src="share/icons/hicolor/scalable/apps/netzac.svg" width="64"> <img src="netzac-throbber.svg" width="64">
 </p>
 
 <img src="https://g3pix.com.br/libs/software/netzac/6.png">

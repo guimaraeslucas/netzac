@@ -1940,3 +1940,27 @@ msgstr "启用节能模式（冻结并丢弃非活动窗口）"
 #: shell/netzac/dialogs.cpp
 msgid "Freezes unfocused windows after 5 minutes and discards them after 2 hours (or when available memory drops below 15%). Also activates automatically when system energy saving mode is on."
 msgstr "在窗口失去焦点 5 分钟后冻结，并在 2 小时后（或可用内存低于 15% 时）丢弃。当系统开启节能模式时也会自动启用。"
+
+#: shell/netzac/dialogs.cpp
+msgid "It looks like it's your first time here. Would you like to customize your browsing style? You can always change this later in Preferences."
+msgstr "看起来这是您第一次使用。您想要自定义浏览界面风格吗？您随时可以在偏好设置中更改。"
+
+#: shell/netzac/dialogs.cpp
+msgid "ZacOS 9 Style"
+msgstr "ZacOS 9 风格"
+
+#: shell/netzac/dialogs.cpp
+msgid "Classic Platinum look inspired by Mac OS 8/9 and Netscape Navigator."
+msgstr "灵感源自 Mac OS 8/9 与 Netscape Navigator 的经典 Platinum 外观。"
+
+#: shell/netzac/dialogs.cpp
+msgid "System Style"
+msgstr "系统风格"
+
+#: shell/netzac/dialogs.cpp
+msgid "Use your operating system's native interface style."
+msgstr "使用您操作系统的原生界面风格。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Continue"
+msgstr "继续"

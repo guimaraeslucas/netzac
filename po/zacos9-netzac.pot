@@ -1944,3 +1944,27 @@ msgstr ""
 #: shell/netzac/dialogs.cpp
 msgid "Freezes unfocused windows after 5 minutes and discards them after 2 hours (or when available memory drops below 15%). Also activates automatically when system energy saving mode is on."
 msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "It looks like it's your first time here. Would you like to customize your browsing style? You can always change this later in Preferences."
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "ZacOS 9 Style"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Classic Platinum look inspired by Mac OS 8/9 and Netscape Navigator."
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "System Style"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Use your operating system's native interface style."
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Continue"
+msgstr ""

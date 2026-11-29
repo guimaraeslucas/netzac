@@ -362,3 +362,30 @@ private:
     QPushButton *m_saveBtn = nullptr;
     QLabel *m_feedbackLbl = nullptr;
 };
+
+class WelcomeThemeDialog : public PlatinumDialog {
+    Q_OBJECT
+
+public:
+    explicit WelcomeThemeDialog(
+        NetzacPreferences::UiTheme initialTheme,
+        bool systemPrefersDark = false,
+        QWidget *parent = nullptr);
+
+    NetzacPreferences::UiTheme selectedTheme() const;
+
+public slots:
+    void reject() override;
+
+private:
+    void updateSelectionUi(bool previewTheme);
+
+    NetzacPreferences::UiTheme m_initialTheme;
+    NetzacPreferences::UiTheme m_zacos9Theme;
+    QRadioButton *m_zacos9Radio = nullptr;
+    QRadioButton *m_systemRadio = nullptr;
+    QRadioButton *m_systemLightRadio = nullptr;
+    QRadioButton *m_systemDarkRadio = nullptr;
+    QWidget *m_zacos9Panel = nullptr;
+    QWidget *m_systemPanel = nullptr;
+};

@@ -687,6 +687,20 @@ bool PlatinumLocationBar::isReadOnly() const
     return m_edit->isReadOnly();
 }
 
+void PlatinumLocationBar::focusAndSelect()
+{
+    if (!m_edit || m_edit->isReadOnly())
+        return;
+    m_selectAllOnMouseUp = false;
+    m_edit->setFocus(Qt::ShortcutFocusReason);
+    m_edit->selectAll();
+}
+
+bool PlatinumLocationBar::hasInputFocus() const
+{
+    return m_edit && m_edit->hasFocus();
+}
+
 bool PlatinumLocationBar::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == m_edit) {

@@ -12,6 +12,7 @@
 #include <QFileInfo>
 #include <QIcon>
 #include <QStringList>
+#include <QStyleHints>
 #include <QUrl>
 #include <QWebEngineDownloadRequest>
 #include <QWebEngineProfile>
@@ -108,8 +109,25 @@ int main(int argc, char *argv[])
         }
     }
 #endif
-    const NetzacPreferences initialPrefs = NetzacPreferences::load();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    const bool systemPrefersDark =
+        (app.styleHints()->colorScheme() == Qt::ColorScheme::Dark);
+#else
+    const bool systemPrefersDark = false;
+#endif
+    NetzacPreferences initialPrefs = NetzacPreferences::load();
     applyZacos9Theme(app, initialPrefs.uiTheme);
+
+    if (!initialPrefs.uiThemePrompted) {
+        app.setQuitOnLastWindowClosed(false);
+        WelcomeThemeDialog welcomeDlg(initialPrefs.uiTheme, systemPrefersDark);
+        if (welcomeDlg.exec() == QDialog::Accepted)
+            initialPrefs.uiTheme = welcomeDlg.selectedTheme();
+        app.setQuitOnLastWindowClosed(true);
+        initialPrefs.uiThemePrompted = true;
+        initialPrefs.save();
+        applyZacos9Theme(app, initialPrefs.uiTheme);
+    }
 
     NetzacPreferences::ensureDesktopEntryRegistered();
     initialPrefs.apply(netzacProfile());

@@ -1940,3 +1940,27 @@ msgstr "Activer le mode Économie d'énergie (geler et décharger les fenêtres 
 #: shell/netzac/dialogs.cpp
 msgid "Freezes unfocused windows after 5 minutes and discards them after 2 hours (or when available memory drops below 15%). Also activates automatically when system energy saving mode is on."
 msgstr "Gèle les fenêtres inactives après 5 minutes et les décharge après 2 heures (ou lorsque la mémoire disponible passe sous 15 %). S'active aussi automatiquement lorsque le mode économie d'énergie du système est activé."
+
+#: shell/netzac/dialogs.cpp
+msgid "It looks like it's your first time here. Would you like to customize your browsing style? You can always change this later in Preferences."
+msgstr "Il semble que ce soit votre première fois ici. Souhaitez-vous personnaliser votre style de navigation ? Vous pourrez toujours modifier cela plus tard dans les Préférences."
+
+#: shell/netzac/dialogs.cpp
+msgid "ZacOS 9 Style"
+msgstr "Style ZacOS 9"
+
+#: shell/netzac/dialogs.cpp
+msgid "Classic Platinum look inspired by Mac OS 8/9 and Netscape Navigator."
+msgstr "Apparence Platinum classique inspirée de Mac OS 8/9 et Netscape Navigator."
+
+#: shell/netzac/dialogs.cpp
+msgid "System Style"
+msgstr "Style du système"
+
+#: shell/netzac/dialogs.cpp
+msgid "Use your operating system's native interface style."
+msgstr "Utilisez le style d'interface natif de votre système d'exploitation."
+
+#: shell/netzac/dialogs.cpp
+msgid "Continue"
+msgstr "Continuer"

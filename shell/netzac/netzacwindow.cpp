@@ -344,6 +344,8 @@ NetzacWindow::NetzacWindow(
     connect(m_tabBar, &PlatinumTabBar::tabCloseRequested, this, &NetzacWindow::closeTab);
     connect(m_tabBar, &PlatinumTabBar::newTabRequested, this, [this]() {
         newTab(m_prefs.homeUrl, true);
+        focusLocationBar();
+        QTimer::singleShot(0, this, &NetzacWindow::focusLocationBar);
     });
     connect(m_tabBar, &PlatinumTabBar::tabMoveRequested, this, &NetzacWindow::moveTab);
     connect(m_tabBar, &PlatinumTabBar::tabDetachRequested, this, &NetzacWindow::detachTab);
@@ -398,6 +400,8 @@ NetzacWindow::NetzacWindow(
     }
     updateTabBarPlacement();
     applyPopupRestrictions();
+    if (!m_popupOpts.isPopup && !m_popupOpts.hideToolbar && loadInitial && initialUrl.isEmpty())
+        QTimer::singleShot(0, this, &NetzacWindow::focusLocationBar);
 
     connect(
         PreferencesBus::instance(),
@@ -595,8 +599,11 @@ void NetzacWindow::buildMenus()
             &QAction::triggered, this, &NetzacWindow::newWindow);
     m_actNewTab = addMenuAction(fileMenu, ztr("New Tab"), QKeySequence(QStringLiteral("Ctrl+T")));
     connect(m_actNewTab, &QAction::triggered, this, [this]() {
-        if (m_prefs.linkOpenMode == NetzacPreferences::LinkOpenMode::Tabs && !m_popupOpts.isPopup)
+        if (m_prefs.linkOpenMode == NetzacPreferences::LinkOpenMode::Tabs && !m_popupOpts.isPopup) {
             newTab(m_prefs.homeUrl, true);
+            focusLocationBar();
+            QTimer::singleShot(0, this, &NetzacWindow::focusLocationBar);
+        }
     });
     m_actCloseTab = addMenuAction(fileMenu, ztr("Close Tab"), QKeySequence(QStringLiteral("Ctrl+W")));
     connect(m_actCloseTab, &QAction::triggered, this, [this]() {
@@ -953,7 +960,11 @@ void NetzacWindow::buildToolbars()
     locLay->addWidget(m_pageProxy);
 
     m_urlBar = new PlatinumLocationBar(m_visitedUrls);
-    connect(m_urlBar, &PlatinumLocationBar::urlSubmitted, this, &NetzacWindow::navigateTo);
+    connect(m_urlBar, &PlatinumLocationBar::urlSubmitted, this, [this](const QString &url) {
+        if (NetzacWebView *v = webView())
+            v->setFocus();
+        navigateTo(url);
+    });
     locLay->addWidget(m_urlBar, 1);
 
     m_locToolbar = new CollapsibleToolbar(ztr("Location Toolbar"), locBody, this);
@@ -1147,6 +1158,8 @@ int NetzacWindow::newTab(const QString &url, bool switchTo)
         win->show();
         win->raise();
         win->activateWindow();
+        if (url.isEmpty() || url == m_prefs.homeUrl)
+            QTimer::singleShot(0, win, &NetzacWindow::focusLocationBar);
         return -1;
     }
     return createTabInternal(url, switchTo, !url.isEmpty());
@@ -2084,7 +2097,8 @@ void NetzacWindow::onTabUrlChanged(NetzacWebView *view, const QUrl &qurl)
         NetzacPreferences::saveLastUrl(urlStr);
 
     if (idx == m_currentTabIndex) {
-        m_urlBar->setText(urlStr);
+        if (!m_urlBar->hasInputFocus())
+            m_urlBar->setText(urlStr);
         const bool isWeb = urlStr.startsWith(QLatin1String("http://"))
             || urlStr.startsWith(QLatin1String("https://"));
         m_locationLabel->setText(isWeb ? ztr("Netsite:") : ztr("Location:"));
@@ -2630,11 +2644,23 @@ void NetzacWindow::manageBookmarks()
     dlg.exec();
 }
 
+void NetzacWindow::focusLocationBar()
+{
+    if (m_popupOpts.isPopup || !m_urlBar || m_urlBar->isReadOnly())
+        return;
+    if (m_locToolbar && m_locToolbar->isVisible()) {
+        m_locToolbar->setCollapsed(false);
+        m_urlBar->focusAndSelect();
+    }
+}
+
 void NetzacWindow::newWindow()
 {
     auto *win = new NetzacWindow();
     win->setAttribute(Qt::WA_DeleteOnClose);
     win->show();
+    win->raise();
+    win->activateWindow();
 }
 
 void NetzacWindow::openLocationDialog()

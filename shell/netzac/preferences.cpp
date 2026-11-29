@@ -158,6 +158,7 @@ NetzacPreferences NetzacPreferences::defaults()
     prefs.enablePlatinumScrollbars = true;
     prefs.scrollbarAccent = QStringLiteral("system");
     prefs.uiTheme = UiTheme::Platinum;
+    prefs.uiThemePrompted = false;
     prefs.forceCustomFonts = false;
     prefs.proportionalFontStyle = ProportionalFontStyle::SansSerif;
     prefs.serifFont.clear();
@@ -242,6 +243,9 @@ NetzacPreferences NetzacPreferences::load()
         s.value(QStringLiteral("appearance/uiTheme"), int(prefs.uiTheme)).toInt(),
         3);
     prefs.uiTheme = static_cast<UiTheme>(themeVal);
+    prefs.uiThemePrompted = s.value(
+        QStringLiteral("appearance/uiThemePrompted"),
+        prefs.uiThemePrompted).toBool();
     prefs.forceCustomFonts = s.value(
         QStringLiteral("appearance/forceCustomFonts"),
         prefs.forceCustomFonts).toBool();
@@ -384,6 +388,7 @@ void NetzacPreferences::save() const
         s.setValue(QStringLiteral("appearance/enablePlatinumScrollbars"), enablePlatinumScrollbars);
         s.setValue(QStringLiteral("appearance/scrollbarAccent"), scrollbarAccent);
         s.setValue(QStringLiteral("appearance/uiTheme"), int(uiTheme));
+        s.setValue(QStringLiteral("appearance/uiThemePrompted"), uiThemePrompted);
         s.setValue(QStringLiteral("appearance/forceCustomFonts"), forceCustomFonts);
         s.setValue(QStringLiteral("appearance/proportionalFontStyle"), int(proportionalFontStyle));
         s.setValue(QStringLiteral("appearance/serifFont"), serifFont);

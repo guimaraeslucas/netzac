@@ -31,6 +31,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -54,6 +55,8 @@
 #include <QWebEngineCookieStore>
 #include <QWebEngineDownloadRequest>
 #include <QWebEngineProfile>
+
+#include <functional>
 
 QPushButton *makeDialogButton(const QString &text, bool isDefault, QWidget *parent)
 {
@@ -3304,4 +3307,296 @@ PageSourceDialog::PageSourceDialog(
     connect(closeBtn, &QPushButton::clicked, this, &QDialog::accept);
     btnRow->addWidget(closeBtn);
     lay->addLayout(btnRow);
+}
+
+namespace {
+
+class ThemeChoicePanel : public QWidget {
+public:
+    explicit ThemeChoicePanel(std::function<void()> onClick, QWidget *parent = nullptr)
+        : QWidget(parent)
+        , m_onClick(std::move(onClick))
+    {
+        setCursor(Qt::PointingHandCursor);
+    }
+
+    void setSelected(bool selected)
+    {
+        if (m_selected != selected) {
+            m_selected = selected;
+            update();
+        }
+    }
+
+protected:
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton && m_onClick)
+            m_onClick();
+        QWidget::mousePressEvent(event);
+    }
+
+    void enterEvent(QEnterEvent *event) override
+    {
+        m_hovered = true;
+        update();
+        QWidget::enterEvent(event);
+    }
+
+    void leaveEvent(QEvent *event) override
+    {
+        m_hovered = false;
+        update();
+        QWidget::leaveEvent(event);
+    }
+
+    void paintEvent(QPaintEvent * /*event*/) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, false);
+        const PlatinumColors c = platinumColors(palette());
+
+        QColor fill = c.window;
+        if (m_selected) {
+            fill = c.base;
+        } else if (m_hovered) {
+            fill = QColor(
+                (c.window.red() * 65 + c.base.red() * 35) / 100,
+                (c.window.green() * 65 + c.base.green() * 35) / 100,
+                (c.window.blue() * 65 + c.base.blue() * 35) / 100);
+        }
+        p.fillRect(rect(), fill);
+
+        if (m_selected) {
+            p.setPen(QPen(c.highlight, 2));
+            p.drawRect(1, 1, width() - 3, height() - 3);
+        } else {
+            p.setPen(QPen(m_hovered ? c.dark : c.mid, 1));
+            p.drawRect(0, 0, width() - 1, height() - 1);
+        }
+    }
+
+private:
+    std::function<void()> m_onClick;
+    bool m_selected = false;
+    bool m_hovered = false;
+};
+
+}  // namespace
+
+WelcomeThemeDialog::WelcomeThemeDialog(
+    NetzacPreferences::UiTheme initialTheme,
+    bool systemPrefersDark,
+    QWidget *parent)
+    : PlatinumDialog(parent)
+    , m_initialTheme(initialTheme)
+{
+    m_zacos9Theme = (initialTheme == NetzacPreferences::UiTheme::Zacos9 || !hasZacos9Style())
+        ? NetzacPreferences::UiTheme::Zacos9
+        : NetzacPreferences::UiTheme::Platinum;
+
+    setWindowTitle(ztr("Welcome to Netzac"));
+    setMinimumWidth(560);
+
+    auto *root = new QVBoxLayout(this);
+    root->setContentsMargins(16, 16, 16, 14);
+    root->setSpacing(12);
+
+    auto *titleLbl = new QLabel(ztr("Welcome to Netzac"), this);
+    titleLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 14, true));
+    root->addWidget(titleLbl);
+
+    auto *msgLbl = new QLabel(
+        ztr("It looks like it's your first time here. Would you like to customize your browsing style? You can always change this later in Preferences."),
+        this);
+    msgLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
+    msgLbl->setWordWrap(true);
+    root->addWidget(msgLbl);
+
+    auto *topSep = new QFrame(this);
+    topSep->setFrameShape(QFrame::HLine);
+    topSep->setFrameShadow(QFrame::Sunken);
+    root->addWidget(topSep);
+
+    auto *styleGroup = new QButtonGroup(this);
+    auto *toneGroup = new QButtonGroup(this);
+
+    auto *choicesRow = new QHBoxLayout();
+    choicesRow->setSpacing(12);
+
+    // Left column: ZacOS 9 Style
+    auto *zacosPanel = new ThemeChoicePanel(
+        [this]() {
+            if (m_zacos9Radio)
+                m_zacos9Radio->setChecked(true);
+        },
+        this);
+    m_zacos9Panel = zacosPanel;
+    auto *zacosLay = new QVBoxLayout(zacosPanel);
+    zacosLay->setContentsMargins(14, 14, 14, 14);
+    zacosLay->setSpacing(8);
+
+    auto *zacosIconLbl = new QLabel(zacosPanel);
+    zacosIconLbl->setPixmap(makeAlertIcon(QStringLiteral("theme_zacos9"), 48));
+    zacosIconLbl->setFixedSize(48, 48);
+    zacosIconLbl->setAlignment(Qt::AlignCenter);
+    zacosLay->addWidget(zacosIconLbl, 0, Qt::AlignHCenter);
+
+    m_zacos9Radio = new QRadioButton(ztr("ZacOS 9 Style"), zacosPanel);
+    m_zacos9Radio->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12, true));
+    styleGroup->addButton(m_zacos9Radio);
+    zacosLay->addWidget(m_zacos9Radio, 0, Qt::AlignHCenter);
+
+    auto *zacosHintLbl = new QLabel(
+        ztr("Classic Platinum look inspired by Mac OS 8/9 and Netscape Navigator."),
+        zacosPanel);
+    zacosHintLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 10));
+    zacosHintLbl->setAlignment(Qt::AlignCenter);
+    zacosHintLbl->setWordWrap(true);
+    zacosLay->addWidget(zacosHintLbl);
+    zacosLay->addStretch(1);
+
+    choicesRow->addWidget(zacosPanel, 1);
+
+    // Vertical divider separating ZacOS 9 Style and System Style
+    auto *vsep = new QFrame(this);
+    vsep->setFrameShape(QFrame::VLine);
+    vsep->setFrameShadow(QFrame::Sunken);
+    choicesRow->addWidget(vsep);
+
+    // Right column: System Style (Light / Dark)
+    auto *systemPanel = new ThemeChoicePanel(
+        [this]() {
+            if (m_systemRadio)
+                m_systemRadio->setChecked(true);
+        },
+        this);
+    m_systemPanel = systemPanel;
+    auto *systemLay = new QVBoxLayout(systemPanel);
+    systemLay->setContentsMargins(14, 14, 14, 14);
+    systemLay->setSpacing(8);
+
+    auto *systemIconLbl = new QLabel(systemPanel);
+    systemIconLbl->setPixmap(makeAlertIcon(QStringLiteral("theme_system"), 48));
+    systemIconLbl->setFixedSize(48, 48);
+    systemIconLbl->setAlignment(Qt::AlignCenter);
+    systemLay->addWidget(systemIconLbl, 0, Qt::AlignHCenter);
+
+    m_systemRadio = new QRadioButton(ztr("System Style"), systemPanel);
+    m_systemRadio->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12, true));
+    styleGroup->addButton(m_systemRadio);
+    systemLay->addWidget(m_systemRadio, 0, Qt::AlignHCenter);
+
+    auto *systemHintLbl = new QLabel(
+        ztr("Use your operating system's native interface style."),
+        systemPanel);
+    systemHintLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 10));
+    systemHintLbl->setAlignment(Qt::AlignCenter);
+    systemHintLbl->setWordWrap(true);
+    systemLay->addWidget(systemHintLbl);
+
+    auto *toneRow = new QHBoxLayout();
+    toneRow->setSpacing(12);
+    toneRow->addStretch(1);
+    m_systemLightRadio = new QRadioButton(ztr("Light"), systemPanel);
+    m_systemLightRadio->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11));
+    m_systemDarkRadio = new QRadioButton(ztr("Dark"), systemPanel);
+    m_systemDarkRadio->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11));
+    toneGroup->addButton(m_systemLightRadio);
+    toneGroup->addButton(m_systemDarkRadio);
+    toneRow->addWidget(m_systemLightRadio);
+    toneRow->addWidget(m_systemDarkRadio);
+    toneRow->addStretch(1);
+    systemLay->addLayout(toneRow);
+    systemLay->addStretch(1);
+
+    choicesRow->addWidget(systemPanel, 1);
+    root->addLayout(choicesRow);
+
+    auto *bottomSep = new QFrame(this);
+    bottomSep->setFrameShape(QFrame::HLine);
+    bottomSep->setFrameShadow(QFrame::Sunken);
+    root->addWidget(bottomSep);
+
+    auto *btnRow = new QHBoxLayout();
+    btnRow->addStretch(1);
+    QPushButton *continueBtn = makeDialogButton(ztr("Continue"), true, this);
+    continueBtn->setMinimumWidth(96);
+    connect(continueBtn, &QPushButton::clicked, this, &QDialog::accept);
+    btnRow->addWidget(continueBtn);
+    root->addLayout(btnRow);
+
+    if (initialTheme == NetzacPreferences::UiTheme::Light) {
+        m_systemRadio->setChecked(true);
+        m_systemLightRadio->setChecked(true);
+    } else if (initialTheme == NetzacPreferences::UiTheme::Dark) {
+        m_systemRadio->setChecked(true);
+        m_systemDarkRadio->setChecked(true);
+    } else {
+        m_zacos9Radio->setChecked(true);
+        if (systemPrefersDark)
+            m_systemDarkRadio->setChecked(true);
+        else
+            m_systemLightRadio->setChecked(true);
+    }
+
+    updateSelectionUi(false);
+
+    connect(m_zacos9Radio, &QRadioButton::toggled, this, [this](bool checked) {
+        if (checked)
+            updateSelectionUi(true);
+    });
+    connect(m_systemRadio, &QRadioButton::toggled, this, [this](bool checked) {
+        if (checked)
+            updateSelectionUi(true);
+    });
+    connect(m_systemLightRadio, &QRadioButton::toggled, this, [this](bool checked) {
+        if (!checked)
+            return;
+        if (!m_systemRadio->isChecked())
+            m_systemRadio->setChecked(true);
+        else
+            updateSelectionUi(true);
+    });
+    connect(m_systemDarkRadio, &QRadioButton::toggled, this, [this](bool checked) {
+        if (!checked)
+            return;
+        if (!m_systemRadio->isChecked())
+            m_systemRadio->setChecked(true);
+        else
+            updateSelectionUi(true);
+    });
+
+    adjustSize();
+}
+
+NetzacPreferences::UiTheme WelcomeThemeDialog::selectedTheme() const
+{
+    if (m_systemRadio && m_systemRadio->isChecked()) {
+        return (m_systemDarkRadio && m_systemDarkRadio->isChecked())
+            ? NetzacPreferences::UiTheme::Dark
+            : NetzacPreferences::UiTheme::Light;
+    }
+    return m_zacos9Theme;
+}
+
+void WelcomeThemeDialog::reject()
+{
+    if (auto *app = qobject_cast<QApplication *>(QApplication::instance()))
+        applyZacos9Theme(*app, m_initialTheme);
+    PlatinumDialog::reject();
+}
+
+void WelcomeThemeDialog::updateSelectionUi(bool previewTheme)
+{
+    const bool useSystem = (m_systemRadio && m_systemRadio->isChecked());
+    if (auto *panel = static_cast<ThemeChoicePanel *>(m_zacos9Panel))
+        panel->setSelected(!useSystem);
+    if (auto *panel = static_cast<ThemeChoicePanel *>(m_systemPanel))
+        panel->setSelected(useSystem);
+
+    if (previewTheme) {
+        if (auto *app = qobject_cast<QApplication *>(QApplication::instance()))
+            applyZacos9Theme(*app, selectedTheme());
+    }
 }

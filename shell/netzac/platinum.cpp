@@ -900,6 +900,240 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.setPen(goldLight);
         p.drawPoint(33, 29);
         p.drawPoint(34, 29);
+    } else if (kind == QLatin1String("theme_zacos9")) {
+        if (size != 48)
+            p.scale(qreal(size) / 48.0, qreal(size) / 48.0);
+
+        // Classic compact all-in-one desktop computer (original ZacOS 9 Platinum tribute)
+        // Subtle bottom-right drop shadow
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(QStringLiteral("#7e768e")));
+        p.drawPolygon(QPolygon({
+            QPoint(11, 6), QPoint(39, 6), QPoint(40, 7), QPoint(40, 41),
+            QPoint(38, 42), QPoint(38, 46), QPoint(13, 46), QPoint(11, 41),
+        }));
+
+        // Stepped Platinum pedestal base (x: 11..36, y: 40..44)
+        p.setPen(black);
+        p.setBrush(QColor(QStringLiteral("#d8d2e6")));
+        p.drawRect(11, 40, 25, 4);
+        p.setPen(purple);
+        p.drawLine(12, 40, 35, 40);
+        p.setPen(white);
+        p.drawLine(12, 41, 12, 43);
+        p.setPen(purpleLight);
+        p.drawLine(15, 42, 32, 42);
+
+        // Tall chamfered Platinum CRT body (x: 9..38, y: 4..39)
+        const QPolygon body({
+            QPoint(10, 4), QPoint(37, 4), QPoint(38, 5), QPoint(38, 38),
+            QPoint(37, 39), QPoint(10, 39), QPoint(9, 38), QPoint(9, 5),
+        });
+        p.setPen(black);
+        p.setBrush(QColor(QStringLiteral("#e8e4ef")));
+        p.drawPolygon(body);
+
+        // Top-left bevel highlights & bottom-right shadow strokes
+        p.setPen(white);
+        p.drawLine(10, 5, 36, 5);
+        p.drawLine(10, 5, 10, 37);
+        p.setPen(pinkLight);
+        p.drawLine(11, 6, 35, 6);
+        p.drawLine(11, 6, 11, 36);
+        p.setPen(QColor(QStringLiteral("#b4a6cc")));
+        p.drawLine(11, 38, 37, 38);
+        p.drawLine(37, 6, 37, 38);
+        p.setPen(purpleLight);
+        p.drawLine(12, 37, 36, 37);
+        p.drawLine(36, 7, 36, 37);
+
+        // Recessed CRT bezel (x: 13..34, y: 8..25)
+        p.setPen(purpleDark);
+        p.drawLine(13, 8, 34, 8);
+        p.drawLine(13, 8, 13, 25);
+        p.setPen(white);
+        p.drawLine(13, 25, 34, 25);
+        p.drawLine(34, 8, 34, 25);
+
+        // Inner CRT screen (x: 14..33, y: 9..24)
+        p.setPen(black);
+        p.setBrush(QColor(QStringLiteral("#e4daf2")));
+        p.drawRect(14, 9, 19, 15);
+        p.setPen(Qt::NoPen);
+        p.setBrush(pinkSoft);
+        p.drawRect(15, 10, 18, 8);
+        // Platinum pinstripe title bar at top of screen
+        p.setPen(purple);
+        p.drawLine(15, 10, 32, 10);
+        p.setPen(purpleMidLight);
+        p.drawLine(15, 11, 32, 11);
+        // Screen top-left glint
+        p.setPen(white);
+        p.drawLine(15, 12, 15, 18);
+
+        // Bold pixel-art "Z" centered inside the screen (x: 19..28, y: 13..22)
+        // Drop shadow
+        p.setPen(Qt::NoPen);
+        p.setBrush(purpleDark);
+        p.drawRect(20, 15, 9, 1);
+        p.drawRect(25, 16, 3, 1);
+        p.drawRect(24, 17, 3, 1);
+        p.drawRect(23, 18, 3, 1);
+        p.drawRect(22, 19, 3, 1);
+        p.drawRect(21, 20, 3, 1);
+        p.drawRect(20, 23, 10, 1);
+
+        // Main purple "Z" body
+        p.setBrush(purple);
+        p.drawRect(19, 13, 10, 2);
+        p.drawRect(25, 15, 3, 1);
+        p.drawRect(24, 16, 3, 1);
+        p.drawRect(23, 17, 3, 1);
+        p.drawRect(22, 18, 3, 1);
+        p.drawRect(21, 19, 3, 1);
+        p.drawRect(20, 20, 3, 1);
+        p.drawRect(19, 21, 10, 2);
+
+        // Top highlights
+        p.setPen(pinkLight);
+        p.drawLine(19, 13, 28, 13);
+        p.setPen(purpleLight);
+        p.drawLine(19, 21, 28, 21);
+
+        // Front lower panel: original Netzac purple badge (no Apple logo, no floppy slot)
+        p.setPen(black);
+        p.setBrush(purple);
+        p.drawRect(13, 29, 4, 4);
+        p.setPen(gold);
+        p.drawPoint(15, 31);
+
+        // Subtle Platinum horizontal decorative trim lines
+        p.setPen(QColor(QStringLiteral("#b4a6cc")));
+        p.drawLine(20, 30, 34, 30);
+        p.drawLine(20, 32, 34, 32);
+        p.setPen(white);
+        p.drawLine(20, 31, 34, 31);
+        p.drawLine(20, 33, 34, 33);
+    } else if (kind == QLatin1String("theme_system")) {
+        if (size != 48)
+            p.scale(qreal(size) / 48.0, qreal(size) / 48.0);
+
+        // Modern slim-bezel widescreen desktop monitor in Netzac pixel-art style
+        // Subtle bottom-right drop shadow
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(QStringLiteral("#7e768e")));
+        p.drawRect(5, 9, 41, 26);
+        p.drawRect(22, 35, 7, 7);
+        p.drawRect(15, 42, 21, 3);
+
+        // Sleek tapered neck (x: 20..27, y: 33..40) & flat stand base (x: 13..34, y: 40..43)
+        p.setPen(black);
+        p.setBrush(QColor(QStringLiteral("#d8d2e6")));
+        p.drawRect(20, 33, 7, 7);
+        p.setPen(white);
+        p.drawLine(21, 34, 21, 39);
+        p.setPen(purple);
+        p.drawLine(26, 34, 26, 39);
+        p.setPen(purpleDark);
+        p.drawLine(21, 34, 26, 34);
+
+        p.setPen(black);
+        p.setBrush(QColor(QStringLiteral("#e8e4ef")));
+        p.drawRect(13, 40, 21, 3);
+        p.setPen(white);
+        p.drawLine(14, 41, 33, 41);
+        p.setPen(purpleLight);
+        p.drawLine(14, 42, 33, 42);
+
+        // Wide slim-bezel monitor frame (x: 3..44, y: 7..33, chamfered corners)
+        const QPolygon bezel({
+            QPoint(4, 7), QPoint(43, 7), QPoint(44, 8), QPoint(44, 32),
+            QPoint(43, 33), QPoint(4, 33), QPoint(3, 32), QPoint(3, 8),
+        });
+        p.setPen(black);
+        p.setBrush(purpleDark);
+        p.drawPolygon(bezel);
+        p.setPen(purpleLight);
+        p.drawLine(4, 8, 42, 8);
+        p.drawLine(4, 8, 4, 31);
+
+        // Light-lavender chin strip along y: 30..32 with gold power dot
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(QStringLiteral("#dcd6e8")));
+        p.drawRect(4, 30, 40, 3);
+        p.setPen(white);
+        p.drawLine(4, 30, 43, 30);
+        p.setPen(black);
+        p.drawLine(4, 33, 43, 33);
+        p.setPen(gold);
+        p.drawRect(23, 31, 2, 1);
+
+        // Screen interior (x: 6..41, y: 10..29) split into Light (left) & Dark (right)
+        p.setPen(black);
+        p.setBrush(white);
+        p.drawRect(6, 10, 35, 19);
+
+        // Left half: Light modern interface
+        p.setPen(Qt::NoPen);
+        p.setBrush(pinkSoft);
+        p.drawRect(7, 11, 17, 16);
+        p.setBrush(QColor(QStringLiteral("#e4daf2")));
+        p.drawRect(7, 11, 17, 3);
+        // Tiny window dots
+        p.setPen(plumRibbon);
+        p.drawPoint(9, 12);
+        p.setPen(gold);
+        p.drawPoint(11, 12);
+        p.setPen(purple);
+        p.drawPoint(13, 12);
+        // Clean UI content bars
+        p.setPen(purple);
+        p.drawLine(9, 16, 18, 16);
+        p.drawLine(9, 17, 18, 17);
+        p.setPen(purpleMidLight);
+        p.drawLine(9, 20, 21, 20);
+        p.drawLine(9, 22, 19, 22);
+        p.drawLine(9, 24, 16, 24);
+
+        // Right half: Dark modern interface
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(QStringLiteral("#2b1f44")));
+        p.drawRect(24, 11, 17, 16);
+        p.setBrush(purpleDark);
+        p.drawRect(24, 11, 17, 3);
+        // Crescent accent highlight
+        p.setPen(gold);
+        p.drawPoint(38, 12);
+        p.drawPoint(37, 13);
+        p.setPen(goldLight);
+        p.drawPoint(38, 13);
+        // Luminous content bars
+        p.setPen(pinkLight);
+        p.drawLine(26, 16, 35, 16);
+        p.drawLine(26, 17, 35, 17);
+        p.setPen(purpleMidLight);
+        p.drawLine(26, 20, 38, 20);
+        p.drawLine(26, 22, 36, 22);
+        p.drawLine(26, 24, 33, 24);
+
+        // Center split hairline
+        p.setPen(black);
+        p.drawLine(23, 11, 23, 26);
+
+        // Modern bottom taskbar/dock strip bridging both halves (y: 27..28)
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(QStringLiteral("#d8d2e6")));
+        p.drawRect(7, 27, 17, 2);
+        p.setBrush(purple);
+        p.drawRect(24, 27, 17, 2);
+        p.setPen(purple);
+        p.drawPoint(17, 27);
+        p.setPen(plumRibbon);
+        p.drawPoint(20, 27);
+        p.setPen(pinkLight);
+        p.drawPoint(25, 27);
+        p.setPen(gold);
+        p.drawPoint(28, 27);
     } else if (kind == QLatin1String("question")) {
         if (size != 32)
             p.scale(qreal(size) / 32.0, qreal(size) / 32.0);

@@ -88,6 +88,7 @@ public slots:
     int newTab(const QString &url = QString(), bool switchTo = true);
     void closeTab(int index);
     void switchToTab(int index);
+    void focusLocationBar();
 
 protected:
     void changeEvent(QEvent *event) override;
