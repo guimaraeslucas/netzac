@@ -2785,9 +2785,10 @@ CertificateInfoDialog::CertificateInfoDialog(
     metaCol->addWidget(locLbl);
 
     QString secSummary;
-    if (url.startsWith(QLatin1String("https://")))
+    if (url.startsWith(QLatin1String("https://"), Qt::CaseInsensitive))
         secSummary = ztr("Encrypted connection (HTTPS) — Security padlock is locked.");
-    else if (url.startsWith(QLatin1String("about:")))
+    else if (url.startsWith(QLatin1String("about:"), Qt::CaseInsensitive)
+             || url.startsWith(QLatin1String("chrome://"), Qt::CaseInsensitive))
         secSummary = ztr("Built-in Netzac Navigator local document.");
     else
         secSummary = ztr("Unencrypted connection (HTTP) — Information sent over this connection is not encrypted.");

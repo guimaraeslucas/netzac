@@ -897,6 +897,8 @@ QWebEngineProfile *netzacProfile()
             ws->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, true);
             ws->setAttribute(QWebEngineSettings::FullScreenSupportEnabled, true);
             ws->setAttribute(QWebEngineSettings::ScreenCaptureEnabled, true);
+            ws->setAttribute(QWebEngineSettings::PluginsEnabled, true);
+            ws->setAttribute(QWebEngineSettings::PdfViewerEnabled, true);
         }
         installNetzacScripts(s_profile, NetzacPreferences::load());
     }
@@ -1047,6 +1049,8 @@ void NetzacPreferences::apply(QWebEngineProfile *profile) const
         ws->setAttribute(QWebEngineSettings::ScreenCaptureEnabled, true);
         ws->setAttribute(QWebEngineSettings::PlaybackRequiresUserGesture, !autoplayMedia);
         ws->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, true);
+        ws->setAttribute(QWebEngineSettings::PluginsEnabled, true);
+        ws->setAttribute(QWebEngineSettings::PdfViewerEnabled, true);
         applyFontSettings(ws);
     }
     installNetzacScripts(profile, *this);

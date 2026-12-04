@@ -316,6 +316,7 @@ void installNetzacScripts(QWebEngineProfile *profile, const NetzacPreferences &p
         // requestAnimationFrame loop apply the style as soon as <html> exists.
         const QString js = QStringLiteral(
             "(function() {\n"
+            "  if (location.protocol === 'chrome-extension:' || (document.contentType || '').toLowerCase() === 'application/pdf') return;\n"
             "  if (window.__netzacScrollbarCleanup) { window.__netzacScrollbarCleanup(); }\n"
             "  var id = 'zacos9-platinum-scrollbars';\n"
             "  var css = `%1`;\n"
@@ -387,7 +388,10 @@ void installNetzacScripts(QWebEngineProfile *profile, const NetzacPreferences &p
         const QString fontCss = escapeJsTemplateLiteral(buildCustomFontsCss(prefs));
         const QString js = QStringLiteral(
             "(function() {\n"
-            "  if (location.origin === 'https://localhost' && location.pathname === '/') return;\n"
+            "  if ((location.origin === 'https://localhost' && location.pathname === '/')\n"
+            "      || location.protocol === 'chrome:'\n"
+            "      || location.protocol === 'chrome-extension:'\n"
+            "      || (document.contentType || '').toLowerCase() === 'application/pdf') return;\n"
             "  if (window.__netzacCustomFontsCleanup) { window.__netzacCustomFontsCleanup(); }\n"
             "  var id = 'zacos9-custom-fonts';\n"
             "  var css = `%1`;\n"
@@ -530,8 +534,10 @@ void applyAppearanceToPage(QWebEnginePage *page, const NetzacPreferences &prefs)
 
     const QString js = QStringLiteral(
         "(function() {\n"
+        "  var isPdfOrExt = (location.protocol === 'chrome-extension:' || (document.contentType || '').toLowerCase() === 'application/pdf');\n"
+        "  var isInternalChrome = (location.protocol === 'chrome:');\n"
         "  var sbId = 'zacos9-platinum-scrollbars';\n"
-        "  if (%1) {\n"
+        "  if (%1 && !isPdfOrExt) {\n"
         "    var sbEl = document.getElementById(sbId);\n"
         "    if (sbEl) {\n"
         "      sbEl.textContent = `%2`;\n"
@@ -551,7 +557,7 @@ void applyAppearanceToPage(QWebEnginePage *page, const NetzacPreferences &prefs)
         "  }\n"
         "  var fontId = 'zacos9-custom-fonts';\n"
         "  var isStart = (location.origin === 'https://localhost' && location.pathname === '/');\n"
-        "  if (%3 && !isStart) {\n"
+        "  if (%3 && !isStart && !isPdfOrExt && !isInternalChrome) {\n"
         "    var fEl = document.getElementById(fontId);\n"
         "    if (fEl) {\n"
         "      fEl.textContent = `%4`;\n"
@@ -704,8 +710,12 @@ void NetzacWebView::contextMenuEvent(QContextMenuEvent *event)
 
     event->accept();
 
+    const QString pageScheme = netzacPage ? netzacPage->url().scheme().toLower() : QString();
+    const bool isInternalChromePage =
+        (pageScheme == QLatin1String("chrome") || pageScheme == QLatin1String("chrome-extension"));
     if (netzacPage
         && !netzacPage->isBuiltInPage()
+        && !isInternalChromePage
         && netzacPage->settings()->testAttribute(QWebEngineSettings::JavascriptEnabled)) {
         QPointer<NetzacWebView> viewPtr(this);
         QPointer<NetzacWebPage> pagePtr(netzacPage);

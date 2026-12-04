@@ -599,6 +599,11 @@ QString CalmDomInjector::buildApplyScript(const CalmConfig &config)
     return { status: "error", removed: 0, imagesCapped: 0, tablesNormalized: 0, readerFocus: false };
   }
 
+  if ((document.contentType || "").toLowerCase() === "application/pdf"
+      || document.querySelector('embed[type="application/pdf"]')) {
+    return { status: "skipped-webapp", removed: 0, imagesCapped: 0, tablesNormalized: 0, readerFocus: false };
+  }
+
   // Idempotency guard: never apply Calm formatting twice to the same document.
   if (document.documentElement.dataset.netzacCalm === "1" && document.getElementById(STYLE_ID)) {
     return { status: "already-applied", removed: 0, imagesCapped: 0, tablesNormalized: 0, readerFocus: false };

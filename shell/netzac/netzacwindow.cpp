@@ -1181,6 +1181,8 @@ int NetzacWindow::createTabInternal(const QString &url, bool switchTo, bool load
     page->settings()->setAttribute(QWebEngineSettings::FullScreenSupportEnabled, true);
     page->settings()->setAttribute(QWebEngineSettings::ScreenCaptureEnabled, true);
     page->settings()->setAttribute(QWebEngineSettings::PlaybackRequiresUserGesture, !m_prefs.autoplayMedia);
+    page->settings()->setAttribute(QWebEngineSettings::PluginsEnabled, true);
+    page->settings()->setAttribute(QWebEngineSettings::PdfViewerEnabled, true);
     m_prefs.applyFontSettings(page->settings());
     if (m_popupOpts.hideScrollbars)
         page->settings()->setAttribute(QWebEngineSettings::ShowScrollBars, false);
@@ -2419,13 +2421,16 @@ void NetzacWindow::navigateTo(const QString &url)
     QString raw = url.trimmed();
     if (raw.isEmpty())
         return;
-    if (raw.startsWith(QLatin1String("about:"))) {
-        loadBuiltinAbout(tab, raw);
+    if (raw.startsWith(QLatin1String("about:"), Qt::CaseInsensitive)) {
+        loadBuiltinAbout(tab, raw.toLower());
         return;
     }
-    if (!raw.startsWith(QLatin1String("http://"))
-        && !raw.startsWith(QLatin1String("https://"))
-        && !raw.startsWith(QLatin1String("file://"))) {
+    const bool hasKnownScheme =
+        raw.startsWith(QLatin1String("http://"), Qt::CaseInsensitive)
+        || raw.startsWith(QLatin1String("https://"), Qt::CaseInsensitive)
+        || raw.startsWith(QLatin1String("file://"), Qt::CaseInsensitive)
+        || raw.startsWith(QLatin1String("chrome://"), Qt::CaseInsensitive);
+    if (!hasKnownScheme) {
         const bool isLocalhost = raw.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0
             || raw.startsWith(QLatin1String("localhost/"), Qt::CaseInsensitive)
             || raw.startsWith(QLatin1String("localhost:"), Qt::CaseInsensitive);
@@ -2436,10 +2441,11 @@ void NetzacWindow::navigateTo(const QString &url)
             raw.prepend(QStringLiteral("https://"));
         }
     }
+    const QUrl targetUrl(raw);
     tab->showingBuiltin = false;
     tab->page->setBuiltInPage(false);
-    tab->currentUrl = raw;
-    tab->view->setUrl(QUrl(raw));
+    tab->currentUrl = targetUrl.isValid() ? targetUrl.toString() : raw;
+    tab->view->setUrl(targetUrl);
 }
 
 void NetzacWindow::buildNavHistoryMenu(QMenu &menu, bool back)
