@@ -238,11 +238,64 @@ void applyZacos9Theme(QApplication &app, NetzacPreferences::UiTheme theme)
     for (QWidget *w : QApplication::topLevelWidgets()) {
         if (!w)
             continue;
-        w->setPalette(app.palette());
+        const bool isPrivate = w->property("netzacPrivateWindow").toBool();
+        const QPalette targetPal = isPrivate
+            ? makePrivateWindowPalette(app.palette())
+            : app.palette();
+        w->setPalette(targetPal);
         w->update();
-        for (QWidget *child : w->findChildren<QWidget *>())
+        for (QWidget *child : w->findChildren<QWidget *>()) {
+            if (isPrivate)
+                child->setPalette(targetPal);
             child->update();
+        }
     }
+}
+
+QPalette makePrivateWindowPalette(const QPalette &basePalette)
+{
+    QPalette pal = basePalette;
+    const bool isLight = basePalette.color(QPalette::Window).lightness() >= 128;
+    if (isLight) {
+        pal.setColor(QPalette::Window, QColor(QStringLiteral("#dcd0ec")));
+        pal.setColor(QPalette::Button, QColor(QStringLiteral("#d2c3e6")));
+        pal.setColor(QPalette::Light, QColor(QStringLiteral("#f6f0ff")));
+        pal.setColor(QPalette::Midlight, QColor(QStringLiteral("#eae2f6")));
+        pal.setColor(QPalette::Mid, QColor(QStringLiteral("#b29ec9")));
+        pal.setColor(QPalette::Dark, QColor(QStringLiteral("#836ca3")));
+        pal.setColor(QPalette::Shadow, QColor(QStringLiteral("#2c1f44")));
+        pal.setColor(QPalette::Highlight, QColor(QStringLiteral("#685096")));
+        pal.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#ffffff")));
+        pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#1a102b")));
+        pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#1a102b")));
+        pal.setColor(QPalette::Text, QColor(QStringLiteral("#1a102b")));
+        pal.setColor(QPalette::Base, QColor(QStringLiteral("#ffffff")));
+        pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#f2ecfa")));
+        const QColor disabledText(QStringLiteral("#6b5c82"));
+        pal.setColor(QPalette::Disabled, QPalette::WindowText, disabledText);
+        pal.setColor(QPalette::Disabled, QPalette::Text, disabledText);
+        pal.setColor(QPalette::Disabled, QPalette::ButtonText, disabledText);
+    } else {
+        pal.setColor(QPalette::Window, QColor(QStringLiteral("#3b2d52")));
+        pal.setColor(QPalette::Button, QColor(QStringLiteral("#4a3966")));
+        pal.setColor(QPalette::Light, QColor(QStringLiteral("#685096")));
+        pal.setColor(QPalette::Midlight, QColor(QStringLiteral("#544173")));
+        pal.setColor(QPalette::Mid, QColor(QStringLiteral("#312445")));
+        pal.setColor(QPalette::Dark, QColor(QStringLiteral("#211730")));
+        pal.setColor(QPalette::Shadow, QColor(QStringLiteral("#120b1c")));
+        pal.setColor(QPalette::Highlight, QColor(QStringLiteral("#8b72ba")));
+        pal.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#ffffff")));
+        pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#f2ebff")));
+        pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#f2ebff")));
+        pal.setColor(QPalette::Text, QColor(QStringLiteral("#f2ebff")));
+        pal.setColor(QPalette::Base, QColor(QStringLiteral("#261c36")));
+        pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#2f2342")));
+        const QColor disabledText(QStringLiteral("#9a8bb5"));
+        pal.setColor(QPalette::Disabled, QPalette::WindowText, disabledText);
+        pal.setColor(QPalette::Disabled, QPalette::Text, disabledText);
+        pal.setColor(QPalette::Disabled, QPalette::ButtonText, disabledText);
+    }
+    return pal;
 }
 
 PlatinumColors platinumColors(const QPalette &palette)
@@ -450,26 +503,80 @@ QPixmap makeNavIcon(const QString &name, int size)
         p.drawLine(12, 12, 13, 12);
     } else if (name == QLatin1String("security_open") || name == QLatin1String("security_locked")) {
         const bool locked = (name == QLatin1String("security_locked"));
+        const QColor lavenderFace(QStringLiteral("#d9d0eb"));
+        const QColor plum(QStringLiteral("#8b3a82"));
+        const QColor berry(QStringLiteral("#b84a62"));
+        const QColor goldLight(QStringLiteral("#fff4aa"));
         p.setPen(QPen(black, 1));
         if (locked) {
-            p.drawArc(6, 2, 8, 9, 0, 180 * 16);
-            p.drawLine(6, 6, 6, 9);
-            p.drawLine(14, 6, 14, 9);
+            // Closed metallic silver-lavender U-shackle
+            p.setBrush(lavenderFace);
+            p.drawRect(6, 3, 7, 6);
+            p.fillRect(7, 2, 6, 2, black);
+            p.fillRect(7, 3, 6, 6, lavenderFace);
+            p.fillRect(7, 3, 2, 6, white);
+            p.fillRect(7, 3, 5, 1, white);
+            p.fillRect(9, 5, 2, 4, purpleDark);
+            p.drawPoint(6, 2);
+            p.drawPoint(13, 2);
+            p.drawLine(6, 3, 6, 8);
+            p.drawLine(13, 3, 13, 8);
+
+            // Gleaming gold beveled body with 3 horizontal ridges
+            p.setPen(black);
             p.setBrush(gold);
-            p.drawRect(4, 9, 12, 9);
+            p.drawRect(4, 9, 11, 8);
+            p.setPen(goldLight);
+            p.drawLine(5, 10, 14, 10);
+            p.drawLine(5, 10, 5, 16);
             p.setPen(goldDark);
-            p.drawLine(5, 17, 15, 17);
-            p.setPen(black);
-            p.drawRect(9, 12, 2, 3);
+            p.drawLine(14, 10, 14, 16);
+            p.drawLine(5, 16, 14, 16);
+            p.drawLine(7, 11, 12, 11);
+            p.drawLine(7, 13, 12, 13);
+            p.drawLine(7, 15, 12, 15);
+            p.setPen(goldLight);
+            p.drawLine(7, 12, 12, 12);
+            p.drawLine(7, 14, 12, 14);
+            p.drawPoint(2, 6);
+            p.drawPoint(17, 6);
         } else {
-            p.drawArc(4, 2, 8, 8, 0, 180 * 16);
-            p.drawLine(4, 6, 4, 10);
-            p.setBrush(grayLight);
-            p.drawRect(5, 9, 11, 9);
-            p.setPen(grayMid);
-            p.drawLine(6, 17, 15, 17);
+            // Thick silver-lavender U-shackle swung OPEN to the right
             p.setPen(black);
-            p.drawRect(10, 12, 2, 3);
+            p.drawLine(10, 3, 10, 9);
+            p.drawLine(11, 2, 16, 2);
+            p.drawLine(17, 3, 17, 7);
+            p.drawLine(15, 7, 17, 7);
+            p.setPen(white);
+            p.drawLine(11, 3, 15, 3);
+            p.drawLine(11, 3, 11, 8);
+            p.setPen(lavenderFace);
+            p.drawLine(12, 4, 16, 4);
+            p.drawLine(12, 4, 12, 8);
+            p.drawLine(15, 4, 15, 6);
+            p.drawLine(16, 4, 16, 6);
+            p.setPen(purpleDark);
+            p.drawLine(13, 5, 14, 5);
+            p.drawLine(13, 6, 13, 8);
+
+            // Wide beveled silver-lavender body on lower-left with 3 horizontal ridges
+            p.setPen(black);
+            p.setBrush(lavenderFace);
+            p.drawRect(2, 9, 11, 8);
+            p.setPen(white);
+            p.drawLine(3, 10, 12, 10);
+            p.drawLine(3, 10, 3, 16);
+            p.setPen(purple);
+            p.drawLine(12, 10, 12, 16);
+            p.drawLine(3, 16, 12, 16);
+            p.setPen(black);
+            p.drawPoint(4, 11);
+            p.setPen(berry);
+            p.drawLine(5, 12, 10, 12);
+            p.setPen(pinkLight);
+            p.drawLine(5, 13, 10, 13);
+            p.setPen(plum);
+            p.drawLine(5, 14, 10, 14);
         }
     } else if (name == QLatin1String("calm")) {
         // Serene open-book Calm reading icon in Mac OS 8 Navigator purple/pink palette
@@ -504,6 +611,31 @@ QPixmap makeNavIcon(const QString &name, int size)
         p.setPen(black);
         p.setBrush(pinkLight);
         p.drawRect(13, 14, 2, 4);
+    } else if (name == QLatin1String("private")) {
+        // Classic Mac OS / Navigator purple incognito detective hat & spectacles
+        p.setPen(black);
+        p.setBrush(purple);
+        p.drawPolygon(QPolygon({QPoint(5, 8), QPoint(6, 3), QPoint(9, 4), QPoint(11, 4), QPoint(14, 3), QPoint(15, 8)}));
+        p.setPen(purpleLight);
+        p.drawLine(7, 4, 7, 7);
+        p.setPen(pinkLight);
+        p.drawLine(6, 7, 14, 7);
+        p.setPen(black);
+        p.setBrush(purpleDark);
+        p.drawRect(2, 8, 16, 2);
+        p.setPen(purpleLight);
+        p.drawLine(3, 8, 16, 8);
+        // Spectacles
+        p.setPen(black);
+        p.setBrush(purpleDark);
+        p.drawRect(3, 12, 6, 5);
+        p.drawRect(11, 12, 6, 5);
+        p.drawLine(9, 13, 11, 13);
+        p.setPen(pinkSoft);
+        p.drawPoint(4, 13);
+        p.drawPoint(5, 13);
+        p.drawPoint(12, 13);
+        p.drawPoint(13, 13);
     } else if (name == QLatin1String("stop")) {
         const QPolygon octPts({
             QPoint(6, 2), QPoint(14, 2),
@@ -532,14 +664,26 @@ QPixmap makeMiniIcon(const QString &name, int size)
     pm.fill(Qt::transparent);
     QPainter p(&pm);
     p.setRenderHint(QPainter::Antialiasing, false);
+    if (size != 14)
+        p.scale(size / 14.0, size / 14.0);
 
     const QColor black(QStringLiteral("#000000"));
     const QColor white(QStringLiteral("#ffffff"));
     const QColor teal(QStringLiteral("#2f8f83"));
     const QColor blue(QStringLiteral("#3366aa"));
     const QColor gold(QStringLiteral("#f2c230"));
+    const QColor goldLight(QStringLiteral("#fff4aa"));
+    const QColor goldDark(QStringLiteral("#996600"));
     const QColor red(QStringLiteral("#cc3333"));
-    const QColor gray(QStringLiteral("#bbbbbb"));
+    const QColor purple(QStringLiteral("#685096"));
+    const QColor purpleLight(QStringLiteral("#8b72ba"));
+    const QColor purpleMid(QStringLiteral("#a98fd6"));
+    const QColor purpleDark(QStringLiteral("#3b2a5e"));
+    const QColor pinkLight(QStringLiteral("#f4c6e7"));
+    const QColor pinkSoft(QStringLiteral("#ffe3f5"));
+    const QColor plum(QStringLiteral("#8b3a82"));
+    const QColor berry(QStringLiteral("#b84a62"));
+    const QColor lavenderFace(QStringLiteral("#d9d0eb"));
 
     if (name == QLatin1String("bookmarks")) {
         p.setPen(black);
@@ -578,52 +722,171 @@ QPixmap makeMiniIcon(const QString &name, int size)
         p.drawRect(1, 3, 5, 2);
         p.drawRect(1, 4, 11, 8);
     } else if (name == QLatin1String("navigator")) {
+        // Classic Navigator helm in Netzac purple/lavender/pink ramp
         p.setPen(black);
-        p.setBrush(gold);
-        p.drawEllipse(2, 2, 10, 10);
-        p.setBrush(white);
-        p.drawEllipse(5, 5, 4, 4);
         p.drawLine(7, 0, 7, 13);
         p.drawLine(0, 7, 13, 7);
+        p.drawPoint(2, 2);
+        p.drawPoint(11, 2);
+        p.drawPoint(2, 11);
+        p.drawPoint(11, 11);
+        p.setPen(purpleDark);
+        p.drawPoint(3, 3);
+        p.drawPoint(10, 3);
+        p.drawPoint(3, 10);
+        p.drawPoint(10, 10);
+        p.setPen(black);
+        p.setBrush(purple);
+        p.drawEllipse(2, 2, 10, 10);
+        p.setPen(pinkLight);
+        p.drawArc(3, 3, 8, 8, 45 * 16, 150 * 16);
+        p.setPen(purpleDark);
+        p.drawArc(3, 3, 8, 8, 225 * 16, 150 * 16);
+        p.setPen(purpleDark);
+        p.setBrush(pinkSoft);
+        p.drawEllipse(5, 5, 4, 4);
+        p.setPen(white);
+        p.drawPoint(7, 7);
     } else if (name == QLatin1String("mail")) {
+        // Beveled Platinum envelope in Netzac purple/pink ramp with plum seal
         p.setPen(black);
         p.setBrush(white);
-        p.drawRect(1, 3, 12, 8);
-        p.drawLine(1, 3, 7, 8);
-        p.drawLine(13, 3, 7, 8);
+        p.drawRect(1, 3, 11, 8);
+        p.fillRect(2, 7, 10, 4, pinkSoft);
+        p.setPen(purpleLight);
+        p.drawLine(11, 4, 11, 10);
+        p.drawLine(2, 10, 11, 10);
+        p.setPen(pinkLight);
+        p.drawLine(2, 4, 11, 4);
+        p.setPen(purpleMid);
+        p.drawLine(2, 10, 5, 7);
+        p.drawLine(11, 10, 8, 7);
+        p.setPen(purpleDark);
+        p.drawLine(2, 4, 6, 8);
+        p.drawLine(11, 4, 7, 8);
+        p.fillRect(6, 7, 2, 2, plum);
+        p.setPen(pinkLight);
+        p.drawPoint(6, 7);
     } else if (name == QLatin1String("collabra")) {
+        // Overlapping chat bubbles in Netzac purple/pink ramp
         p.setPen(black);
-        p.setBrush(gray);
-        p.drawRect(4, 1, 8, 9);
+        p.setBrush(purpleLight);
+        p.drawRect(5, 1, 7, 6);
+        p.drawPoint(10, 8);
+        p.setPen(pinkLight);
+        p.drawLine(6, 2, 11, 2);
+        p.drawLine(6, 2, 6, 5);
+        p.setPen(purpleDark);
+        p.drawLine(11, 3, 11, 6);
+        p.drawLine(7, 6, 11, 6);
+
+        p.setPen(black);
         p.setBrush(white);
-        p.drawRect(1, 4, 8, 9);
-        p.setPen(blue);
-        p.drawLine(3, 7, 7, 7);
-        p.drawLine(3, 9, 7, 9);
+        p.drawRect(1, 4, 8, 6);
+        p.fillRect(2, 8, 7, 2, pinkSoft);
+        p.drawPoint(3, 11);
+        p.drawPoint(2, 12);
+        p.setPen(white);
+        p.drawPoint(3, 10);
+        p.setPen(purple);
+        p.drawLine(3, 6, 7, 6);
+        p.drawLine(3, 8, 6, 8);
     } else if (name == QLatin1String("composer")) {
+        // Git commit-branch card in Netzac purple/pink ramp
         p.setPen(black);
         p.setBrush(white);
-        p.drawRect(2, 2, 8, 10);
-        p.setPen(red);
-        p.drawLine(12, 2, 6, 10);
-        p.setPen(gold);
-        p.drawLine(11, 2, 5, 10);
+        p.drawRect(1, 1, 11, 11);
+        p.fillRect(2, 2, 10, 10, pinkSoft);
+        p.fillRect(2, 2, 9, 9, white);
+        p.setPen(pinkLight);
+        p.drawLine(2, 2, 11, 2);
+        p.drawLine(2, 2, 2, 11);
+        p.setPen(purpleLight);
+        p.drawLine(11, 3, 11, 11);
+        p.drawLine(3, 11, 11, 11);
+        p.setPen(purpleDark);
+        p.drawLine(4, 4, 4, 10);
+        p.setPen(purple);
+        p.drawLine(5, 7, 9, 5);
+        p.drawLine(9, 4, 9, 5);
+        p.setPen(purpleDark);
+        p.setBrush(pinkLight);
+        p.drawRect(3, 3, 2, 2);
+        p.setBrush(plum);
+        p.drawRect(3, 9, 2, 2);
+        p.setBrush(purpleMid);
+        p.drawRect(8, 3, 2, 2);
     } else if (name == QLatin1String("security_open") || name == QLatin1String("security_locked")) {
         const bool locked = (name == QLatin1String("security_locked"));
-        p.setPen(black);
         if (locked) {
-            p.drawArc(4, 1, 6, 6, 0, 180 * 16);
-            p.drawLine(4, 4, 4, 6);
-            p.drawLine(10, 4, 10, 6);
+            // Closed metallic silver-lavender U-shackle
+            p.setPen(black);
+            p.drawLine(4, 2, 4, 6);
+            p.drawLine(5, 1, 9, 1);
+            p.drawLine(10, 2, 10, 6);
+            p.setPen(white);
+            p.drawLine(5, 2, 5, 5);
+            p.drawLine(5, 2, 8, 2);
+            p.setPen(lavenderFace);
+            p.drawLine(9, 2, 9, 5);
+            p.setPen(purpleDark);
+            p.drawLine(6, 3, 8, 3);
+            p.drawLine(6, 4, 6, 5);
+            p.drawLine(8, 4, 8, 5);
+
+            // Gleaming gold beveled body with horizontal ridges & keyhole
+            p.setPen(black);
             p.setBrush(gold);
-            p.drawRect(3, 6, 8, 6);
+            p.drawRect(2, 6, 9, 6);
+            p.setPen(goldLight);
+            p.drawLine(3, 7, 10, 7);
+            p.drawLine(3, 7, 3, 11);
+            p.setPen(goldDark);
+            p.drawLine(10, 7, 10, 11);
+            p.drawLine(3, 11, 10, 11);
+            p.drawLine(4, 8, 9, 8);
+            p.drawLine(4, 10, 9, 10);
+            p.setPen(goldLight);
+            p.drawLine(4, 9, 9, 9);
+            p.drawPoint(1, 4);
+            p.drawPoint(12, 4);
+            p.setPen(black);
+            p.drawPoint(6, 9);
             p.drawPoint(7, 9);
         } else {
-            p.drawArc(3, 1, 6, 6, 0, 180 * 16);
-            p.drawLine(3, 4, 3, 7);
-            p.setBrush(QColor(QStringLiteral("#dddddd")));
-            p.drawRect(4, 6, 8, 6);
-            p.drawPoint(8, 9);
+            // Shackle swung OPEN to the right (classic Netscape 4.0 style)
+            p.setPen(black);
+            p.drawLine(7, 2, 7, 6);
+            p.drawLine(8, 1, 11, 1);
+            p.drawLine(12, 2, 12, 5);
+            p.drawPoint(11, 5);
+            p.setPen(white);
+            p.drawLine(8, 2, 8, 5);
+            p.drawLine(9, 2, 11, 2);
+            p.setPen(lavenderFace);
+            p.drawLine(11, 3, 11, 4);
+            p.setPen(purpleDark);
+            p.drawLine(9, 3, 10, 3);
+            p.drawLine(9, 4, 9, 5);
+
+            // Wide beveled silver-lavender body on lower-left with 3 horizontal ridges
+            p.setPen(black);
+            p.setBrush(lavenderFace);
+            p.drawRect(1, 6, 8, 6);
+            p.setPen(white);
+            p.drawLine(2, 7, 8, 7);
+            p.drawLine(2, 7, 2, 11);
+            p.setPen(purple);
+            p.drawLine(8, 7, 8, 11);
+            p.drawLine(2, 11, 8, 11);
+            p.setPen(black);
+            p.drawPoint(3, 7);
+            p.setPen(berry);
+            p.drawLine(3, 8, 7, 8);
+            p.setPen(pinkLight);
+            p.drawLine(3, 9, 7, 9);
+            p.setPen(plum);
+            p.drawLine(3, 10, 7, 10);
         }
     }
 

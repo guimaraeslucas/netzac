@@ -1015,25 +1015,31 @@ void NetzacPreferences::apply(QWebEngineProfile *profile) const
     const QString ua = userAgent.trimmed().isEmpty() ? defaultChromeUserAgent() : userAgent.trimmed();
     profile->setHttpUserAgent(ua);
 
-    // Cache
-    switch (cacheMode) {
-    case CacheMode::Disk:
-        profile->setHttpCacheType(QWebEngineProfile::DiskHttpCache);
-        break;
-    case CacheMode::Memory:
+    // Cache & Cookies: never persist anything for off-the-record profiles
+    if (profile->isOffTheRecord()) {
         profile->setHttpCacheType(QWebEngineProfile::MemoryHttpCache);
-        break;
-    case CacheMode::Disabled:
-        profile->setHttpCacheType(QWebEngineProfile::NoCache);
-        break;
-    }
-    profile->setHttpCacheMaximumSize(qBound(1, cacheMaxMb, 2048) * 1024 * 1024);
-
-    // Cookies (ForcePersistentCookies keeps session login cookies across restarts)
-    if (cookiePolicy == CookiePolicy::BlockAll || sessionCookiesOnly) {
+        profile->setHttpCacheMaximumSize(qBound(1, cacheMaxMb, 2048) * 1024 * 1024);
         profile->setPersistentCookiesPolicy(QWebEngineProfile::NoPersistentCookies);
     } else {
-        profile->setPersistentCookiesPolicy(QWebEngineProfile::ForcePersistentCookies);
+        switch (cacheMode) {
+        case CacheMode::Disk:
+            profile->setHttpCacheType(QWebEngineProfile::DiskHttpCache);
+            break;
+        case CacheMode::Memory:
+            profile->setHttpCacheType(QWebEngineProfile::MemoryHttpCache);
+            break;
+        case CacheMode::Disabled:
+            profile->setHttpCacheType(QWebEngineProfile::NoCache);
+            break;
+        }
+        profile->setHttpCacheMaximumSize(qBound(1, cacheMaxMb, 2048) * 1024 * 1024);
+
+        // Cookies (ForcePersistentCookies keeps session login cookies across restarts)
+        if (cookiePolicy == CookiePolicy::BlockAll || sessionCookiesOnly) {
+            profile->setPersistentCookiesPolicy(QWebEngineProfile::NoPersistentCookies);
+        } else {
+            profile->setPersistentCookiesPolicy(QWebEngineProfile::ForcePersistentCookies);
+        }
     }
 
     const CookiePolicy policy = cookiePolicy;
@@ -1421,4 +1427,16 @@ void PreferencesBus::handleExternalSync()
             applyZacos9Theme(*app, loaded.uiTheme);
     }
     emit preferencesChanged(loaded, remoteResetAll);
+}
+
+std::shared_ptr<QWebEngineProfile> createPrivateNetzacProfile()
+{
+    std::shared_ptr<QWebEngineProfile> profile(
+        new QWebEngineProfile(),
+        [](QWebEngineProfile *p) {
+            if (p)
+                p->deleteLater();
+        });
+    NetzacPreferences::load().apply(profile.get());
+    return profile;
 }

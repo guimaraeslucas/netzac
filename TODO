@@ -9,16 +9,19 @@
 [x] Select Webengine permissions
 [x] More consistent dialogs
 [x] New NetzacThrobber
-[x] Support to printing X pdf
+[x] Support to printing versus pdf
 [x] New ZacOS logo
 [x] New languages 
 [x] Implement support to PDF/Plugins
 [x] Implement the HTML pages for erros and remove from languages
 [x] Enabling DNS Prefetch, BackForward Cache for better performance
 [x] Enable Icons on Tabs
-[ ] Enable DevTools
-[ ] Enable off-the-record mode
-[ ] Create loading screen for Windows 
+[x] Enable DevTools
+[x] Enable off-the-record mode
+[x] New loading screen
+[x] New padlock and options icons
+[x] Authomatic user agent on linux X windows
+[x] Allow user to select language
 
 # Bugs
-[?] Sometimes when resizing, the WM breaks or the Webengine stops working - probably fixed
+[x] Sometimes when resizing, the WM breaks or the Webengine stops working

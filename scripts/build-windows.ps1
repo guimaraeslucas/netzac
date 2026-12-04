@@ -155,6 +155,15 @@ try {
         & $windeployqt @deployArgs
         if ($LASTEXITCODE -ne 0) { throw 'windeployqt failed.' }
 
+        # Ensure Qt WebEngine DevTools resources are bundled
+        $distResources = Join-Path $DistDir 'resources'
+        $devToolsPak = Join-Path $distResources 'qtwebengine_devtools_resources.pak'
+        $qtDevToolsPak = Join-Path $QtDir 'resources\qtwebengine_devtools_resources.pak'
+        if (-not (Test-Path $devToolsPak) -and (Test-Path $qtDevToolsPak)) {
+            New-Item -ItemType Directory -Path $distResources -Force | Out-Null
+            Copy-Item $qtDevToolsPak $devToolsPak -Force
+        }
+
         # VC++ runtime, app-local (no vc_redist installer needed on the target)
         $crtCopied = $false
         if ($vsPath) {

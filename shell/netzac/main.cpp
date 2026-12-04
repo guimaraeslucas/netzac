@@ -4,6 +4,7 @@
 #include "netzacwindow.h"
 #include "platinum.h"
 #include "preferences.h"
+#include "widgets.h"
 
 #include <QApplication>
 #include <QByteArray>
@@ -13,6 +14,7 @@
 #include <QIcon>
 #include <QStringList>
 #include <QStyleHints>
+#include <QTimer>
 #include <QUrl>
 #include <QWebEngineDownloadRequest>
 #include <QWebEngineProfile>
@@ -109,6 +111,10 @@ int main(int argc, char *argv[])
         }
     }
 #endif
+    NetzacSplashScreen splash;
+    splash.show();
+    app.processEvents();
+
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     const bool systemPrefersDark =
         (app.styleHints()->colorScheme() == Qt::ColorScheme::Dark);
@@ -119,6 +125,7 @@ int main(int argc, char *argv[])
     applyZacos9Theme(app, initialPrefs.uiTheme);
 
     if (!initialPrefs.uiThemePrompted) {
+        splash.hide();
         app.setQuitOnLastWindowClosed(false);
         WelcomeThemeDialog welcomeDlg(initialPrefs.uiTheme, systemPrefersDark);
         if (welcomeDlg.exec() == QDialog::Accepted)
@@ -127,10 +134,13 @@ int main(int argc, char *argv[])
         initialPrefs.uiThemePrompted = true;
         initialPrefs.save();
         applyZacos9Theme(app, initialPrefs.uiTheme);
+        splash.show();
+        app.processEvents();
     }
 
     NetzacPreferences::ensureDesktopEntryRegistered();
     initialPrefs.apply(netzacProfile());
+    app.processEvents();
 
     QObject::connect(
         netzacProfile(),
@@ -161,5 +171,8 @@ int main(int argc, char *argv[])
 
     NetzacWindow window(initialUrl);
     window.show();
+    window.raise();
+    window.activateWindow();
+    QTimer::singleShot(0, &splash, &QWidget::close);
     return app.exec();
 }

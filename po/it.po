@@ -1964,3 +1964,31 @@ msgstr "Usa lo stile di interfaccia nativo del tuo sistema operativo."
 #: shell/netzac/dialogs.cpp
 msgid "Continue"
 msgstr "Continua"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Developer Tools"
+msgstr "Strumenti per sviluppatori"
+
+#: shell/netzac/dialogs.cpp shell/netzac/netzacwindow.cpp
+msgid "Inspect"
+msgstr "Ispeziona"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Netzac (Private)"
+msgstr "Netzac (Privato)"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Netzac (Private): %1"
+msgstr "Netzac (Privato): %1"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "New Private Window"
+msgstr "Nuova finestra privata"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open a new Private window"
+msgstr "Apri una nuova finestra privata"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Private"
+msgstr "Privato"

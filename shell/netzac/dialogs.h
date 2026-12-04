@@ -303,6 +303,9 @@ public:
     CertificateInfoDialog(const QString &title, const QString &url, QWidget *parent = nullptr);
     ~CertificateInfoDialog() override;
 
+signals:
+    void inspectRequested();
+
 private:
     void startCertificateLookup(const QUrl &url);
     void displayCertificateResult();

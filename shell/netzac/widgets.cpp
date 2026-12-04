@@ -16,7 +16,9 @@
 #include <QEnterEvent>
 #include <QEvent>
 #include <QFocusEvent>
+#include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QHideEvent>
 #include <QIcon>
 #include <QKeyEvent>
 #include <QLineEdit>
@@ -29,8 +31,11 @@
 #include <QPointer>
 #include <QPolygon>
 #include <QPropertyAnimation>
+#include <QRadialGradient>
 #include <QResizeEvent>
+#include <QScreen>
 #include <QSizePolicy>
+#include <QtMath>
 #include <QStyle>
 #include <QStyleOptionButton>
 #include <QVBoxLayout>
@@ -320,20 +325,15 @@ void NetzacThrobber::advanceFrame()
     update();
 }
 
-void NetzacThrobber::paintEvent(QPaintEvent * /*event*/)
+void paintNetzacThrobberEmblem(
+    QPainter &painter,
+    const QRect &inner,
+    int frame,
+    bool animating,
+    int textOffset)
 {
-    QPainter painter(this);
-    const bool showDown = m_interactive && isDown();
-    const bool showHover = m_interactive && underMouse();
-    drawPlatinumBevelButton(
-        painter, rect(), palette(), isEnabled(), showDown, showHover, this);
-
-    const QRect inner = rect().adjusted(4, 4, -4, -4);
     if (inner.width() <= 2 || inner.height() <= 2)
         return;
-
-    painter.setPen(QColor(QStringLiteral("#000000")));
-    painter.drawRect(inner.adjusted(-1, -1, 0, 0));
 
     painter.save();
     painter.setClipRect(inner);
@@ -363,8 +363,8 @@ void NetzacThrobber::paintEvent(QPaintEvent * /*event*/)
         const int sx = inner.left() + qRound(st.nx * inner.width());
         const int sy = inner.top() + qRound(st.ny * inner.height());
         QColor starCol;
-        if (m_animating) {
-            const int step = (m_frame + st.phase) % 48;
+        if (animating) {
+            const int step = (frame + st.phase) % 48;
             const int dist = qAbs(step - 24);
             if (dist > 18)
                 starCol = QColor(QStringLiteral("#e6f7ff"));
@@ -382,7 +382,7 @@ void NetzacThrobber::paintEvent(QPaintEvent * /*event*/)
     }
 
     // 3. Subtle streaking comets under the starry sky while navigating
-    if (m_animating) {
+    if (animating) {
         painter.save();
         painter.setRenderHint(QPainter::Antialiasing, true);
         struct CometSpec {
@@ -399,7 +399,7 @@ void NetzacThrobber::paintEvent(QPaintEvent * /*event*/)
         };
         const qreal strokeW = qMax<qreal>(1.1, inner.width() * 0.032);
         for (const CometSpec &cm : kComets) {
-            const qreal t = qreal((m_frame + cm.offset) % 48) / 48.0;
+            const qreal t = qreal((frame + cm.offset) % 48) / 48.0;
             qreal fade = 1.0;
             if (t < 0.15)
                 fade = t / 0.15;
@@ -453,7 +453,6 @@ void NetzacThrobber::paintEvent(QPaintEvent * /*event*/)
     painter.restore();
 
     // 5. Monumental serif "Z" grounded squarely on the dark horizon
-    const int offset = showDown ? 1 : 0;
 #if defined(Q_OS_WIN)
     QFont nFont(QStringLiteral("Times New Roman"));
 #else
@@ -469,11 +468,35 @@ void NetzacThrobber::paintEvent(QPaintEvent * /*event*/)
         inner.width(),
         qMax(1, (horizonTop - inner.top()) + fm.descent() + 3));
     painter.setPen(QColor(QStringLiteral("#000000")));
-    painter.drawText(zRect.translated(1 + offset, 1 + offset), Qt::AlignHCenter | Qt::AlignBottom, QStringLiteral("Z"));
+    painter.drawText(
+        zRect.translated(1 + textOffset, 1 + textOffset),
+        Qt::AlignHCenter | Qt::AlignBottom,
+        QStringLiteral("Z"));
     painter.setPen(QColor(QStringLiteral("#ffffff")));
-    painter.drawText(zRect.translated(offset, offset), Qt::AlignHCenter | Qt::AlignBottom, QStringLiteral("Z"));
+    painter.drawText(
+        zRect.translated(textOffset, textOffset),
+        Qt::AlignHCenter | Qt::AlignBottom,
+        QStringLiteral("Z"));
 
     painter.restore();
+}
+
+void NetzacThrobber::paintEvent(QPaintEvent * /*event*/)
+{
+    QPainter painter(this);
+    const bool showDown = m_interactive && isDown();
+    const bool showHover = m_interactive && underMouse();
+    drawPlatinumBevelButton(
+        painter, rect(), palette(), isEnabled(), showDown, showHover, this);
+
+    const QRect inner = rect().adjusted(4, 4, -4, -4);
+    if (inner.width() <= 2 || inner.height() <= 2)
+        return;
+
+    painter.setPen(QColor(QStringLiteral("#000000")));
+    painter.drawRect(inner.adjusted(-1, -1, 0, 0));
+
+    paintNetzacThrobberEmblem(painter, inner, m_frame, m_animating, showDown ? 1 : 0);
 }
 
 PlatinumDropArrowButton::PlatinumDropArrowButton(QWidget *parent)
@@ -2079,4 +2102,219 @@ void PlatinumTabBar::paintEvent(QPaintEvent * /*event*/)
         p.setPen(c.text);
         p.drawText(newTabRect, Qt::AlignCenter, QStringLiteral("+"));
     }
+}
+
+NetzacSplashScreen::NetzacSplashScreen(QWidget *parent)
+    : QWidget(parent, Qt::SplashScreen | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint)
+{
+    setFixedSize(276, 412);
+    setAttribute(Qt::WA_OpaquePaintEvent, true);
+    if (QScreen *scr = QGuiApplication::primaryScreen()) {
+        const QRect avail = scr->availableGeometry();
+        move(avail.center() - rect().center());
+    }
+    m_timer.setInterval(50);
+    connect(&m_timer, &QTimer::timeout, this, &NetzacSplashScreen::advanceFrame);
+    m_timer.start();
+}
+
+void NetzacSplashScreen::hideEvent(QHideEvent *event)
+{
+    m_timer.stop();
+    QWidget::hideEvent(event);
+}
+
+void NetzacSplashScreen::advanceFrame()
+{
+    m_frame = (m_frame + 1) % 48;
+    update();
+}
+
+void NetzacSplashScreen::paintEvent(QPaintEvent * /*event*/)
+{
+    QPainter p(this);
+    const int w = width();
+    const int h = height();
+    const int footerH = 48;
+    const QRect skyRect(0, 0, w, h - footerH);
+
+    // 1. Classic cosmic teal gradient sky
+    QLinearGradient bg(0, 0, 0, skyRect.bottom());
+    bg.setColorAt(0.0, QColor(QStringLiteral("#03141c")));
+    bg.setColorAt(0.32, QColor(QStringLiteral("#0a4652")));
+    bg.setColorAt(0.66, QColor(QStringLiteral("#1f828a")));
+    bg.setColorAt(1.0, QColor(QStringLiteral("#0a3b46")));
+    p.fillRect(skyRect, bg);
+
+    p.save();
+    p.setClipRect(skyRect);
+    p.setRenderHint(QPainter::Antialiasing, true);
+
+    // Radial cosmic glow behind the helm horizon
+    QRadialGradient glow(QPointF(w * 0.5, skyRect.bottom() - 28), 165.0);
+    glow.setColorAt(0.0, QColor(180, 248, 250, 125));
+    glow.setColorAt(0.45, QColor(72, 198, 204, 60));
+    glow.setColorAt(1.0, QColor(10, 60, 72, 0));
+    p.fillRect(skyRect, glow);
+
+    // 2. Retro geometric vector constellation / projection lines
+    p.setPen(QPen(QColor(195, 240, 240, 48), 1));
+    const qreal rw = qreal(w);
+    const qreal rbot = qreal(skyRect.bottom());
+    const QLineF gridLines[] = {
+        {0.0, 24.0, rw, 148.0}, {0.0, 96.0, rw, 24.0}, {42.0, 0.0, rw - 18.0, rbot},
+        {rw - 36.0, 0.0, 14.0, rbot}, {0.0, 200.0, rw, 92.0}, {0.0, 265.0, rw, 340.0},
+        {rw * 0.18, 0.0, rw * 0.72, rbot}, {rw * 0.84, 0.0, rw * 0.24, rbot},
+    };
+    for (const QLineF &ln : gridLines)
+        p.drawLine(ln);
+
+    // 3. Twinkling starfield + subtle shooting comet
+    struct SplashStar {
+        int x;
+        int y;
+        int phase;
+        int radius;
+    };
+    static constexpr SplashStar kStars[] = {
+        {24, 28, 0, 2},   {62, 54, 12, 1},  {210, 36, 24, 2}, {246, 72, 6, 1},
+        {38, 128, 18, 1}, {238, 118, 30, 2},{18, 188, 36, 2}, {252, 196, 8, 1},
+        {78, 198, 42, 1}, {198, 214, 16, 1},{44, 248, 22, 2}, {228, 258, 34, 1},
+        {96, 232, 4, 1},  {172, 190, 28, 2},{138, 184, 14, 1},{64, 290, 40, 1},
+    };
+    p.setPen(Qt::NoPen);
+    for (const SplashStar &st : kStars) {
+        const int dist = qAbs(((m_frame + st.phase) % 48) - 24);
+        const int alpha = 110 + (dist * 140) / 24;
+        p.setBrush(QColor(235, 252, 255, alpha));
+        p.drawEllipse(QPointF(st.x, st.y), st.radius * 0.8, st.radius * 0.8);
+    }
+
+    {
+        const qreal ct = qreal(m_frame) / 48.0;
+        const qreal hx = 92.0 - 52.0 * ct;
+        const qreal hy = 186.0 + 30.0 * ct;
+        const qreal tx = hx + 38.0;
+        const qreal ty = hy - 22.0;
+        QLinearGradient cGrad(hx, hy, tx, ty);
+        cGrad.setColorAt(0.0, QColor(235, 255, 255, 220));
+        cGrad.setColorAt(0.5, QColor(120, 225, 235, 110));
+        cGrad.setColorAt(1.0, QColor(20, 110, 130, 0));
+        p.setPen(QPen(QBrush(cGrad), 3.0, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(hx, hy), QPointF(tx, ty));
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(255, 255, 255, 240));
+        p.drawEllipse(QPointF(hx, hy), 2.3, 2.3);
+    }
+
+    // 4. Lower ship's helm rising into the cosmic sky
+    const QPointF helmCenter(w * 0.5, skyRect.bottom() + 6.0);
+    const qreal outerRimR = 88.0;
+    const qreal innerRimR = 68.0;
+    const qreal spokeEndR = 132.0;
+
+    // Outer white/cyan aura behind helm
+    p.setPen(QPen(QColor(205, 250, 252, 95), 9.0, Qt::SolidLine, Qt::RoundCap));
+    p.setBrush(Qt::NoBrush);
+    p.drawEllipse(helmCenter, (outerRimR + innerRimR) * 0.5, (outerRimR + innerRimR) * 0.5);
+    for (int s = 0; s < 8; ++s) {
+        const qreal ang = qDegreesToRadians(s * 45.0 - 90.0);
+        const QPointF p1(helmCenter.x() + qCos(ang) * 20.0, helmCenter.y() + qSin(ang) * 20.0);
+        const QPointF p2(helmCenter.x() + qCos(ang) * spokeEndR, helmCenter.y() + qSin(ang) * spokeEndR);
+        p.setPen(QPen(QColor(210, 250, 252, 85), 8.0, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(p1, p2);
+    }
+
+    // Dark teal metallic spokes + turned handles
+    for (int s = 0; s < 8; ++s) {
+        const qreal ang = qDegreesToRadians(s * 45.0 - 90.0);
+        const qreal ca = qCos(ang);
+        const qreal sa = qSin(ang);
+        const QPointF pInner(helmCenter.x() + ca * 18.0, helmCenter.y() + sa * 18.0);
+        const QPointF pOuter(helmCenter.x() + ca * (spokeEndR - 4.0), helmCenter.y() + sa * (spokeEndR - 4.0));
+        p.setPen(QPen(QColor(QStringLiteral("#06262e")), 5.5, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(pInner, pOuter);
+        p.setPen(QPen(QColor(QStringLiteral("#46a8b0")), 1.6, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(
+            QPointF(pInner.x() - sa * 1.2, pInner.y() + ca * 1.2),
+            QPointF(pOuter.x() - sa * 1.2, pOuter.y() + ca * 1.2));
+
+        // Handle knob beyond the rim
+        const QPointF hMid(helmCenter.x() + ca * (outerRimR + 24.0), helmCenter.y() + sa * (outerRimR + 24.0));
+        p.setPen(QPen(QColor(QStringLiteral("#03151b")), 1.2));
+        p.setBrush(QColor(QStringLiteral("#0d444e")));
+        p.drawEllipse(hMid, 5.2, 5.2);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(QStringLiteral("#92e4ea")));
+        p.drawEllipse(QPointF(hMid.x() - 1.5, hMid.y() - 1.5), 1.8, 1.8);
+    }
+
+    // Helm rim & center hub
+    p.setPen(QPen(QColor(QStringLiteral("#06262e")), 16.0));
+    p.setBrush(Qt::NoBrush);
+    p.drawEllipse(helmCenter, (outerRimR + innerRimR) * 0.5, (outerRimR + innerRimR) * 0.5);
+    p.setPen(QPen(QColor(QStringLiteral("#4db4bc")), 2.0));
+    p.drawEllipse(helmCenter, outerRimR + 1.0, outerRimR + 1.0);
+    p.setPen(QPen(QColor(QStringLiteral("#256d76")), 1.5));
+    p.drawEllipse(helmCenter, innerRimR - 1.0, innerRimR - 1.0);
+
+    p.setPen(QPen(QColor(QStringLiteral("#6bd2d8")), 2.0));
+    p.setBrush(QColor(QStringLiteral("#06262e")));
+    p.drawEllipse(helmCenter, 22.0, 22.0);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(QStringLiteral("#56bbc2")));
+    p.drawEllipse(helmCenter, 8.0, 8.0);
+    p.restore();
+
+    // 5. Centered Netzac animated throbber emblem at top
+    const QRect emblemBox((w - 76) / 2, 18, 76, 76);
+    p.fillRect(emblemBox.translated(2, 2), QColor(0, 0, 0, 120));
+    p.setPen(QColor(QStringLiteral("#d8f4f6")));
+    p.drawRect(emblemBox.adjusted(-1, -1, 0, 0));
+    paintNetzacThrobberEmblem(p, emblemBox.adjusted(1, 1, -1, -1), m_frame, true, 0);
+
+    // 6. Bold serif "Netzac Navigator" title below emblem
+#if defined(Q_OS_WIN)
+    QFont titleFont(QStringLiteral("Times New Roman"));
+#else
+    QFont titleFont(QStringLiteral("Nimbus Roman"));
+#endif
+    titleFont.setBold(true);
+    titleFont.setPixelSize(27);
+    p.setFont(titleFont);
+    const QRect line1Rect(12, 102, w - 24, 30);
+    p.setPen(QColor(QStringLiteral("#021014")));
+    p.drawText(line1Rect.translated(2, 2), Qt::AlignCenter, QStringLiteral("Netzac"));
+    p.setPen(QColor(QStringLiteral("#ffffff")));
+    p.drawText(line1Rect, Qt::AlignCenter, QStringLiteral("Netzac"));
+
+    titleFont.setPixelSize(29);
+    p.setFont(titleFont);
+    const QRect line2Rect(12, 132, w - 24, 34);
+    p.setPen(QColor(QStringLiteral("#021014")));
+    p.drawText(line2Rect.translated(2, 2), Qt::AlignCenter, QStringLiteral("Navigator"));
+    p.setPen(QColor(QStringLiteral("#ffffff")));
+    p.drawText(line2Rect, Qt::AlignCenter, QStringLiteral("Navigator"));
+
+    // 7. Bottom solid black strip with copyright
+    const QRect footerRect(0, h - footerH, w, footerH);
+    p.fillRect(footerRect, QColor(QStringLiteral("#000000")));
+    p.setPen(QColor(QStringLiteral("#2c747c")));
+    p.drawLine(0, footerRect.top(), w - 1, footerRect.top());
+
+    p.setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 10));
+    p.setPen(QColor(QStringLiteral("#d0dcde")));
+    p.drawText(
+        footerRect.adjusted(10, 6, -10, -24),
+        Qt::AlignCenter,
+        QStringLiteral("Copyright \u00A9 2026 Lucas Guimar\u00E3es"));
+    p.setPen(QColor(QStringLiteral("#90aeb2")));
+    p.drawText(
+        footerRect.adjusted(10, 22, -10, -6),
+        Qt::AlignCenter,
+        QStringLiteral("Netzac Navigator \u2014 ZacOS 9 Platinum Edition"));
+
+    // 8. Outer crisp 1px border
+    p.setPen(QColor(QStringLiteral("#000000")));
+    p.drawRect(0, 0, w - 1, h - 1);
 }

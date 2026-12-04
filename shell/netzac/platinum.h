@@ -33,6 +33,7 @@ void applyZacos9Theme(
     QApplication &app,
     NetzacPreferences::UiTheme theme = NetzacPreferences::UiTheme::Platinum);
 NetzacPreferences::UiTheme activeUiTheme();
+QPalette makePrivateWindowPalette(const QPalette &basePalette);
 PlatinumColors platinumColors(const QPalette &palette);
 
 QPixmap makeDisabledPixmap(const QPixmap &pm);

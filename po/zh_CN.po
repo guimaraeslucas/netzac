@@ -1964,3 +1964,31 @@ msgstr "使用您操作系统的原生界面风格。"
 #: shell/netzac/dialogs.cpp
 msgid "Continue"
 msgstr "继续"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Developer Tools"
+msgstr "开发者工具"
+
+#: shell/netzac/dialogs.cpp shell/netzac/netzacwindow.cpp
+msgid "Inspect"
+msgstr "检查"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Netzac (Private)"
+msgstr "Netzac（隐私模式）"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Netzac (Private): %1"
+msgstr "Netzac（隐私模式）：%1"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "New Private Window"
+msgstr "新建隐私窗口"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open a new Private window"
+msgstr "打开新的隐私窗口"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Private"
+msgstr "隐私"

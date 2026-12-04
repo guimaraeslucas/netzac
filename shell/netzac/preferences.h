@@ -9,6 +9,8 @@
 #include <QUrl>
 #include <QVector>
 
+#include <memory>
+
 class QFileSystemWatcher;
 class QTimer;
 class QWebEngineProfile;
@@ -221,6 +223,7 @@ public:
 };
 
 QWebEngineProfile *netzacProfile();
+std::shared_ptr<QWebEngineProfile> createPrivateNetzacProfile();
 
 class PreferencesBus : public QObject {
     Q_OBJECT

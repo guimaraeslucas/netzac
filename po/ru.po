@@ -1964,3 +1964,31 @@ msgstr "Использовать стандартный стиль интерф�
 #: shell/netzac/dialogs.cpp
 msgid "Continue"
 msgstr "Продолжить"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Developer Tools"
+msgstr "Инструменты разработчика"
+
+#: shell/netzac/dialogs.cpp shell/netzac/netzacwindow.cpp
+msgid "Inspect"
+msgstr "Проверить"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Netzac (Private)"
+msgstr "Netzac (Приватный)"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Netzac (Private): %1"
+msgstr "Netzac (Приватный): %1"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "New Private Window"
+msgstr "Новое приватное окно"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open a new Private window"
+msgstr "Открыть новое приватное окно"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Private"
+msgstr "Приватный"

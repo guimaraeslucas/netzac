@@ -2824,6 +2824,14 @@ CertificateInfoDialog::CertificateInfoDialog(
             cb->setText(m_detailsEdit->toPlainText());
     });
     btnRow->addWidget(m_copyBtn);
+
+    QPushButton *inspectBtn = makeDialogButton(ztr("Inspect"), false, this);
+    inspectBtn->setMinimumWidth(90);
+    connect(inspectBtn, &QPushButton::clicked, this, [this]() {
+        emit inspectRequested();
+        accept();
+    });
+    btnRow->addWidget(inspectBtn);
     btnRow->addStretch(1);
 
     QPushButton *closeBtn = makeDialogButton(ztr("Close"), true, this);

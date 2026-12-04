@@ -1964,3 +1964,31 @@ msgstr "お使いのオペレーティングシステム標準のインターフ
 #: shell/netzac/dialogs.cpp
 msgid "Continue"
 msgstr "続ける"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Developer Tools"
+msgstr "デベロッパー ツール"
+
+#: shell/netzac/dialogs.cpp shell/netzac/netzacwindow.cpp
+msgid "Inspect"
+msgstr "検証"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Netzac (Private)"
+msgstr "Netzac (プライベート)"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Netzac (Private): %1"
+msgstr "Netzac (プライベート): %1"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "New Private Window"
+msgstr "新しいプライベートウィンドウ"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open a new Private window"
+msgstr "新しいプライベートウィンドウを開く"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Private"
+msgstr "プライベート"

@@ -22,6 +22,7 @@
 #include <QWebEnginePage>
 #include <QtGlobal>
 #include <functional>
+#include <memory>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 #include <QWebEnginePermission>
 #endif
@@ -37,9 +38,11 @@ class QLabel;
 class QLineEdit;
 class QMenu;
 class QMenuBar;
+class QSplitter;
 class QStackedWidget;
 class QStatusBar;
 class QVBoxLayout;
+class QWebEngineProfile;
 class QWebEngineView;
 struct WebContextMenuData;
 
@@ -77,8 +80,12 @@ public:
         const QString &initialUrl,
         QWidget *parent,
         bool loadInitial,
-        const PopupOptions &popupOpts);
+        const PopupOptions &popupOpts,
+        std::shared_ptr<QWebEngineProfile> privateProfile = {});
     ~NetzacWindow() override;
+
+    bool isPrivateWindow() const { return static_cast<bool>(m_privateProfile); }
+    QWebEngineProfile *activeProfile() const;
 
     NetzacWebView *webView() const;
     NetzacWebPage *webPage() const;
@@ -121,6 +128,9 @@ private slots:
     void addCurrentBookmark();
     void manageBookmarks();
     void newWindow();
+    void newPrivateWindow();
+    void openDevTools(bool inspectElement = false);
+    void closeDevTools();
     void openLocationDialog();
     void savePage();
     void savePageAsPdf();
@@ -287,6 +297,7 @@ private:
     PlatinumNavButton *m_btnFind = nullptr;
     PlatinumNavButton *m_btnStop = nullptr;
     PlatinumNavButton *m_btnCalm = nullptr;
+    PlatinumNavButton *m_btnPrivate = nullptr;
     NetzacThrobber *m_throbber = nullptr;
 
     PlatinumCompactButton *m_btnBookmarks = nullptr;
@@ -307,7 +318,13 @@ private:
 
     QWidget *m_findBar = nullptr;
     QLineEdit *m_findInput = nullptr;
+    QSplitter *m_viewportSplitter = nullptr;
+    QWidget *m_devToolsPane = nullptr;
+    QWebEngineView *m_devToolsView = nullptr;
+    QPointer<NetzacWebPage> m_devToolsTargetPage;
     PlatinumViewportFrame *m_viewportFrame = nullptr;
+
+    std::shared_ptr<QWebEngineProfile> m_privateProfile;
 
     QStatusBar *m_status = nullptr;
     PlatinumMiniIconButton *m_statusSecurity = nullptr;

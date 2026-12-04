@@ -19,6 +19,7 @@ class QDragLeaveEvent;
 class QDragMoveEvent;
 class QDropEvent;
 class QEnterEvent;
+class QHideEvent;
 class QLineEdit;
 class QMenu;
 class QMimeData;
@@ -118,6 +119,24 @@ private:
     bool m_animating = false;
     bool m_compact = false;
     bool m_interactive = true;
+    int m_frame = 0;
+    QTimer m_timer;
+};
+
+class NetzacSplashScreen : public QWidget {
+    Q_OBJECT
+
+public:
+    explicit NetzacSplashScreen(QWidget *parent = nullptr);
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
+
+private slots:
+    void advanceFrame();
+
+private:
     int m_frame = 0;
     QTimer m_timer;
 };

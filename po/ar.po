@@ -1964,3 +1964,31 @@ msgstr "استخدم نمط الواجهة الأصلي لنظام التشغي�
 #: shell/netzac/dialogs.cpp
 msgid "Continue"
 msgstr "متابعة"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Developer Tools"
+msgstr "أدوات المطور"
+
+#: shell/netzac/dialogs.cpp shell/netzac/netzacwindow.cpp
+msgid "Inspect"
+msgstr "فحص"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Netzac (Private)"
+msgstr "Netzac (خاص)"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Netzac (Private): %1"
+msgstr "Netzac (خاص): %1"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "New Private Window"
+msgstr "نافذة خاصة جديدة"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open a new Private window"
+msgstr "فتح نافذة خاصة جديدة"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Private"
+msgstr "خاص"
