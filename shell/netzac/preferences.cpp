@@ -899,6 +899,13 @@ QWebEngineProfile *netzacProfile()
             ws->setAttribute(QWebEngineSettings::ScreenCaptureEnabled, true);
             ws->setAttribute(QWebEngineSettings::PluginsEnabled, true);
             ws->setAttribute(QWebEngineSettings::PdfViewerEnabled, true);
+            ws->setAttribute(QWebEngineSettings::DnsPrefetchEnabled, true);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+            ws->setAttribute(QWebEngineSettings::BackForwardCacheEnabled, true);
+#endif
+            ws->setAttribute(QWebEngineSettings::AutoLoadIconsForPage, true);
+            ws->setAttribute(QWebEngineSettings::HyperlinkAuditingEnabled, true);
+            ws->setAttribute(QWebEngineSettings::ErrorPageEnabled, false);
         }
         installNetzacScripts(s_profile, NetzacPreferences::load());
     }
@@ -1051,6 +1058,13 @@ void NetzacPreferences::apply(QWebEngineProfile *profile) const
         ws->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, true);
         ws->setAttribute(QWebEngineSettings::PluginsEnabled, true);
         ws->setAttribute(QWebEngineSettings::PdfViewerEnabled, true);
+        ws->setAttribute(QWebEngineSettings::DnsPrefetchEnabled, true);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+        ws->setAttribute(QWebEngineSettings::BackForwardCacheEnabled, true);
+#endif
+        ws->setAttribute(QWebEngineSettings::AutoLoadIconsForPage, true);
+        ws->setAttribute(QWebEngineSettings::HyperlinkAuditingEnabled, true);
+        ws->setAttribute(QWebEngineSettings::ErrorPageEnabled, false);
         applyFontSettings(ws);
     }
     installNetzacScripts(profile, *this);

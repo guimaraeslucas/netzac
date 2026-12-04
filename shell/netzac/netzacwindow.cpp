@@ -33,6 +33,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QLocale>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
@@ -50,6 +51,7 @@
 #include <QVBoxLayout>
 #include <QWebEngineContextMenuRequest>
 #include <QWebEngineHistory>
+#include <QWebEngineLoadingInfo>
 #include <QWebEnginePage>
 #include <QWebEngineProfile>
 #include <QWebEngineScript>
@@ -61,161 +63,81 @@
 
 namespace {
 
+QStringList candidateHtmlLangs()
+{
+    QStringList rawTags;
+#if !defined(Q_OS_WIN)
+    const QByteArray langEnv = qgetenv("LANGUAGE");
+    if (!langEnv.isEmpty()) {
+        for (const QByteArray &part : langEnv.split(':')) {
+            const QString tag = QString::fromUtf8(part).trimmed();
+            if (!tag.isEmpty())
+                rawTags.append(tag);
+        }
+    }
+    for (const char *var : {"LC_ALL", "LC_MESSAGES", "LANG"}) {
+        const QString val = qEnvironmentVariable(var).trimmed();
+        if (!val.isEmpty() && val != QLatin1String("C") && val != QLatin1String("POSIX")) {
+            QString cleaned = val.section(QLatin1Char('.'), 0, 0).section(QLatin1Char('@'), 0, 0);
+            if (!cleaned.isEmpty() && cleaned != QLatin1String("C") && cleaned != QLatin1String("POSIX"))
+                rawTags.append(cleaned);
+        }
+    }
+#endif
+    const QLocale sys = QLocale::system();
+    rawTags.append(sys.uiLanguages());
+    rawTags.append(sys.name());
+    rawTags.append(QLocale(sys.language(), QLocale::AnyCountry).name());
+
+    QStringList out;
+    auto addUnique = [&out](const QString &t) {
+        if (!t.isEmpty() && !out.contains(t))
+            out.append(t);
+    };
+
+    for (QString tag : rawTags) {
+        tag.replace(QLatin1Char('-'), QLatin1Char('_'));
+        tag = tag.trimmed();
+        if (tag.isEmpty() || tag == QLatin1String("C") || tag == QLatin1String("POSIX"))
+            continue;
+        addUnique(tag);
+        const int sep = tag.indexOf(QLatin1Char('_'));
+        const QString base = (sep > 0) ? tag.left(sep) : tag;
+        addUnique(base);
+        if (base == QLatin1String("fr"))
+            addUnique(QStringLiteral("fr_FR"));
+        else if (base == QLatin1String("zh"))
+            addUnique(QStringLiteral("zh_CN"));
+    }
+    addUnique(QStringLiteral("en"));
+    return out;
+}
+
+QString loadLocalizedHtmlResource(const QString &filename)
+{
+    for (const QString &lang : candidateHtmlLangs()) {
+        QFile file(QStringLiteral(":/netzac/html/%1/%2").arg(lang, filename));
+        if (file.open(QIODevice::ReadOnly | QIODevice::Text))
+            return QString::fromUtf8(file.readAll());
+    }
+    return QString();
+}
+
 QString retroHtmlPage(const QString &title, const QString &subtitle, const QString &bodyHtml)
 {
     const QString footer = ztr("Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition");
-    return QStringLiteral(
-        "<!DOCTYPE html>\n"
-        "<html>\n"
-        "<head>\n"
-        "<meta charset=\"utf-8\">\n"
-        "<title>%1</title>\n"
-        "<style>\n"
-        "  * { box-sizing: border-box; }\n"
-        "  body {\n"
-        "    margin: 0;\n"
-        "    padding: 28px 20px 36px 20px;\n"
-        "    background-color: #e8e8e8;\n"
-        "    color: #000000;\n"
-        "    font-family: 'ZacOS 9 System', sans-serif;\n"
-        "    font-size: 13px;\n"
-        "    line-height: 1.5;\n"
-        "  }\n"
-        "  .page {\n"
-        "    max-width: 700px;\n"
-        "    margin: 0 auto;\n"
-        "  }\n"
-        "  h1 {\n"
-        "    margin: 0 0 4px 0;\n"
-        "    font-size: 20px;\n"
-        "    font-weight: bold;\n"
-        "    color: #005a5a;\n"
-        "  }\n"
-        "  .subtitle {\n"
-        "    margin: 0 0 14px 0;\n"
-        "    color: #444444;\n"
-        "    font-size: 12px;\n"
-        "  }\n"
-        "  hr {\n"
-        "    border: none;\n"
-        "    border-top: 1px solid #b0b0b0;\n"
-        "    margin: 14px 0;\n"
-        "  }\n"
-        "  .shortcut-list {\n"
-        "    list-style: none;\n"
-        "    padding: 0;\n"
-        "    margin: 8px 0;\n"
-        "  }\n"
-        "  .shortcut-list li {\n"
-        "    display: flex;\n"
-        "    justify-content: space-between;\n"
-        "    align-items: center;\n"
-        "    padding: 6px 4px;\n"
-        "    border-bottom: 1px solid #d0d0d0;\n"
-        "  }\n"
-        "  .shortcut-list li:last-child { border-bottom: none; }\n"
-        "  a { color: #0000ee; }\n"
-        "  a:visited { color: #551a8b; }\n"
-        "  code {\n"
-        "    font-family: monospace;\n"
-        "    font-size: 12px;\n"
-        "    background: #dcdcdc;\n"
-        "    padding: 1px 5px;\n"
-        "    border: 1px solid #999999;\n"
-        "  }\n"
-        "  .footer {\n"
-        "    margin-top: 18px;\n"
-        "    font-size: 11px;\n"
-        "    color: #555555;\n"
-        "  }\n"
-        "</style>\n"
-        "</head>\n"
-        "<body>\n"
-        "  <div class=\"page\">\n"
-        "    <h1>%1</h1>\n"
-        "    <p class=\"subtitle\">%2</p>\n"
-        "    <hr>\n"
-        "    %3\n"
-        "    <hr>\n"
-        "    <div class=\"footer\">%4</div>\n"
-        "  </div>\n"
-        "</body>\n"
-        "</html>")
-        .arg(title.toHtmlEscaped(), subtitle.toHtmlEscaped(), bodyHtml, footer);
+    const QString tmpl = loadLocalizedHtmlResource(QStringLiteral("retro-page.html"));
+    if (!tmpl.isEmpty())
+        return tmpl.arg(title.toHtmlEscaped(), subtitle.toHtmlEscaped(), bodyHtml, footer);
+    return QString();
 }
 
 QString navigatorStartHtmlPage(const QString &title, const QString &searchPlaceholder, const QString &searchBtnText)
 {
-    return QStringLiteral(
-        "<!DOCTYPE html>\n"
-        "<html>\n"
-        "<head>\n"
-        "<meta charset=\"utf-8\">\n"
-        "<title>%1</title>\n"
-        "<style>\n"
-        "  * { box-sizing: border-box; }\n"
-        "  body {\n"
-        "    margin: 0;\n"
-        "    padding: 0 20px;\n"
-        "    min-height: 85vh;\n"
-        "    display: flex;\n"
-        "    flex-direction: column;\n"
-        "    align-items: center;\n"
-        "    justify-content: center;\n"
-        "    background-color: #e8e8e8;\n"
-        "    color: #000000;\n"
-        "    font-family: 'ZacOS 9 System', sans-serif;\n"
-        "    font-size: 13px;\n"
-        "  }\n"
-        "  .brand {\n"
-        "    margin: 0 0 22px 0;\n"
-        "    font-size: 44px;\n"
-        "    font-weight: bold;\n"
-        "    color: #005a5a;\n"
-        "    letter-spacing: 1px;\n"
-        "    text-align: center;\n"
-        "  }\n"
-        "  .search-form {\n"
-        "    display: flex;\n"
-        "    gap: 8px;\n"
-        "    width: 100%;\n"
-        "    max-width: 460px;\n"
-        "  }\n"
-        "  .search-input {\n"
-        "    flex: 1;\n"
-        "    height: 30px;\n"
-        "    padding: 4px 8px;\n"
-        "    font-family: inherit;\n"
-        "    font-size: 13px;\n"
-        "    color: #000000;\n"
-        "    background-color: #ffffff;\n"
-        "    border: 1px solid #004444;\n"
-        "  }\n"
-        "  .search-btn {\n"
-        "    height: 30px;\n"
-        "    padding: 0 16px;\n"
-        "    font-family: inherit;\n"
-        "    font-size: 13px;\n"
-        "    font-weight: bold;\n"
-        "    color: #ffffff;\n"
-        "    background-color: #006666;\n"
-        "    border: 1px solid #003b3b;\n"
-        "    cursor: pointer;\n"
-        "  }\n"
-        "  .search-btn:hover {\n"
-        "    background-color: #007a7a;\n"
-        "  }\n"
-        "</style>\n"
-        "</head>\n"
-        "<body>\n"
-        "  <h1 class=\"brand\">NetZac</h1>\n"
-        "  <form class=\"search-form\" action=\"https://duckduckgo.com/\" method=\"get\">\n"
-        "    <input class=\"search-input\" type=\"text\" name=\"q\" placeholder=\"%2\" autofocus>\n"
-        "    <button class=\"search-btn\" type=\"submit\">%3</button>\n"
-        "  </form>\n"
-        "</body>\n"
-        "</html>")
-        .arg(title.toHtmlEscaped(), searchPlaceholder.toHtmlEscaped(), searchBtnText.toHtmlEscaped());
+    const QString tmpl = loadLocalizedHtmlResource(QStringLiteral("index.html"));
+    if (!tmpl.isEmpty())
+        return tmpl.arg(title.toHtmlEscaped(), searchPlaceholder.toHtmlEscaped(), searchBtnText.toHtmlEscaped());
+    return QString();
 }
 
 NetzacWindow::PopupOptions parsePopupFeatures(
@@ -730,9 +652,7 @@ void NetzacWindow::buildMenus()
     QAction *reloadAct = addMenuAction(viewMenu, ztr("Reload"));
     reloadAct->setShortcuts({QKeySequence(QStringLiteral("Ctrl+R")), QKeySequence(QStringLiteral("F5"))});
     addAction(reloadAct);
-    connect(reloadAct, &QAction::triggered, this, [this]() {
-        if (auto *v = webView()) v->reload();
-    });
+    connect(reloadAct, &QAction::triggered, this, &NetzacWindow::reloadCurrentTab);
     m_actFullScreen = addCheckableAction(viewMenu, ztr("Full Screen"), false);
     m_actFullScreen->setShortcut(QKeySequence(QStringLiteral("F11")));
     addAction(m_actFullScreen);
@@ -887,9 +807,7 @@ void NetzacWindow::buildToolbars()
 
     m_btnReload = new PlatinumNavButton(ztr("Reload"), QStringLiteral("reload"));
     m_btnReload->setToolTip(ztr("Reload current page"));
-    connect(m_btnReload, &QPushButton::clicked, this, [this]() {
-        if (auto *v = webView()) v->reload();
-    });
+    connect(m_btnReload, &QPushButton::clicked, this, &NetzacWindow::reloadCurrentTab);
 
     m_btnPdf = new PlatinumNavButton(ztr("PDF"), QStringLiteral("pdf"));
     m_btnPdf->setToolTip(ztr("Save this page as PDF"));
@@ -1183,6 +1101,13 @@ int NetzacWindow::createTabInternal(const QString &url, bool switchTo, bool load
     page->settings()->setAttribute(QWebEngineSettings::PlaybackRequiresUserGesture, !m_prefs.autoplayMedia);
     page->settings()->setAttribute(QWebEngineSettings::PluginsEnabled, true);
     page->settings()->setAttribute(QWebEngineSettings::PdfViewerEnabled, true);
+    page->settings()->setAttribute(QWebEngineSettings::DnsPrefetchEnabled, true);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    page->settings()->setAttribute(QWebEngineSettings::BackForwardCacheEnabled, true);
+#endif
+    page->settings()->setAttribute(QWebEngineSettings::AutoLoadIconsForPage, true);
+    page->settings()->setAttribute(QWebEngineSettings::HyperlinkAuditingEnabled, true);
+    page->settings()->setAttribute(QWebEngineSettings::ErrorPageEnabled, false);
     m_prefs.applyFontSettings(page->settings());
     if (m_popupOpts.hideScrollbars)
         page->settings()->setAttribute(QWebEngineSettings::ShowScrollBars, false);
@@ -1400,6 +1325,7 @@ void NetzacWindow::adoptTab(const BrowserTab &tab, int insertIndex)
     m_tabBar->insertTab(idx, tab.title);
     m_tabBar->setTabUrl(idx, tab.currentUrl);
     m_tabBar->setTabLoading(idx, tab.isLoading);
+    m_tabBar->setTabIcon(idx, tab.icon);
 
     connectTabSignals(view, tab.page, tab.calm);
     connect(tab.page, &NetzacWebPage::credentialSubmitted, this, &NetzacWindow::handleCredentialSubmitted);
@@ -1523,6 +1449,39 @@ void NetzacWindow::syncUiToCurrentTab()
     }
 
     updateNavStates();
+    syncLocationBarIcon();
+}
+
+void NetzacWindow::syncLocationBarIcon()
+{
+    if (!m_urlBar)
+        return;
+    const bool tabsMode = !m_popupOpts.isPopup
+        && !m_popupOpts.hideToolbar
+        && (m_prefs.linkOpenMode == NetzacPreferences::LinkOpenMode::Tabs);
+    if (tabsMode) {
+        m_urlBar->setPageIcon(QIcon());
+        return;
+    }
+    const BrowserTab *tab = currentTab();
+    m_urlBar->setPageIcon(tab ? tab->icon : QIcon());
+}
+
+void NetzacWindow::reloadCurrentTab()
+{
+    BrowserTab *tab = currentTab();
+    if (!tab || !tab->view)
+        return;
+    if (tab->showingBuiltin && tab->currentUrl.startsWith(QLatin1String("about:"), Qt::CaseInsensitive)) {
+        loadBuiltinAbout(tab, tab->currentUrl);
+        return;
+    }
+    if (tab->showingErrorPage && !tab->currentUrl.isEmpty()
+        && !tab->currentUrl.startsWith(QLatin1String("data:"), Qt::CaseInsensitive)) {
+        navigateTo(tab->currentUrl);
+        return;
+    }
+    tab->view->reload();
 }
 
 void NetzacWindow::updateTabBarPlacement()
@@ -1563,6 +1522,7 @@ void NetzacWindow::updateTabBarPlacement()
 
     if (!showTabs) {
         m_tabBar->hide();
+        syncLocationBarIcon();
         return;
     }
 
@@ -1575,6 +1535,7 @@ void NetzacWindow::updateTabBarPlacement()
         m_rootLayout->insertWidget(topIdx >= 0 ? topIdx + 1 : 1, m_tabBar);
     }
     m_tabBar->show();
+    syncLocationBarIcon();
 }
 
 void NetzacWindow::applyPopupRestrictions()
@@ -1954,6 +1915,9 @@ void NetzacWindow::connectTabSignals(NetzacWebView *view, NetzacWebPage *page, C
     connect(view, &QWebEngineView::titleChanged, this, [this, view](const QString &title) {
         onTabTitleChanged(view, title);
     });
+    connect(view, &QWebEngineView::iconChanged, this, [this, view](const QIcon &icon) {
+        onTabIconChanged(view, icon);
+    });
     connect(view, &QWebEngineView::loadStarted, this, [this, view]() {
         onTabLoadStarted(view);
     });
@@ -1962,6 +1926,9 @@ void NetzacWindow::connectTabSignals(NetzacWebView *view, NetzacWebPage *page, C
     });
     connect(view, &QWebEngineView::loadFinished, this, [this, view](bool ok) {
         onTabLoadFinished(view, ok);
+    });
+    connect(page, &QWebEnginePage::loadingChanged, this, [this, view](const QWebEngineLoadingInfo &info) {
+        onTabLoadingChanged(view, info);
     });
     connect(page, &QWebEnginePage::linkHovered, this, [this, view](const QString &url) {
         onTabLinkHovered(view, url);
@@ -2075,8 +2042,11 @@ void NetzacWindow::onTabUrlChanged(NetzacWebView *view, const QUrl &qurl)
     BrowserTab &tab = m_tabs[idx];
 
     QString urlStr = qurl.toString();
-    if (tab.showingBuiltin
-        && (urlStr == QLatin1String("https://localhost/") || urlStr == QLatin1String("about:blank"))) {
+    if ((tab.showingBuiltin || tab.loadingErrorPage)
+        && (urlStr == QLatin1String("https://localhost/") || urlStr == QLatin1String("about:blank")
+            || urlStr.startsWith(QLatin1String("data:")))) {
+        urlStr = tab.currentUrl;
+    } else if (tab.loadingErrorPage && urlStr == tab.currentUrl) {
         urlStr = tab.currentUrl;
     } else if (urlStr.startsWith(QLatin1String("data:")) || urlStr == QLatin1String("about:blank")) {
         urlStr = tab.currentUrl;
@@ -2086,6 +2056,7 @@ void NetzacWindow::onTabUrlChanged(NetzacWebView *view, const QUrl &qurl)
         if (prevOrigin != nextOrigin)
             tab.oncePermissions.clear();
         tab.showingBuiltin = false;
+        tab.showingErrorPage = false;
         tab.currentUrl = urlStr;
     }
 
@@ -2141,6 +2112,18 @@ void NetzacWindow::onTabTitleChanged(NetzacWebView *view, const QString &title)
     }
 }
 
+void NetzacWindow::onTabIconChanged(NetzacWebView *view, const QIcon &icon)
+{
+    const int idx = indexOfView(view);
+    if (idx < 0)
+        return;
+    BrowserTab &tab = m_tabs[idx];
+    tab.icon = (tab.showingBuiltin || tab.showingErrorPage) ? QIcon() : icon;
+    m_tabBar->setTabIcon(idx, tab.icon);
+    if (idx == m_currentTabIndex)
+        syncLocationBarIcon();
+}
+
 void NetzacWindow::onTabLoadStarted(NetzacWebView *view)
 {
     const int idx = indexOfView(view);
@@ -2191,8 +2174,10 @@ void NetzacWindow::onTabLoadFinished(NetzacWebView *view, bool ok)
     if (ok) {
         HistoryStorage::recordVisit(m_history, m_tabs[idx].currentUrl, view->title());
         HistoryStorage::save(m_history);
-        if (m_prefs.rememberPasswords && m_prefs.enableJavaScript && !m_tabs[idx].showingBuiltin)
+        if (m_prefs.rememberPasswords && m_prefs.enableJavaScript
+            && !m_tabs[idx].showingBuiltin && !m_tabs[idx].showingErrorPage) {
             installPasswordHelpers(m_tabs[idx].page, QUrl(m_tabs[idx].currentUrl));
+        }
     }
 
     if (idx == m_currentTabIndex) {
@@ -2202,6 +2187,117 @@ void NetzacWindow::onTabLoadFinished(NetzacWebView *view, bool ok)
         m_statusLabel->setStatusText(ok ? ztr("Document: Done") : ztr("Transfer interrupted"));
         updateNavStates();
     }
+}
+
+void NetzacWindow::onTabLoadingChanged(NetzacWebView *view, const QWebEngineLoadingInfo &info)
+{
+    const int idx = indexOfView(view);
+    if (idx < 0)
+        return;
+    BrowserTab &tab = m_tabs[idx];
+
+    const auto status = info.status();
+    if (status == QWebEngineLoadingInfo::LoadStartedStatus) {
+        if (!tab.loadingErrorPage)
+            tab.showingErrorPage = false;
+        return;
+    }
+    if (status == QWebEngineLoadingInfo::LoadStoppedStatus)
+        return;
+
+    if (tab.loadingErrorPage) {
+        if (status == QWebEngineLoadingInfo::LoadSucceededStatus
+            || status == QWebEngineLoadingInfo::LoadFailedStatus) {
+            tab.loadingErrorPage = false;
+        }
+        return;
+    }
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+    if (info.isDownload())
+        return;
+#endif
+
+    const QUrl targetUrl = info.url();
+    const QString scheme = targetUrl.scheme().toLower();
+    if (!targetUrl.isValid() || scheme.isEmpty()
+        || scheme == QLatin1String("data")
+        || scheme == QLatin1String("about")) {
+        return;
+    }
+
+    if (status == QWebEngineLoadingInfo::LoadFailedStatus) {
+        if (info.errorDomain() == QWebEngineLoadingInfo::NoErrorDomain || info.errorCode() == -3)
+            return;
+        showErrorPage(&tab, targetUrl, info.errorCode(), info.errorString());
+        return;
+    }
+
+    if (status == QWebEngineLoadingInfo::LoadSucceededStatus
+        && info.errorDomain() == QWebEngineLoadingInfo::HttpStatusCodeDomain) {
+        const int code = info.errorCode();
+        if (code == 401 || code == 403 || code == 404 || code == 500)
+            showErrorPage(&tab, targetUrl, code, info.errorString());
+    }
+}
+
+void NetzacWindow::showErrorPage(
+    BrowserTab *tab,
+    const QUrl &failedUrl,
+    int errorCode,
+    const QString &errorString)
+{
+    if (!tab || !tab->view || !tab->page)
+        return;
+
+    QString resFile = QStringLiteral("error-generic.html");
+    if (errorCode == 401)
+        resFile = QStringLiteral("error-401.html");
+    else if (errorCode == 403)
+        resFile = QStringLiteral("error-403.html");
+    else if (errorCode == 404)
+        resFile = QStringLiteral("error-404.html");
+    else if (errorCode == 500)
+        resFile = QStringLiteral("error-500.html");
+
+    QString html = loadLocalizedHtmlResource(resFile);
+    if (html.isEmpty())
+        return;
+
+    const QString urlText = failedUrl.toString();
+    const QString scheme = failedUrl.scheme().toLower();
+    const bool retryable = (scheme == QLatin1String("http")
+        || scheme == QLatin1String("https")
+        || scheme == QLatin1String("file")
+        || scheme == QLatin1String("chrome"));
+    const QString retryHref = retryable ? urlText : QStringLiteral("#");
+    const QString codeText = (errorCode != 0) ? QString::number(errorCode) : QStringLiteral("-");
+    const QString detailText = errorString.trimmed().isEmpty() ? codeText : errorString.trimmed();
+
+    html.replace(QStringLiteral("__URL__"), urlText.toHtmlEscaped());
+    html.replace(QStringLiteral("__RETRY_HREF__"), retryHref.toHtmlEscaped());
+    html.replace(QStringLiteral("__ERROR_CODE__"), codeText.toHtmlEscaped());
+    html.replace(QStringLiteral("__ERROR_TEXT__"), detailText.toHtmlEscaped());
+
+    tab->showingBuiltin = false;
+    tab->showingErrorPage = true;
+    tab->loadingErrorPage = true;
+    tab->page->setBuiltInPage(true);
+    tab->currentUrl = urlText;
+    tab->icon = QIcon();
+
+    const int idx = indexOfView(tab->view);
+    if (idx >= 0) {
+        m_tabBar->setTabIcon(idx, QIcon());
+        m_tabBar->setTabUrl(idx, urlText);
+    }
+    if (tab == currentTab()) {
+        if (!m_urlBar->hasInputFocus())
+            m_urlBar->setText(urlText);
+        syncLocationBarIcon();
+    }
+
+    tab->view->setHtml(html, failedUrl);
 }
 
 void NetzacWindow::onTabLinkHovered(NetzacWebView *view, const QString &url)
@@ -2349,7 +2445,7 @@ void NetzacWindow::showWebContextMenu(const WebContextMenuData &data)
     connect(fwdAct, &QAction::triggered, view, &QWebEngineView::forward);
 
     QAction *reloadAct = menu->addAction(ztr("Reload"));
-    connect(reloadAct, &QAction::triggered, view, &QWebEngineView::reload);
+    connect(reloadAct, &QAction::triggered, this, &NetzacWindow::reloadCurrentTab);
 
     QAction *stopAct = menu->addAction(ztr("Stop"));
     const BrowserTab *tab = currentTab();
@@ -2443,6 +2539,8 @@ void NetzacWindow::navigateTo(const QString &url)
     }
     const QUrl targetUrl(raw);
     tab->showingBuiltin = false;
+    tab->showingErrorPage = false;
+    tab->loadingErrorPage = false;
     tab->page->setBuiltInPage(false);
     tab->currentUrl = targetUrl.isValid() ? targetUrl.toString() : raw;
     tab->view->setUrl(targetUrl);
@@ -2522,12 +2620,19 @@ void NetzacWindow::loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrlInpu
         aboutUrl = QStringLiteral("about:navigator");
 
     tab->showingBuiltin = true;
+    tab->showingErrorPage = false;
+    tab->loadingErrorPage = false;
     tab->page->setBuiltInPage(true);
     tab->currentUrl = aboutUrl;
+    tab->icon = QIcon();
+    const int curIdx = indexOfView(tab->view);
+    if (curIdx >= 0)
+        m_tabBar->setTabIcon(curIdx, QIcon());
     if (tab == currentTab()) {
         m_urlBar->setText(aboutUrl);
         m_locationLabel->setText(ztr("Location:"));
         m_statusSecurity->setIconName(QStringLiteral("security_open"));
+        syncLocationBarIcon();
     }
 
     if (aboutUrl == QLatin1String("about:navigator") || aboutUrl == QLatin1String("about:netzac")) {
@@ -2553,12 +2658,14 @@ void NetzacWindow::loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrlInpu
     QString subtitle;
     QString body;
 
-    if (aboutUrl == QLatin1String("about:mail")) {
+    if (aboutUrl == QLatin1String("about:welcome")) {
+        title = ztr("Welcome to Netzac");
+        subtitle = QStringLiteral("Netzac Navigator 1.0");
+        body = loadLocalizedHtmlResource(QStringLiteral("welcome.html"));
+    } else if (aboutUrl == QLatin1String("about:mail")) {
         title = ztr("Netzac - Mail");
         subtitle = ztr("Navigator Mail Quick Link");
-        body = ztr(
-            "<p>To configure this button to open your mail link (for example Gmail or webmail), "
-            "open <b>Edit &rsaquo; Preferences &rsaquo; Quick Links</b> and set the <b>Mail URL</b>.</p>");
+        body = loadLocalizedHtmlResource(QStringLiteral("mail-quick-link.html"));
     } else if (aboutUrl == QLatin1String("about:chat") || aboutUrl == QLatin1String("about:news")) {
         aboutUrl = QStringLiteral("about:chat");
         tab->currentUrl = aboutUrl;
@@ -2566,9 +2673,7 @@ void NetzacWindow::loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrlInpu
             m_urlBar->setText(aboutUrl);
         title = ztr("Netzac - Chat");
         subtitle = ztr("Navigator Chat Quick Link");
-        body = ztr(
-            "<p>To configure this button to open your chat service, "
-            "open <b>Edit &rsaquo; Preferences &rsaquo; Quick Links</b> and set the <b>Chat URL</b>.</p>");
+        body = loadLocalizedHtmlResource(QStringLiteral("chat-quick-link.html"));
     } else if (aboutUrl == QLatin1String("about:git") || aboutUrl == QLatin1String("about:composer")) {
         aboutUrl = QStringLiteral("about:git");
         tab->currentUrl = aboutUrl;
@@ -2576,29 +2681,15 @@ void NetzacWindow::loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrlInpu
             m_urlBar->setText(aboutUrl);
         title = ztr("Netzac - Git");
         subtitle = ztr("Navigator Git Quick Link");
-        body = ztr(
-            "<p>To configure this button to open your Git forge (for example GitHub, GitLab or Gitea), "
-            "open <b>Edit &rsaquo; Preferences &rsaquo; Quick Links</b> and set the <b>Git URL</b>.</p>");
+        body = loadLocalizedHtmlResource(QStringLiteral("git-quick-link.html"));
     } else if (aboutUrl == QLatin1String("about:help")) {
         title = ztr("Netzac Navigator Help");
         subtitle = ztr("Keyboard Shortcuts &amp; Toolbar Guide");
-        body = ztr(
-            "<ul class=\"shortcut-list\">"
-            "<li><span><b>Collapse Toolbars</b></span><span>Click the ribbed grip on the left of any toolbar</span></li>"
-            "<li><span><b>Open Page</b></span><span><code>Ctrl+O</code></span></li>"
-            "<li><span><b>New / Close Tab</b></span><span><code>Ctrl+T</code> / <code>Ctrl+W</code></span></li>"
-            "<li><span><b>Find in Page / Find Again</b></span><span><code>Ctrl+F</code> or <code>F4</code> / <code>Ctrl+G</code></span></li>"
-            "<li><span><b>Zoom In / Out / Reset</b></span><span><code>Ctrl++</code> / <code>Ctrl+-</code> / <code>Ctrl+0</code></span></li>"
-            "<li><span><b>Add / Manage Bookmarks</b></span><span><code>Ctrl+D</code> / <code>Ctrl+B</code></span></li>"
-            "<li><span><b>Reload / Stop</b></span><span><code>Ctrl+R</code> or <code>F5</code> / <code>Esc</code></span></li>"
-            "<li><span><b>Full Screen</b></span><span><code>F11</code></span></li>"
-            "<li><span><b>Calm Mode</b></span><span><code>Ctrl+Shift+C</code></span></li>"
-            "<li><span><b>Page Source / Info</b></span><span><code>Ctrl+U</code> / <code>Ctrl+I</code></span></li>"
-            "</ul>");
+        body = loadLocalizedHtmlResource(QStringLiteral("keyboard-shortcuts.html"));
     } else {
         title = ztr("About Netzac");
         subtitle = aboutUrl;
-        body = ztr("<p>Unknown built-in Navigator location.</p>");
+        body = loadLocalizedHtmlResource(QStringLiteral("unknown-location.html"));
     }
 
     tab->title = title;

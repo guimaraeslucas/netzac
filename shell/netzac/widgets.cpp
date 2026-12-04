@@ -648,6 +648,8 @@ PlatinumLocationBar::PlatinumLocationBar(const QStringList &initialUrls, QWidget
     m_edit->setMinimumWidth(80);
     m_edit->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
     m_edit->installEventFilter(this);
+    m_pageIconAction = m_edit->addAction(QIcon(), QLineEdit::TrailingPosition);
+    m_pageIconAction->setVisible(false);
     connect(m_edit, &QLineEdit::returnPressed, this, [this]() {
         if (!m_edit->isReadOnly())
             emit urlSubmitted(m_edit->text());
@@ -667,6 +669,27 @@ void PlatinumLocationBar::setText(const QString &text)
 QString PlatinumLocationBar::text() const
 {
     return m_edit->text();
+}
+
+void PlatinumLocationBar::setPageIcon(const QIcon &icon)
+{
+    if (!m_pageIconAction)
+        return;
+    if (icon.isNull()) {
+        m_pageIconAction->setIcon(QIcon());
+        m_pageIconAction->setVisible(false);
+        return;
+    }
+    QPixmap pm = icon.pixmap(16, 16);
+    if (pm.isNull()) {
+        m_pageIconAction->setIcon(QIcon());
+        m_pageIconAction->setVisible(false);
+        return;
+    }
+    if (pm.width() > 16 || pm.height() > 16)
+        pm = pm.scaled(16, 16, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    m_pageIconAction->setIcon(QIcon(pm));
+    m_pageIconAction->setVisible(true);
 }
 
 void PlatinumLocationBar::recordUrl(const QString &url)
@@ -1406,7 +1429,7 @@ int PlatinumTabBar::addTab(const QString &title)
 int PlatinumTabBar::insertTab(int index, const QString &title)
 {
     const int idx = qBound(0, index, int(m_tabs.size()));
-    m_tabs.insert(idx, TabItem{title.isEmpty() ? ztr("Untitled") : title, QString(), false});
+    m_tabs.insert(idx, TabItem{title.isEmpty() ? ztr("Untitled") : title, QString(), false, QIcon()});
     if (m_currentIndex < 0)
         m_currentIndex = idx;
     else if (m_currentIndex >= idx)
@@ -1485,6 +1508,14 @@ void PlatinumTabBar::setTabLoading(int index, bool loading)
         m_tabs[index].loading = loading;
         update();
     }
+}
+
+void PlatinumTabBar::setTabIcon(int index, const QIcon &icon)
+{
+    if (index < 0 || index >= m_tabs.size())
+        return;
+    m_tabs[index].icon = icon;
+    update();
 }
 
 QVector<PlatinumTabBar::TabGeometry> PlatinumTabBar::computeTabGeometries(QRect *outNewTabRect) const
@@ -1870,6 +1901,22 @@ void PlatinumTabBar::paintEvent(QPaintEvent * /*event*/)
     QRect newTabRect;
     const QVector<TabGeometry> geoms = computeTabGeometries(&newTabRect);
 
+    auto drawTabIcon = [this, &p](const TabItem &item, const QRect &r) {
+        QPixmap pm;
+        if (!item.icon.isNull()) {
+            pm = item.icon.pixmap(16, 16);
+            if (!pm.isNull() && (pm.width() > 16 || pm.height() > 16))
+                pm = pm.scaled(16, 16, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        }
+        if (pm.isNull())
+            pm = m_pageIcon;
+        if (!pm.isNull()) {
+            const int x = r.left() + 4 + (16 - pm.width()) / 2;
+            const int y = r.center().y() - pm.height() / 2;
+            p.drawPixmap(x, y, pm);
+        }
+    };
+
     if (m_style == TabStyle::IE45Left) {
         p.fillRect(rect(), c.midlight);
         // Right separator line connecting to viewport
@@ -1906,15 +1953,14 @@ void PlatinumTabBar::paintEvent(QPaintEvent * /*event*/)
                 p.fillRect(r.right() - 1, r.top() + 1, 2, r.height() - 2, c.highlight);
             }
 
-            if (!m_pageIcon.isNull())
-                p.drawPixmap(r.left() + 5, r.center().y() - m_pageIcon.height() / 2, m_pageIcon);
+            drawTabIcon(m_tabs[i], r);
 
             const QColor tabTextColor = active ? palette().color(QPalette::HighlightedText) : c.text;
             QFont f = font();
             f.setBold(active);
             p.setFont(f);
             p.setPen(tabTextColor);
-            const int textLeft = r.left() + 20;
+            const int textLeft = r.left() + 23;
             const int textRight = (m_tabs.size() > 1) ? cr.left() - 3 : r.right() - 4;
             const QString elided = p.fontMetrics().elidedText(
                 m_tabs[i].title, Qt::ElideRight, qMax(10, textRight - textLeft));
@@ -1986,15 +2032,14 @@ void PlatinumTabBar::paintEvent(QPaintEvent * /*event*/)
                 p.fillRect(r.left() + 1, r.bottom(), r.width() - 2, 1, c.highlight);
             }
 
-            if (!m_pageIcon.isNull())
-                p.drawPixmap(r.left() + 5, r.center().y() - m_pageIcon.height() / 2, m_pageIcon);
+            drawTabIcon(m_tabs[i], r);
 
             const QColor tabTextColor = active ? palette().color(QPalette::HighlightedText) : c.text;
             QFont f = font();
             f.setBold(active);
             p.setFont(f);
             p.setPen(tabTextColor);
-            const int textLeft = r.left() + 20;
+            const int textLeft = r.left() + 23;
             const int textRight = (m_tabs.size() > 1) ? cr.left() - 3 : r.right() - 4;
             const QString elided = p.fontMetrics().elidedText(
                 m_tabs[i].title, Qt::ElideRight, qMax(10, textRight - textLeft));

@@ -12,6 +12,13 @@
 [x] Support to printing X pdf
 [x] New ZacOS logo
 [x] New languages 
+[x] Implement support to PDF/Plugins
+[x] Implement the HTML pages for erros and remove from languages
+[x] Enabling DNS Prefetch, BackForward Cache for better performance
+[x] Enable Icons on Tabs
+[ ] Enable DevTools
+[ ] Enable off-the-record mode
+[ ] Create loading screen for Windows 
 
 # Bugs
 [?] Sometimes when resizing, the WM breaks or the Webengine stops working - probably fixed

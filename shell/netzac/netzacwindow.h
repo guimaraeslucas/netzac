@@ -5,6 +5,7 @@
 #include "preferences.h"
 
 #include <QMainWindow>
+#include <QIcon>
 #include <QMap>
 #include <QPair>
 #include <QPointer>
@@ -17,6 +18,7 @@
 #include <QUrl>
 #include <QVector>
 #include <QWebEngineFullScreenRequest>
+#include <QWebEngineLoadingInfo>
 #include <QWebEnginePage>
 #include <QtGlobal>
 #include <functional>
@@ -105,9 +107,11 @@ private slots:
 
     void onTabUrlChanged(NetzacWebView *view, const QUrl &qurl);
     void onTabTitleChanged(NetzacWebView *view, const QString &title);
+    void onTabIconChanged(NetzacWebView *view, const QIcon &icon);
     void onTabLoadStarted(NetzacWebView *view);
     void onTabLoadProgress(NetzacWebView *view, int progress);
     void onTabLoadFinished(NetzacWebView *view, bool ok);
+    void onTabLoadingChanged(NetzacWebView *view, const QWebEngineLoadingInfo &info);
     void onTabLinkHovered(NetzacWebView *view, const QString &url);
     void onCalmEnabledChanged(NetzacWebView *view, bool enabled);
     void onCalmEvaluationFinished(NetzacWebView *view, const CalmModeController::EvaluationReport &report);
@@ -142,7 +146,10 @@ private:
         CalmModeController *calm = nullptr;
         QString currentUrl;
         QString title;
+        QIcon icon;
         bool showingBuiltin = false;
+        bool showingErrorPage = false;
+        bool loadingErrorPage = false;
         bool isLoading = false;
         int loadProgress = 0;
         qint64 inactiveSinceMs = 0;
@@ -161,6 +168,8 @@ private:
     BrowserTab *currentTab();
     const BrowserTab *currentTab() const;
     void syncUiToCurrentTab();
+    void syncLocationBarIcon();
+    void reloadCurrentTab();
     void updateTabBarPlacement();
     void applyPreferences(const NetzacPreferences &prefs, bool resetAll = false);
     void applyPopupRestrictions();
@@ -184,6 +193,7 @@ private:
     void connectTabSignals(NetzacWebView *view, NetzacWebPage *page, CalmModeController *calm);
     void updateNavStates();
     void loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrl);
+    void showErrorPage(BrowserTab *tab, const QUrl &failedUrl, int errorCode, const QString &errorString);
     void buildNavHistoryMenu(QMenu &menu, bool back);
     void buildCalmModeMenu(QMenu &menu);
     void selectCalmLayoutMode(CalmLayoutMode mode);

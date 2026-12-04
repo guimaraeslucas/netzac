@@ -3,6 +3,7 @@
 #include <functional>
 
 #include <QFrame>
+#include <QIcon>
 #include <QLabel>
 #include <QPixmap>
 #include <QPoint>
@@ -175,6 +176,7 @@ public:
 
     void setText(const QString &text);
     QString text() const;
+    void setPageIcon(const QIcon &icon);
     void recordUrl(const QString &url);
     void setReadOnly(bool readOnly);
     bool isReadOnly() const;
@@ -195,6 +197,7 @@ private:
 
     QStringList m_urls;
     QLineEdit *m_edit = nullptr;
+    QAction *m_pageIconAction = nullptr;
     PlatinumDropArrowButton *m_dropBtn = nullptr;
     bool m_selectAllOnMouseUp = false;
 };
@@ -387,6 +390,7 @@ public:
     void setTabTitle(int index, const QString &title);
     void setTabUrl(int index, const QString &url);
     void setTabLoading(int index, bool loading);
+    void setTabIcon(int index, const QIcon &icon);
 
     static PlatinumTabBar *activeDragSource();
     static bool isTabDragMime(const QMimeData *mime);
@@ -419,6 +423,7 @@ private:
         QString title;
         QString url;
         bool loading = false;
+        QIcon icon;
     };
 
     struct TabGeometry {

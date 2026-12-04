@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr-FR">
 <head>
 <meta charset="utf-8">
 <title>%1</title>
@@ -24,6 +24,12 @@
     font-weight: bold;
     color: #005a5a;
   }
+  h2 {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    font-weight: bold;
+    color: #005a5a;
+  }
   .subtitle {
     margin: 0 0 14px 0;
     color: #444444;
@@ -33,6 +39,49 @@
     border: none;
     border-top: 1px solid #b0b0b0;
     margin: 14px 0;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 12px 0 16px 0;
+  }
+  .card {
+    display: block;
+    padding: 10px 12px;
+    background-color: #dcdcdc;
+    border: 1px solid #000000;
+    box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #888888;
+    text-decoration: none;
+    color: #000000;
+  }
+  .card:hover {
+    background-color: #e4e4e4;
+  }
+  .card:active {
+    background-color: #cccccc;
+    box-shadow: inset 1px 1px 0 #888888, inset -1px -1px 0 #ffffff;
+  }
+  .card strong {
+    display: block;
+    margin-bottom: 3px;
+    color: #005a5a;
+    font-size: 13px;
+  }
+  .card span {
+    display: block;
+    font-size: 11px;
+    color: #333333;
+  }
+  .credits-box {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background-color: #dcdcdc;
+    border: 1px solid #000000;
+    box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #888888;
+  }
+  .credits-box p {
+    margin: 0 0 8px 0;
   }
   .shortcut-list {
     list-style: none;
@@ -49,6 +98,7 @@
   .shortcut-list li:last-child { border-bottom: none; }
   a { color: #0000ee; }
   a:visited { color: #551a8b; }
+  .card:visited { color: #000000; }
   code {
     font-family: monospace;
     font-size: 12px;
