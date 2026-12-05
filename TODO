@@ -21,7 +21,9 @@
 [x] New loading screen
 [x] New padlock and options icons
 [x] Authomatic user agent on linux X windows
-[x] Allow user to select language
+[x] Allow user to select interface language
+[x] Update alert icon
+[x] Update user agents to avoid error when accessing google
 
 # Bugs
 [x] Sometimes when resizing, the WM breaks or the Webengine stops working

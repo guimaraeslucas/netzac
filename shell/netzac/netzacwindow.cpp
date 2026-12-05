@@ -67,29 +67,37 @@ namespace {
 
 QStringList candidateHtmlLangs()
 {
+    const QString configured = NetzacPreferences::configuredUiLanguage();
+    if (configured == QLatin1String("en"))
+        return {QStringLiteral("en")};
+
     QStringList rawTags;
+    if (!configured.isEmpty()) {
+        rawTags.append(configured);
+    } else {
 #if !defined(Q_OS_WIN)
-    const QByteArray langEnv = qgetenv("LANGUAGE");
-    if (!langEnv.isEmpty()) {
-        for (const QByteArray &part : langEnv.split(':')) {
-            const QString tag = QString::fromUtf8(part).trimmed();
-            if (!tag.isEmpty())
-                rawTags.append(tag);
+        const QByteArray langEnv = qgetenv("LANGUAGE");
+        if (!langEnv.isEmpty()) {
+            for (const QByteArray &part : langEnv.split(':')) {
+                const QString tag = QString::fromUtf8(part).trimmed();
+                if (!tag.isEmpty())
+                    rawTags.append(tag);
+            }
         }
-    }
-    for (const char *var : {"LC_ALL", "LC_MESSAGES", "LANG"}) {
-        const QString val = qEnvironmentVariable(var).trimmed();
-        if (!val.isEmpty() && val != QLatin1String("C") && val != QLatin1String("POSIX")) {
-            QString cleaned = val.section(QLatin1Char('.'), 0, 0).section(QLatin1Char('@'), 0, 0);
-            if (!cleaned.isEmpty() && cleaned != QLatin1String("C") && cleaned != QLatin1String("POSIX"))
-                rawTags.append(cleaned);
+        for (const char *var : {"LC_ALL", "LC_MESSAGES", "LANG"}) {
+            const QString val = qEnvironmentVariable(var).trimmed();
+            if (!val.isEmpty() && val != QLatin1String("C") && val != QLatin1String("POSIX")) {
+                QString cleaned = val.section(QLatin1Char('.'), 0, 0).section(QLatin1Char('@'), 0, 0);
+                if (!cleaned.isEmpty() && cleaned != QLatin1String("C") && cleaned != QLatin1String("POSIX"))
+                    rawTags.append(cleaned);
+            }
         }
-    }
 #endif
-    const QLocale sys = QLocale::system();
-    rawTags.append(sys.uiLanguages());
-    rawTags.append(sys.name());
-    rawTags.append(QLocale(sys.language(), QLocale::AnyCountry).name());
+        const QLocale sys = QLocale::system();
+        rawTags.append(sys.uiLanguages());
+        rawTags.append(sys.name());
+        rawTags.append(QLocale(sys.language(), QLocale::AnyCountry).name());
+    }
 
     QStringList out;
     auto addUnique = [&out](const QString &t) {
@@ -3205,6 +3213,7 @@ void NetzacWindow::openPreferences()
 {
     const BrowserTab *cur = currentTab();
     const bool prevDisableGpu = m_prefs.disableGpuAcceleration;
+    const QString prevUiLanguage = m_prefs.uiLanguage;
     const auto prevTheme = m_prefs.uiTheme;
     PreferencesDialog dlg(m_prefs, cur ? cur->currentUrl : QString(), this);
     if (dlg.exec() == QDialog::Accepted) {
@@ -3220,6 +3229,14 @@ void NetzacWindow::openPreferences()
             PlatinumAlertDialog alert(
                 ztr("Preferences"),
                 ztr("The GPU hardware acceleration setting will take effect after restarting Netzac."),
+                QStringLiteral("info"),
+                this);
+            alert.exec();
+        }
+        if (updated.uiLanguage != prevUiLanguage) {
+            PlatinumAlertDialog alert(
+                ztr("Preferences"),
+                ztr("The application language change will take effect after restarting Netzac."),
                 QStringLiteral("info"),
                 this);
             alert.exec();

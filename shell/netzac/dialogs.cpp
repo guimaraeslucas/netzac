@@ -24,6 +24,7 @@
 #include <QFontMetrics>
 #include <QFrame>
 #include <QGridLayout>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QRegularExpression>
@@ -426,6 +427,7 @@ PreferencesDialog::PreferencesDialog(
     m_categoryList->setFixedWidth(155);
     m_categoryList->addItem(ztr("Navigator"));
     m_categoryList->addItem(ztr("Appearance"));
+    m_categoryList->addItem(ztr("Languages"));
     m_categoryList->addItem(ztr("Calm Mode"));
     m_categoryList->addItem(ztr("Personal Toolbar"));
     m_categoryList->addItem(ztr("Quick Links"));
@@ -454,6 +456,7 @@ PreferencesDialog::PreferencesDialog(
     m_stack = new QStackedWidget(this);
     m_stack->addWidget(buildNavigatorPage(currentUrl));
     m_stack->addWidget(buildAppearancePage());
+    m_stack->addWidget(buildLanguagesPage());
     m_stack->addWidget(buildCalmModePage());
     m_stack->addWidget(buildPersonalToolbarPage());
     m_stack->addWidget(buildQuickLinksPage());
@@ -913,6 +916,208 @@ QWidget *PreferencesDialog::buildAppearancePage()
     m_fontsBox->setEnabled(m_forceFontsChk->isChecked());
 
     lay->addStretch(1);
+    return page;
+}
+
+QWidget *PreferencesDialog::buildLanguagesPage()
+{
+    auto *page = new QWidget(this);
+    auto *lay = new QVBoxLayout(page);
+    lay->setContentsMargins(6, 4, 6, 4);
+    lay->setSpacing(10);
+
+    // Application interface language
+    auto *appGroup = new QGroupBox(ztr("Application Language"), page);
+    auto *appLay = new QVBoxLayout(appGroup);
+    appLay->setSpacing(6);
+    auto *appHint = new QLabel(
+        ztr("Display language for menus, dialogs, and built-in pages (takes effect after restart):"),
+        appGroup);
+    appHint->setWordWrap(true);
+    appLay->addWidget(appHint);
+
+    m_uiLangPopup = new PlatinumPopupButton(appGroup);
+    for (const auto &entry : NetzacPreferences::uiLanguagePresets())
+        m_uiLangPopup->addItem(entry.label, QString::fromLatin1(entry.id));
+    m_uiLangPopup->setCurrentData(m_prefs.uiLanguage);
+    appLay->addWidget(m_uiLangPopup);
+    lay->addWidget(appGroup);
+
+    // Preferred web page languages (HTTP Accept-Language)
+    auto *webGroup = new QGroupBox(ztr("Web Page Languages (Accept-Language)"), page);
+    auto *webLay = new QVBoxLayout(webGroup);
+    webLay->setSpacing(6);
+    auto *webHint = new QLabel(
+        ztr("Websites are requested in this priority order (leave empty to use the system default):"),
+        webGroup);
+    webHint->setWordWrap(true);
+    webLay->addWidget(webHint);
+
+    auto *listRow = new QHBoxLayout();
+    listRow->setSpacing(8);
+    m_acceptLangList = new QListWidget(webGroup);
+    m_acceptLangList->setMinimumHeight(130);
+    listRow->addWidget(m_acceptLangList, 1);
+
+    auto *orderCol = new QVBoxLayout();
+    orderCol->setSpacing(6);
+    m_langUpBtn = makeDialogButton(ztr("Move Up"), false, webGroup);
+    m_langDownBtn = makeDialogButton(ztr("Move Down"), false, webGroup);
+    m_langRemoveBtn = makeDialogButton(ztr("Remove"), false, webGroup);
+    QPushButton *clearBtn = makeDialogButton(ztr("Use System Default"), false, webGroup);
+    orderCol->addWidget(m_langUpBtn);
+    orderCol->addWidget(m_langDownBtn);
+    orderCol->addWidget(m_langRemoveBtn);
+    orderCol->addWidget(clearBtn);
+    orderCol->addStretch(1);
+    listRow->addLayout(orderCol);
+    webLay->addLayout(listRow);
+
+    auto *addRow = new QHBoxLayout();
+    addRow->setSpacing(6);
+    m_addLangPopup = new PlatinumPopupButton(webGroup);
+    const QVector<NetzacPreferences::PresetEntry> choices = NetzacPreferences::webLanguageChoices();
+    for (const auto &entry : choices)
+        m_addLangPopup->addItem(entry.label, QString::fromLatin1(entry.id));
+    QPushButton *addLangBtn = makeDialogButton(ztr("Add"), false, webGroup);
+    QPushButton *customLangBtn = makeDialogButton(ztr("Add Custom..."), false, webGroup);
+    addRow->addWidget(m_addLangPopup, 1);
+    addRow->addWidget(addLangBtn);
+    addRow->addWidget(customLangBtn);
+    webLay->addLayout(addRow);
+
+    m_acceptLangHeaderLbl = new QLabel(webGroup);
+    m_acceptLangHeaderLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9));
+    m_acceptLangHeaderLbl->setWordWrap(true);
+    webLay->addWidget(m_acceptLangHeaderLbl);
+    lay->addWidget(webGroup, 1);
+
+    auto displayForTag = [choices](const QString &tag) {
+        for (const auto &entry : choices) {
+            if (tag.compare(QLatin1String(entry.id), Qt::CaseInsensitive) == 0)
+                return entry.label;
+        }
+        return tag;
+    };
+
+    auto refreshLangState = [this]() {
+        const int row = m_acceptLangList->currentRow();
+        const int count = m_acceptLangList->count();
+        m_langUpBtn->setEnabled(row > 0);
+        m_langDownBtn->setEnabled(row >= 0 && row < count - 1);
+        m_langRemoveBtn->setEnabled(row >= 0);
+
+        QStringList tags;
+        tags.reserve(count);
+        for (int i = 0; i < count; ++i)
+            tags.append(m_acceptLangList->item(i)->data(Qt::UserRole).toString());
+        const QString header = NetzacPreferences::formatAcceptLanguageHeader(tags);
+        m_acceptLangHeaderLbl->setText(
+            header.isEmpty()
+                ? ztr("Accept-Language header: (System Default)")
+                : ztr("Accept-Language header: %1").arg(header));
+    };
+
+    auto addTagToList = [this, displayForTag, refreshLangState](const QString &rawTag) {
+        QString tag = rawTag.trimmed();
+        tag.replace(QLatin1Char('_'), QLatin1Char('-'));
+        if (tag.isEmpty())
+            return;
+        for (int i = 0; i < m_acceptLangList->count(); ++i) {
+            if (m_acceptLangList->item(i)->data(Qt::UserRole).toString().compare(tag, Qt::CaseInsensitive) == 0) {
+                m_acceptLangList->setCurrentRow(i);
+                refreshLangState();
+                return;
+            }
+        }
+        auto *item = new QListWidgetItem(displayForTag(tag), m_acceptLangList);
+        item->setData(Qt::UserRole, tag);
+        m_acceptLangList->setCurrentItem(item);
+        refreshLangState();
+    };
+
+    for (const QString &tag : m_prefs.acceptLanguages)
+        addTagToList(tag);
+    if (m_acceptLangList->count() > 0 && m_acceptLangList->currentRow() < 0)
+        m_acceptLangList->setCurrentRow(0);
+    refreshLangState();
+
+    connect(m_acceptLangList, &QListWidget::currentRowChanged, this, [refreshLangState](int) {
+        refreshLangState();
+    });
+
+    connect(addLangBtn, &QPushButton::clicked, this, [this, addTagToList]() {
+        addTagToList(m_addLangPopup->currentData().toString());
+    });
+
+    connect(customLangBtn, &QPushButton::clicked, this, [this, addTagToList]() {
+        PlatinumDialog prompt(this);
+        prompt.setWindowTitle(ztr("Add Language Tag"));
+        prompt.setFixedWidth(360);
+        auto *pLay = new QVBoxLayout(&prompt);
+        pLay->setContentsMargins(14, 14, 14, 14);
+        pLay->setSpacing(8);
+
+        auto *lbl = new QLabel(
+            ztr("Enter a BCP-47 language tag (for example, pt-BR, en-US, fr, or ja):"),
+            &prompt);
+        lbl->setWordWrap(true);
+        pLay->addWidget(lbl);
+
+        auto *edit = new QLineEdit(&prompt);
+        edit->setPlaceholderText(QStringLiteral("pt-BR"));
+        pLay->addWidget(edit);
+
+        auto *btnRow = new QHBoxLayout();
+        btnRow->addStretch(1);
+        QPushButton *cancelBtn = makeDialogButton(ztr("Cancel"), false, &prompt);
+        QPushButton *okBtn = makeDialogButton(ztr("Add"), true, &prompt);
+        connect(cancelBtn, &QPushButton::clicked, &prompt, &QDialog::reject);
+        connect(okBtn, &QPushButton::clicked, &prompt, &QDialog::accept);
+        btnRow->addWidget(cancelBtn);
+        btnRow->addWidget(okBtn);
+        pLay->addLayout(btnRow);
+
+        edit->setFocus();
+        if (prompt.exec() == QDialog::Accepted)
+            addTagToList(edit->text());
+    });
+
+    connect(m_langUpBtn, &QPushButton::clicked, this, [this, refreshLangState]() {
+        const int row = m_acceptLangList->currentRow();
+        if (row <= 0)
+            return;
+        QListWidgetItem *item = m_acceptLangList->takeItem(row);
+        m_acceptLangList->insertItem(row - 1, item);
+        m_acceptLangList->setCurrentRow(row - 1);
+        refreshLangState();
+    });
+
+    connect(m_langDownBtn, &QPushButton::clicked, this, [this, refreshLangState]() {
+        const int row = m_acceptLangList->currentRow();
+        if (row < 0 || row >= m_acceptLangList->count() - 1)
+            return;
+        QListWidgetItem *item = m_acceptLangList->takeItem(row);
+        m_acceptLangList->insertItem(row + 1, item);
+        m_acceptLangList->setCurrentRow(row + 1);
+        refreshLangState();
+    });
+
+    connect(m_langRemoveBtn, &QPushButton::clicked, this, [this, refreshLangState]() {
+        const int row = m_acceptLangList->currentRow();
+        if (row < 0)
+            return;
+        delete m_acceptLangList->takeItem(row);
+        if (m_acceptLangList->count() > 0)
+            m_acceptLangList->setCurrentRow(qMin(row, m_acceptLangList->count() - 1));
+        refreshLangState();
+    });
+
+    connect(clearBtn, &QPushButton::clicked, this, [this, refreshLangState]() {
+        m_acceptLangList->clear();
+        refreshLangState();
+    });
+
     return page;
 }
 
@@ -1715,12 +1920,19 @@ QWidget *PreferencesDialog::buildUserAgentPage()
     m_uaEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9));
     lay->addWidget(m_uaEdit);
 
+    m_uaUserSelected = m_prefs.userAgentUserSelected;
+
     auto *resetRow = new QHBoxLayout();
+#if defined(Q_OS_WIN)
+    QPushButton *resetBtn = makeDialogButton(ztr("Reset to Chrome (Windows)"), false, page);
+#else
     QPushButton *resetBtn = makeDialogButton(ztr("Reset to Chrome (Linux)"), false, page);
+#endif
     connect(resetBtn, &QPushButton::clicked, this, [this]() {
         m_syncingUa = true;
-        m_uaPresetPopup->setCurrentData(QStringLiteral("chrome_linux"));
+        m_uaPresetPopup->setCurrentData(NetzacPreferences::defaultUserAgentPresetId());
         m_uaEdit->setText(NetzacPreferences::defaultChromeUserAgent());
+        m_uaUserSelected = false;
         m_syncingUa = false;
     });
     resetRow->addWidget(resetBtn);
@@ -1730,6 +1942,7 @@ QWidget *PreferencesDialog::buildUserAgentPage()
     connect(m_uaPresetPopup, &PlatinumPopupButton::currentIndexChanged, this, [this]() {
         if (m_syncingUa)
             return;
+        m_uaUserSelected = true;
         const QString preset = m_uaPresetPopup->currentData().toString();
         const QString ua = NetzacPreferences::userAgentForPreset(preset);
         if (!ua.isEmpty()) {
@@ -1742,6 +1955,7 @@ QWidget *PreferencesDialog::buildUserAgentPage()
     connect(m_uaEdit, &QLineEdit::textEdited, this, [this](const QString &text) {
         if (m_syncingUa)
             return;
+        m_uaUserSelected = true;
         m_syncingUa = true;
         QString matchedPreset = QStringLiteral("custom");
         for (const auto &entry : NetzacPreferences::userAgentPresets()) {
@@ -1962,6 +2176,17 @@ NetzacPreferences PreferencesDialog::preferences() const
     out.energySaverMode = m_energySaverChk->isChecked();
 
     out.uiTheme = static_cast<NetzacPreferences::UiTheme>(m_uiThemePopup->currentData().toInt());
+    out.uiLanguage = m_uiLangPopup ? m_uiLangPopup->currentData().toString().trimmed() : m_prefs.uiLanguage;
+    if (m_acceptLangList) {
+        QStringList langs;
+        langs.reserve(m_acceptLangList->count());
+        for (int i = 0; i < m_acceptLangList->count(); ++i) {
+            const QString tag = m_acceptLangList->item(i)->data(Qt::UserRole).toString().trimmed();
+            if (!tag.isEmpty())
+                langs.append(tag);
+        }
+        out.acceptLanguages = langs;
+    }
     out.enablePlatinumScrollbars = m_scrollbarsChk->isChecked();
     out.scrollbarAccent = m_scrollbarAccentPopup->currentData().toString();
     out.forceCustomFonts = m_forceFontsChk->isChecked();
@@ -2035,6 +2260,7 @@ NetzacPreferences PreferencesDialog::preferences() const
     out.userAgentPreset = m_uaPresetPopup->currentData().toString();
     const QString ua = m_uaEdit->text().trimmed();
     out.userAgent = ua.isEmpty() ? NetzacPreferences::defaultChromeUserAgent() : ua;
+    out.userAgentUserSelected = m_uaUserSelected;
 
     out.adBlockEnabled = m_adBlockChk->isChecked();
     out.adBlockSubscriptions = m_adBlockUrls;

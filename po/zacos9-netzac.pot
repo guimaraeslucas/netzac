@@ -1996,3 +1996,163 @@ msgstr ""
 #: shell/netzac/netzacwindow.cpp
 msgid "Private"
 msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Chrome (Windows) — Default"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Chrome (Linux)"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Reset to Chrome (Windows)"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "System Default"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Languages"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Application Language"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Display language for menus, dialogs, and built-in pages (takes effect after restart):"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Web Page Languages (Accept-Language)"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Websites are requested in this priority order (leave empty to use the system default):"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Move Up"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Move Down"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Use System Default"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Custom..."
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Language Tag"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Enter a BCP-47 language tag (for example, pt-BR, en-US, fr, or ja):"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Accept-Language header: (System Default)"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Accept-Language header: %1"
+msgstr ""
+
+#: shell/netzac/netzacwindow.cpp
+msgid "The application language change will take effect after restarting Netzac."
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Portuguese (Brazil) [pt-BR]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Portuguese [pt]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "English (United States) [en-US]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "English (United Kingdom) [en-GB]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "English [en]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Spanish (Spain) [es-ES]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Spanish (Latin America) [es-419]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Spanish [es]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "French (France) [fr-FR]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "French (Canada) [fr-CA]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "French [fr]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "German (Germany) [de-DE]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "German [de]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Italian (Italy) [it-IT]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Italian [it]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Japanese [ja]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Chinese (Simplified) [zh-CN]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Chinese (Traditional) [zh-TW]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Russian [ru]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Arabic [ar]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Korean [ko]"
+msgstr ""
+
+#: shell/netzac/preferences.cpp
+msgid "Dutch [nl]"
+msgstr ""

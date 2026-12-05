@@ -906,7 +906,6 @@ QPixmap makeAlertIcon(const QString &kind, int size)
     const QColor gold(QStringLiteral("#f2c230"));
     const QColor goldDark(QStringLiteral("#996600"));
     const QColor goldLight(QStringLiteral("#fff4aa"));
-    const QColor blue(QStringLiteral("#6666cc"));
     const QColor purple(QStringLiteral("#685096"));
     const QColor purpleLight(QStringLiteral("#8b72ba"));
     const QColor purpleMidLight(QStringLiteral("#a98fd6"));
@@ -1498,24 +1497,120 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.drawLine(25, 6, 25, 7);
         p.drawPoint(23, 10);
         p.drawPoint(23, 13);
-    } else if (kind == QLatin1String("warning")) {
-        const QPolygon tri({QPoint(16, 2), QPoint(30, 28), QPoint(2, 28)});
-        p.setPen(black);
-        p.setBrush(QColor(QStringLiteral("#ffcc00")));
-        p.drawPolygon(tri);
-        p.setBrush(black);
-        p.drawRect(15, 11, 2, 9);
-        p.drawRect(15, 22, 2, 3);
     } else {
+        // Both "warning" and "info" (default) use classic Mac OS 8 Platinum 3D beveled triangles
+        // with a centered tapered "!" on a 32x32 pixel-art grid.
+        if (size != 32)
+            p.scale(qreal(size) / 32.0, qreal(size) / 32.0);
+
+        const bool isWarning = (kind == QLatin1String("warning"));
+        const QColor rimColor = isWarning ? gold : purple;
+        const QColor hiBright = isWarning ? goldLight : pinkSoft;
+        const QColor hiMid = isWarning ? QColor(QStringLiteral("#ffe066")) : pinkLight;
+        const QColor shDark = isWarning ? goldDark : purpleDark;
+        const QColor shMid = isWarning ? QColor(QStringLiteral("#cc9918")) : QColor(QStringLiteral("#4e3a78"));
+        const QColor faceColor = isWarning ? QColor(QStringLiteral("#ffcc00")) : purpleLight;
+        const QColor faceSheen = isWarning ? QColor(QStringLiteral("#ffe666")) : purpleMidLight;
+        const QColor faceShade = isWarning ? gold : purple;
+
+        // Subtle bottom-right drop shadow
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(QStringLiteral("#7e768e")));
+        p.drawPolygon(QPolygon({
+            QPoint(17, 5), QPoint(18, 5),
+            QPoint(31, 27), QPoint(31, 29), QPoint(29, 30),
+            QPoint(6, 30), QPoint(5, 29),
+        }));
+
+        // Symmetric chamfered outer triangle (center axis x = 15..16)
+        const QPolygon outerTri({
+            QPoint(15, 2), QPoint(16, 2),
+            QPoint(18, 4),
+            QPoint(29, 25), QPoint(29, 27), QPoint(27, 28),
+            QPoint(4, 28), QPoint(2, 27), QPoint(2, 25),
+            QPoint(13, 4),
+        });
+        p.setPen(Qt::NoPen);
+        p.setBrush(rimColor);
+        p.drawPolygon(outerTri);
+
+        // 3D Platinum bevel rims: bright top-left highlight & deep bottom-right shadow
+        p.setPen(hiBright);
+        p.drawLine(15, 3, 14, 4);
+        p.drawLine(13, 5, 3, 25);
+        p.drawLine(3, 25, 3, 26);
+        p.setPen(hiMid);
+        p.drawLine(15, 4, 4, 25);
+        p.drawLine(4, 26, 5, 26);
+
+        p.setPen(shDark);
+        p.drawLine(17, 4, 28, 25);
+        p.drawLine(28, 25, 28, 26);
+        p.drawLine(4, 27, 27, 27);
+        p.setPen(shMid);
+        p.drawLine(16, 5, 27, 25);
+        p.drawLine(5, 26, 26, 26);
+
+        // Inner triangle face + subtle inner bevel sheen
+        const QPolygon innerTri({
+            QPoint(15, 5), QPoint(16, 5),
+            QPoint(26, 25), QPoint(5, 25),
+        });
+        p.setPen(Qt::NoPen);
+        p.setBrush(faceColor);
+        p.drawPolygon(innerTri);
+        p.setPen(faceSheen);
+        p.drawLine(15, 6, 6, 24);
+        p.setPen(faceShade);
+        p.drawLine(7, 24, 25, 24);
+
+        // Crisp 1px black outer silhouette
         p.setPen(black);
-        p.setBrush(white);
-        p.drawRect(3, 3, 26, 22);
-        p.setBrush(QColor(QStringLiteral("#dddddd")));
-        p.drawLine(4, 25, 29, 25);
-        p.drawLine(29, 4, 29, 25);
-        p.setBrush(blue);
-        p.drawRect(14, 7, 4, 4);
-        p.drawRect(14, 13, 4, 9);
+        p.setBrush(Qt::NoBrush);
+        p.drawPolygon(outerTri);
+
+        // Classic Mac OS 8 tapered exclamation mark ("!") centered on x = 14..17
+        p.setPen(Qt::NoPen);
+        if (isWarning) {
+            // Emboss highlight shifted (+1, +1) beneath dark "!"
+            p.setBrush(goldLight);
+            p.drawRect(16, 10, 2, 9);
+            p.drawRect(15, 11, 4, 5);
+            p.drawRect(16, 21, 2, 4);
+            p.drawRect(15, 22, 4, 2);
+
+            // Crisp black tapered "!"
+            p.setBrush(black);
+            p.drawRect(15, 9, 2, 9);
+            p.drawRect(14, 10, 4, 5);
+            p.drawRect(15, 20, 2, 4);
+            p.drawRect(14, 21, 4, 2);
+
+            // Subtle top-left specular pixel
+            p.setPen(QColor(QStringLiteral("#444444")));
+            p.drawPoint(15, 10);
+            p.drawPoint(15, 21);
+        } else {
+            // Dark 1px outline around white "!" so it pops sharply on lavender Platinum
+            p.setBrush(purpleDark);
+            p.drawRect(13, 10, 6, 4);
+            p.drawRect(14, 9, 4, 8);
+            p.drawRect(15, 8, 2, 10);
+            p.drawRect(14, 19, 4, 4);
+            p.drawRect(13, 20, 6, 2);
+
+            // Luminous white tapered "!"
+            p.setBrush(white);
+            p.drawRect(14, 10, 4, 4);
+            p.drawRect(15, 9, 2, 8);
+            p.drawRect(14, 20, 4, 2);
+
+            // Subtle Platinum pinkSoft tint on bottom-right edge of white "!"
+            p.setPen(pinkSoft);
+            p.drawLine(17, 11, 17, 13);
+            p.drawPoint(16, 16);
+            p.drawLine(15, 21, 17, 21);
+        }
     }
 
     p.end();

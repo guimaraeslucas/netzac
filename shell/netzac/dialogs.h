@@ -113,6 +113,7 @@ public:
 private:
     QWidget *buildNavigatorPage(const QString &currentUrl);
     QWidget *buildAppearancePage();
+    QWidget *buildLanguagesPage();
     QWidget *buildCalmModePage();
     QWidget *buildPersonalToolbarPage();
     QWidget *buildQuickLinksPage();
@@ -214,10 +215,20 @@ private:
     QLineEdit *m_proxyHostEdit = nullptr;
     QSpinBox *m_proxyPortSpin = nullptr;
 
+    // Languages
+    PlatinumPopupButton *m_uiLangPopup = nullptr;
+    QListWidget *m_acceptLangList = nullptr;
+    PlatinumPopupButton *m_addLangPopup = nullptr;
+    QPushButton *m_langUpBtn = nullptr;
+    QPushButton *m_langDownBtn = nullptr;
+    QPushButton *m_langRemoveBtn = nullptr;
+    QLabel *m_acceptLangHeaderLbl = nullptr;
+
     // User Agent
     PlatinumPopupButton *m_uaPresetPopup = nullptr;
     QLineEdit *m_uaEdit = nullptr;
     bool m_syncingUa = false;
+    bool m_uaUserSelected = false;
 
     // Ad Blocker
     QStringList m_adBlockUrls;

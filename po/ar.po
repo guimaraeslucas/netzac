@@ -1992,3 +1992,163 @@ msgstr "فتح نافذة خاصة جديدة"
 #: shell/netzac/netzacwindow.cpp
 msgid "Private"
 msgstr "خاص"
+
+#: shell/netzac/preferences.cpp
+msgid "Chrome (Windows) — Default"
+msgstr "Chrome (Windows) — الافتراضي"
+
+#: shell/netzac/preferences.cpp
+msgid "Chrome (Linux)"
+msgstr "Chrome (Linux)"
+
+#: shell/netzac/dialogs.cpp
+msgid "Reset to Chrome (Windows)"
+msgstr "إعادة التعيين إلى Chrome (Windows)"
+
+#: shell/netzac/preferences.cpp
+msgid "System Default"
+msgstr "افتراضي النظام"
+
+#: shell/netzac/dialogs.cpp
+msgid "Languages"
+msgstr "اللغات"
+
+#: shell/netzac/dialogs.cpp
+msgid "Application Language"
+msgstr "لغة التطبيق"
+
+#: shell/netzac/dialogs.cpp
+msgid "Display language for menus, dialogs, and built-in pages (takes effect after restart):"
+msgstr "لغة العرض للقوائم ومربعات الحوار والصفحات المدمجة (تسري بعد إعادة التشغيل):"
+
+#: shell/netzac/dialogs.cpp
+msgid "Web Page Languages (Accept-Language)"
+msgstr "لغات صفحات الويب (Accept-Language)"
+
+#: shell/netzac/dialogs.cpp
+msgid "Websites are requested in this priority order (leave empty to use the system default):"
+msgstr "تُطلب مواقع الويب بترتيب الأولوية هذا (اتركه فارغاً لاستخدام افتراضي النظام):"
+
+#: shell/netzac/dialogs.cpp
+msgid "Move Up"
+msgstr "تحريك لأعلى"
+
+#: shell/netzac/dialogs.cpp
+msgid "Move Down"
+msgstr "تحريك لأسفل"
+
+#: shell/netzac/dialogs.cpp
+msgid "Use System Default"
+msgstr "استخدام افتراضي النظام"
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Custom..."
+msgstr "إضافة مخصص..."
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Language Tag"
+msgstr "إضافة وسم لغة"
+
+#: shell/netzac/dialogs.cpp
+msgid "Enter a BCP-47 language tag (for example, pt-BR, en-US, fr, or ja):"
+msgstr "أدخل وسم لغة BCP-47 (مثلاً pt-BR أو en-US أو fr أو ja):"
+
+#: shell/netzac/dialogs.cpp
+msgid "Accept-Language header: (System Default)"
+msgstr "ترويسة Accept-Language: (افتراضي النظام)"
+
+#: shell/netzac/dialogs.cpp
+msgid "Accept-Language header: %1"
+msgstr "ترويسة Accept-Language: %1"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "The application language change will take effect after restarting Netzac."
+msgstr "سيسري تغيير لغة التطبيق بعد إعادة تشغيل Netzac."
+
+#: shell/netzac/preferences.cpp
+msgid "Portuguese (Brazil) [pt-BR]"
+msgstr "البرتغالية (البرازيل) [pt-BR]"
+
+#: shell/netzac/preferences.cpp
+msgid "Portuguese [pt]"
+msgstr "البرتغالية [pt]"
+
+#: shell/netzac/preferences.cpp
+msgid "English (United States) [en-US]"
+msgstr "الإنجليزية (الولايات المتحدة) [en-US]"
+
+#: shell/netzac/preferences.cpp
+msgid "English (United Kingdom) [en-GB]"
+msgstr "الإنجليزية (المملكة المتحدة) [en-GB]"
+
+#: shell/netzac/preferences.cpp
+msgid "English [en]"
+msgstr "الإنجليزية [en]"
+
+#: shell/netzac/preferences.cpp
+msgid "Spanish (Spain) [es-ES]"
+msgstr "الإسبانية (إسبانيا) [es-ES]"
+
+#: shell/netzac/preferences.cpp
+msgid "Spanish (Latin America) [es-419]"
+msgstr "الإسبانية (أمريكا اللاتينية) [es-419]"
+
+#: shell/netzac/preferences.cpp
+msgid "Spanish [es]"
+msgstr "الإسبانية [es]"
+
+#: shell/netzac/preferences.cpp
+msgid "French (France) [fr-FR]"
+msgstr "الفرنسية (فرنسا) [fr-FR]"
+
+#: shell/netzac/preferences.cpp
+msgid "French (Canada) [fr-CA]"
+msgstr "الفرنسية (كندا) [fr-CA]"
+
+#: shell/netzac/preferences.cpp
+msgid "French [fr]"
+msgstr "الفرنسية [fr]"
+
+#: shell/netzac/preferences.cpp
+msgid "German (Germany) [de-DE]"
+msgstr "الألمانية (ألمانيا) [de-DE]"
+
+#: shell/netzac/preferences.cpp
+msgid "German [de]"
+msgstr "الألمانية [de]"
+
+#: shell/netzac/preferences.cpp
+msgid "Italian (Italy) [it-IT]"
+msgstr "الإيطالية (إيطاليا) [it-IT]"
+
+#: shell/netzac/preferences.cpp
+msgid "Italian [it]"
+msgstr "الإيطالية [it]"
+
+#: shell/netzac/preferences.cpp
+msgid "Japanese [ja]"
+msgstr "اليابانية [ja]"
+
+#: shell/netzac/preferences.cpp
+msgid "Chinese (Simplified) [zh-CN]"
+msgstr "الصينية (المبسطة) [zh-CN]"
+
+#: shell/netzac/preferences.cpp
+msgid "Chinese (Traditional) [zh-TW]"
+msgstr "الصينية (التقليدية) [zh-TW]"
+
+#: shell/netzac/preferences.cpp
+msgid "Russian [ru]"
+msgstr "الروسية [ru]"
+
+#: shell/netzac/preferences.cpp
+msgid "Arabic [ar]"
+msgstr "العربية [ar]"
+
+#: shell/netzac/preferences.cpp
+msgid "Korean [ko]"
+msgstr "الكورية [ko]"
+
+#: shell/netzac/preferences.cpp
+msgid "Dutch [nl]"
+msgstr "الهولندية [nl]"

@@ -44,21 +44,34 @@
 namespace {
 
 constexpr const char *kChromeLinuxUa =
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) NetZacNavigator/1.0 Chrome/200.0.0.0 Safari/900.36";
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36";
 constexpr const char *kChromeWindowsUa =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) NetZacNavigator/1.0 Chrome/200.0.0.0 Safari/900.36";
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36";
 constexpr const char *kFirefoxLinuxUa =
-    "Mozilla/5.0 (X11; Linux x86_64; rv:200.0) Gecko/20100101 NetZacNavigator/1.0 Firefox/200.0";
+    "Mozilla/5.0 (X11; Linux x86_64; rv:158.0) Gecko/20100101 Firefox/158.0";
 constexpr const char *kSafariMacUa =
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 12_15_7) AppleWebKit/900.1.15 (KHTML, like Gecko) Version/17.6 NetZacNavigator/1.0 Safari/900.1.15";
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15";
 constexpr const char *kNetzacMacUa =
     "Mozilla/4.08 (Macintosh; U; PPC) NetZacNavigator/1.0";
 
 }  // namespace
 
+QString NetzacPreferences::defaultUserAgentPresetId()
+{
+#if defined(Q_OS_WIN)
+    return QStringLiteral("chrome_windows");
+#else
+    return QStringLiteral("chrome_linux");
+#endif
+}
+
 QString NetzacPreferences::defaultChromeUserAgent()
 {
+#if defined(Q_OS_WIN)
+    return QString::fromLatin1(kChromeWindowsUa);
+#else
     return QString::fromLatin1(kChromeLinuxUa);
+#endif
 }
 
 QVector<NetzacPreferences::PresetEntry> NetzacPreferences::searchEnginePresets()
@@ -75,6 +88,16 @@ QVector<NetzacPreferences::PresetEntry> NetzacPreferences::searchEnginePresets()
 
 QVector<NetzacPreferences::PresetEntry> NetzacPreferences::userAgentPresets()
 {
+#if defined(Q_OS_WIN)
+    return {
+        {"chrome_windows", ztr("Chrome (Windows) — Default"), kChromeWindowsUa},
+        {"chrome_linux", ztr("Chrome (Linux)"), kChromeLinuxUa},
+        {"firefox_linux", ztr("Firefox (Linux)"), kFirefoxLinuxUa},
+        {"safari_macos", ztr("Safari (macOS)"), kSafariMacUa},
+        {"netzac_mac", ztr("Netzac Navigator"), kNetzacMacUa},
+        {"custom", ztr("Custom"), ""},
+    };
+#else
     return {
         {"chrome_linux", ztr("Chrome (Linux) — Default"), kChromeLinuxUa},
         {"chrome_windows", ztr("Chrome (Windows)"), kChromeWindowsUa},
@@ -83,6 +106,84 @@ QVector<NetzacPreferences::PresetEntry> NetzacPreferences::userAgentPresets()
         {"netzac_mac", ztr("Netzac Navigator"), kNetzacMacUa},
         {"custom", ztr("Custom"), ""},
     };
+#endif
+}
+
+QVector<NetzacPreferences::PresetEntry> NetzacPreferences::uiLanguagePresets()
+{
+    return {
+        {"", ztr("System Default"), ""},
+        {"en", QStringLiteral("English"), "en"},
+        {"pt", QStringLiteral("Português (Brasil)"), "pt"},
+        {"es", QStringLiteral("Español"), "es"},
+        {"fr_FR", QStringLiteral("Français (France)"), "fr_FR"},
+        {"fr_CA", QStringLiteral("Français (Canada)"), "fr_CA"},
+        {"de", QStringLiteral("Deutsch"), "de"},
+        {"it", QStringLiteral("Italiano"), "it"},
+        {"ja", QStringLiteral("日本語"), "ja"},
+        {"zh_CN", QStringLiteral("简体中文"), "zh_CN"},
+        {"ru", QStringLiteral("Русский"), "ru"},
+        {"ar", QStringLiteral("العربية"), "ar"},
+    };
+}
+
+QVector<NetzacPreferences::PresetEntry> NetzacPreferences::webLanguageChoices()
+{
+    return {
+        {"pt-BR", ztr("Portuguese (Brazil) [pt-BR]"), "pt-BR"},
+        {"pt", ztr("Portuguese [pt]"), "pt"},
+        {"en-US", ztr("English (United States) [en-US]"), "en-US"},
+        {"en-GB", ztr("English (United Kingdom) [en-GB]"), "en-GB"},
+        {"en", ztr("English [en]"), "en"},
+        {"es-ES", ztr("Spanish (Spain) [es-ES]"), "es-ES"},
+        {"es-419", ztr("Spanish (Latin America) [es-419]"), "es-419"},
+        {"es", ztr("Spanish [es]"), "es"},
+        {"fr-FR", ztr("French (France) [fr-FR]"), "fr-FR"},
+        {"fr-CA", ztr("French (Canada) [fr-CA]"), "fr-CA"},
+        {"fr", ztr("French [fr]"), "fr"},
+        {"de-DE", ztr("German (Germany) [de-DE]"), "de-DE"},
+        {"de", ztr("German [de]"), "de"},
+        {"it-IT", ztr("Italian (Italy) [it-IT]"), "it-IT"},
+        {"it", ztr("Italian [it]"), "it"},
+        {"ja", ztr("Japanese [ja]"), "ja"},
+        {"zh-CN", ztr("Chinese (Simplified) [zh-CN]"), "zh-CN"},
+        {"zh-TW", ztr("Chinese (Traditional) [zh-TW]"), "zh-TW"},
+        {"ru", ztr("Russian [ru]"), "ru"},
+        {"ar", ztr("Arabic [ar]"), "ar"},
+        {"ko", ztr("Korean [ko]"), "ko"},
+        {"nl", ztr("Dutch [nl]"), "nl"},
+    };
+}
+
+QString NetzacPreferences::formatAcceptLanguageHeader(const QStringList &languages)
+{
+    QStringList cleaned;
+    for (const QString &raw : languages) {
+        QString tag = raw.trimmed();
+        tag.replace(QLatin1Char('_'), QLatin1Char('-'));
+        if (!tag.isEmpty() && !cleaned.contains(tag, Qt::CaseInsensitive))
+            cleaned.append(tag);
+    }
+    if (cleaned.isEmpty())
+        return QString();
+
+    QStringList parts;
+    parts.reserve(cleaned.size());
+    for (int i = 0; i < cleaned.size(); ++i) {
+        if (i == 0) {
+            parts.append(cleaned.at(i));
+        } else {
+            const double q = qMax(0.1, 1.0 - (0.1 * i));
+            parts.append(QStringLiteral("%1;q=%2").arg(cleaned.at(i), QString::number(q, 'f', 1)));
+        }
+    }
+    return parts.join(QStringLiteral(", "));
+}
+
+QString NetzacPreferences::configuredUiLanguage()
+{
+    QSettings s(QStringLiteral("zacos9"), QStringLiteral("netzac"));
+    return s.value(QStringLiteral("i18n/uiLanguage"), QString()).toString().trimmed();
 }
 
 QVector<NetzacPreferences::AccentEntry> NetzacPreferences::scrollbarAccentPresets()
@@ -178,8 +279,11 @@ NetzacPreferences NetzacPreferences::defaults()
     prefs.proxyType = ProxyType::Http;
     prefs.proxyHost.clear();
     prefs.proxyPort = 8080;
-    prefs.userAgentPreset = QStringLiteral("chrome_linux");
+    prefs.userAgentPreset = defaultUserAgentPresetId();
     prefs.userAgent = defaultChromeUserAgent();
+    prefs.userAgentUserSelected = false;
+    prefs.uiLanguage = QString();
+    prefs.acceptLanguages = QStringList();
     prefs.adBlockEnabled = false;
     prefs.adBlockSubscriptions = defaultAdBlockSubscriptions();
     prefs.autoplayMedia = false;
@@ -338,12 +442,28 @@ NetzacPreferences NetzacPreferences::load()
     prefs.proxyHost = s.value(QStringLiteral("proxy/host"), prefs.proxyHost).toString().trimmed();
     prefs.proxyPort = qBound(1, s.value(QStringLiteral("proxy/port"), prefs.proxyPort).toInt(), 65535);
 
+    prefs.userAgentUserSelected = s.value(QStringLiteral("userAgent/userSelected"), false).toBool();
     prefs.userAgentPreset = s.value(QStringLiteral("userAgent/preset"), prefs.userAgentPreset).toString();
     prefs.userAgent = s.value(QStringLiteral("userAgent/value"), prefs.userAgent).toString().trimmed();
+    if (!prefs.userAgentUserSelected) {
+        const QString savedPreset = s.value(QStringLiteral("userAgent/preset")).toString();
+        const QString savedUa = s.value(QStringLiteral("userAgent/value")).toString().trimmed();
+        if (savedPreset.isEmpty() ||
+            (savedPreset == QLatin1String("chrome_linux") &&
+             (savedUa.isEmpty() || savedUa == QLatin1String(kChromeLinuxUa)))) {
+            prefs.userAgentPreset = defaultUserAgentPresetId();
+            prefs.userAgent = defaultChromeUserAgent();
+        } else {
+            prefs.userAgentUserSelected = true;
+        }
+    }
     if (prefs.userAgent.isEmpty()) {
         const QString presetUa = userAgentForPreset(prefs.userAgentPreset);
         prefs.userAgent = presetUa.isEmpty() ? defaultChromeUserAgent() : presetUa;
     }
+
+    prefs.uiLanguage = s.value(QStringLiteral("i18n/uiLanguage"), QString()).toString().trimmed();
+    prefs.acceptLanguages = s.value(QStringLiteral("i18n/acceptLanguages")).toStringList();
 
     prefs.adBlockEnabled = s.value(QStringLiteral("adblock/enabled"), prefs.adBlockEnabled).toBool();
     if (s.contains(QStringLiteral("adblock/lists"))) {
@@ -443,6 +563,10 @@ void NetzacPreferences::save() const
 
         s.setValue(QStringLiteral("userAgent/preset"), userAgentPreset);
         s.setValue(QStringLiteral("userAgent/value"), userAgent);
+        s.setValue(QStringLiteral("userAgent/userSelected"), userAgentUserSelected);
+
+        s.setValue(QStringLiteral("i18n/uiLanguage"), uiLanguage.trimmed());
+        s.setValue(QStringLiteral("i18n/acceptLanguages"), acceptLanguages);
 
         s.setValue(QStringLiteral("adblock/enabled"), adBlockEnabled);
         s.setValue(QStringLiteral("adblock/lists"), adBlockSubscriptions);
@@ -1011,9 +1135,10 @@ void NetzacPreferences::apply(QWebEngineProfile *profile) const
 #endif
     }
 
-    // User Agent
+    // User Agent & Accept-Language
     const QString ua = userAgent.trimmed().isEmpty() ? defaultChromeUserAgent() : userAgent.trimmed();
     profile->setHttpUserAgent(ua);
+    profile->setHttpAcceptLanguage(formatAcceptLanguageHeader(acceptLanguages));
 
     // Cache & Cookies: never persist anything for off-the-record profiles
     if (profile->isOffTheRecord()) {

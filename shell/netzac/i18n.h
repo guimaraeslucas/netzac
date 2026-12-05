@@ -26,8 +26,28 @@
 #define ZACOS9_LOCALEDIR_DEFAULT "/usr/share/locale"
 #endif
 
-inline void initI18n()
+inline void initI18n(const QString &preferredLang = QString())
 {
+#if !defined(Q_OS_WIN)
+    const QString forced = preferredLang.trimmed();
+    if (!forced.isEmpty()) {
+        QByteArray value;
+        if (forced == QLatin1String("en")) {
+            value = QByteArrayLiteral("C");
+        } else {
+            QString normalized = forced;
+            normalized.replace(QLatin1Char('-'), QLatin1Char('_'));
+            const int sep = normalized.indexOf(QLatin1Char('_'));
+            if (sep > 0)
+                value = (normalized + QLatin1Char(':') + normalized.left(sep)).toUtf8();
+            else
+                value = normalized.toUtf8();
+        }
+        setenv("LANGUAGE", value.constData(), 1);
+    }
+#else
+    Q_UNUSED(preferredLang);
+#endif
     std::setlocale(LC_ALL, "");
 #if !defined(Q_OS_WIN)
     const char *envDir = std::getenv("ZACOS9_LOCALEDIR");
@@ -56,17 +76,34 @@ inline void initI18n()
 
 #if defined(Q_OS_WIN)
 // Must run after the QCoreApplication instance exists.
-inline void installI18nTranslations(QCoreApplication &app)
+inline void installI18nTranslations(QCoreApplication &app, const QString &preferredLang = QString())
 {
+    const QString forced = preferredLang.trimmed();
+    if (forced == QLatin1String("en"))
+        return;
+
     QStringList tags;
-    const QLocale system = QLocale::system();
-    QStringList candidates = system.uiLanguages();
-    candidates << system.name();
-    candidates << QLocale(system.language(), QLocale::AnyCountry).name();
-    for (QString tag : candidates) {
+    if (!forced.isEmpty()) {
+        QString tag = forced;
         tag.replace(QLatin1Char('-'), QLatin1Char('_'));
-        if (!tag.isEmpty() && !tags.contains(tag))
+        if (!tag.isEmpty())
             tags.append(tag);
+        const int sep = tag.indexOf(QLatin1Char('_'));
+        if (sep > 0) {
+            const QString base = tag.left(sep);
+            if (!base.isEmpty() && !tags.contains(base))
+                tags.append(base);
+        }
+    } else {
+        const QLocale system = QLocale::system();
+        QStringList candidates = system.uiLanguages();
+        candidates << system.name();
+        candidates << QLocale(system.language(), QLocale::AnyCountry).name();
+        for (QString tag : candidates) {
+            tag.replace(QLatin1Char('-'), QLatin1Char('_'));
+            if (!tag.isEmpty() && !tags.contains(tag))
+                tags.append(tag);
+        }
     }
 
     const QString base = QCoreApplication::applicationDirPath();
@@ -91,7 +128,7 @@ inline void installI18nTranslations(QCoreApplication &app)
     }
 }
 #else
-inline void installI18nTranslations(QCoreApplication &) {}
+inline void installI18nTranslations(QCoreApplication &, const QString & = QString()) {}
 #endif
 
 inline QString ztr(const char *msgid)

@@ -58,7 +58,8 @@ void appendChromiumFlagsIfMissing(const QByteArrayList &flags)
 
 int main(int argc, char *argv[])
 {
-    initI18n();
+    const QString configuredLang = NetzacPreferences::configuredUiLanguage();
+    initI18n(configuredLang);
 
     // Prevent WebEngine context-sharing and Wayland/pixman maximize/resize freezes.
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
@@ -93,7 +94,7 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("Netzac Navigator"));
     app.setDesktopFileName(QStringLiteral("netzac"));
-    installI18nTranslations(app);
+    installI18nTranslations(app, configuredLang);
 #if defined(Q_OS_WIN)
     // Windows has no icon theme: prefer the icon embedded in the executable,
     // then the files shipped next to it.

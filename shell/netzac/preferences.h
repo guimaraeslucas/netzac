@@ -162,6 +162,10 @@ struct NetzacPreferences {
 
     QString userAgentPreset;
     QString userAgent;
+    bool userAgentUserSelected = false;
+
+    QString uiLanguage;
+    QStringList acceptLanguages;
 
     bool adBlockEnabled = false;
     QStringList adBlockSubscriptions;
@@ -190,7 +194,12 @@ struct NetzacPreferences {
     static QStringList defaultAdBlockSubscriptions();
     static QVector<PersonalToolbarItem> defaultPersonalToolbar();
     static QString defaultChromeUserAgent();
+    static QString defaultUserAgentPresetId();
     static QString userAgentForPreset(const QString &presetId);
+    static QString configuredUiLanguage();
+    static QVector<PresetEntry> uiLanguagePresets();
+    static QVector<PresetEntry> webLanguageChoices();
+    static QString formatAcceptLanguageHeader(const QStringList &languages);
 
     static QVector<PermissionType> allPermissionTypes();
     static QString permissionTypeKey(PermissionType type);
