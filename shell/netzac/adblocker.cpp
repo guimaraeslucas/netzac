@@ -197,6 +197,13 @@ void NetzacAdBlocker::install(QWebEngineProfile *profile)
     profile->setUrlRequestInterceptor(this);
 }
 
+void NetzacAdBlocker::setAcceptLanguageHeader(const QString &header)
+{
+    const QByteArray bytes = header.trimmed().toLatin1();
+    QMutexLocker locker(&m_mutex);
+    m_acceptLanguageHeader = bytes;
+}
+
 void NetzacAdBlocker::configure(bool enabled, const QStringList &subscriptionUrls)
 {
     QStringList cleaned;
@@ -507,11 +514,13 @@ bool NetzacAdBlocker::ruleSetMatches(
 void NetzacAdBlocker::interceptRequest(QWebEngineUrlRequestInfo &info)
 {
     std::shared_ptr<const RuleSnapshot> snapshot;
+    QByteArray acceptLangHeader;
+    bool enabled = false;
     {
         QMutexLocker locker(&m_mutex);
-        if (!m_enabled || !m_snapshot)
-            return;
+        enabled = m_enabled;
         snapshot = m_snapshot;
+        acceptLangHeader = m_acceptLanguageHeader;
     }
 
     const QUrl url = info.requestUrl();
@@ -520,6 +529,14 @@ void NetzacAdBlocker::interceptRequest(QWebEngineUrlRequestInfo &info)
         && scheme != QLatin1String("ws") && scheme != QLatin1String("wss")) {
         return;
     }
+
+    if (!acceptLangHeader.isEmpty()
+        && (scheme == QLatin1String("http") || scheme == QLatin1String("https"))) {
+        info.setHttpHeader(QByteArrayLiteral("Accept-Language"), acceptLangHeader);
+    }
+
+    if (!enabled || !snapshot)
+        return;
 
     const QString host = url.host().toLower();
     if (host.isEmpty())

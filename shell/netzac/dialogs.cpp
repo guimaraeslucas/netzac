@@ -1011,11 +1011,11 @@ QWidget *PreferencesDialog::buildLanguagesPage()
         tags.reserve(count);
         for (int i = 0; i < count; ++i)
             tags.append(m_acceptLangList->item(i)->data(Qt::UserRole).toString());
-        const QString header = NetzacPreferences::formatAcceptLanguageHeader(tags);
-        m_acceptLangHeaderLbl->setText(
-            header.isEmpty()
-                ? ztr("Accept-Language header: (System Default)")
-                : ztr("Accept-Language header: %1").arg(header));
+        const QString uiLang = m_uiLangPopup
+            ? m_uiLangPopup->currentData().toString()
+            : m_prefs.uiLanguage;
+        const QString header = NetzacPreferences::formatAcceptLanguageHeader(tags, uiLang);
+        m_acceptLangHeaderLbl->setText(ztr("Accept-Language header: %1").arg(header));
     };
 
     auto addTagToList = [this, displayForTag, refreshLangState](const QString &rawTag) {
@@ -1041,6 +1041,10 @@ QWidget *PreferencesDialog::buildLanguagesPage()
     if (m_acceptLangList->count() > 0 && m_acceptLangList->currentRow() < 0)
         m_acceptLangList->setCurrentRow(0);
     refreshLangState();
+
+    connect(m_uiLangPopup, &PlatinumPopupButton::currentIndexChanged, this, [refreshLangState](int) {
+        refreshLangState();
+    });
 
     connect(m_acceptLangList, &QListWidget::currentRowChanged, this, [refreshLangState](int) {
         refreshLangState();

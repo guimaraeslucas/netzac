@@ -199,7 +199,12 @@ struct NetzacPreferences {
     static QString configuredUiLanguage();
     static QVector<PresetEntry> uiLanguagePresets();
     static QVector<PresetEntry> webLanguageChoices();
-    static QString formatAcceptLanguageHeader(const QStringList &languages);
+    static QStringList effectiveAcceptLanguages(
+        const QStringList &languages,
+        const QString &uiLanguage = QString());
+    static QString formatAcceptLanguageHeader(
+        const QStringList &languages,
+        const QString &uiLanguage = QString());
 
     static QVector<PermissionType> allPermissionTypes();
     static QString permissionTypeKey(PermissionType type);

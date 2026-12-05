@@ -13,6 +13,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
+#include <QLocale>
 #include <QNetworkProxy>
 #include <QNetworkProxyFactory>
 #include <QPointer>
@@ -53,6 +54,92 @@ constexpr const char *kSafariMacUa =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15 NetZac/1.0";
 constexpr const char *kNetzacMacUa =
     "Mozilla/4.08 (Macintosh; U; PPC) NetZacNavigator/1.0";
+
+QString normalizeBcp47Tag(const QString &raw)
+{
+    QString clean = raw.section(QLatin1Char(';'), 0, 0).trimmed();
+    clean.replace(QLatin1Char('_'), QLatin1Char('-'));
+    if (clean.isEmpty()
+        || clean.compare(QLatin1String("C"), Qt::CaseInsensitive) == 0
+        || clean.compare(QLatin1String("POSIX"), Qt::CaseInsensitive) == 0) {
+        return QString();
+    }
+
+    QStringList parts = clean.split(QLatin1Char('-'), Qt::SkipEmptyParts);
+    if (parts.isEmpty())
+        return QString();
+
+    parts[0] = parts[0].toLower();
+    if (parts.size() == 3 && parts[1].compare(QLatin1String("latn"), Qt::CaseInsensitive) == 0)
+        parts.removeAt(1);
+
+    for (int i = 1; i < parts.size(); ++i) {
+        QString &p = parts[i];
+        if (p.size() == 4) {
+            p = p.toLower();
+            p[0] = p[0].toUpper();
+        } else if (p.size() == 2) {
+            p = p.toUpper();
+        } else {
+            p = p.toLower();
+        }
+    }
+    return parts.join(QLatin1Char('-'));
+}
+
+bool isEnglishTag(const QString &tag)
+{
+    return tag.compare(QLatin1String("en"), Qt::CaseInsensitive) == 0
+        || tag.startsWith(QLatin1String("en-"), Qt::CaseInsensitive);
+}
+
+QString defaultRegionForShortUiLang(const QString &uiLang)
+{
+    const QString norm = normalizeBcp47Tag(uiLang);
+    if (norm.isEmpty())
+        return QString();
+    if (norm.contains(QLatin1Char('-')))
+        return norm;
+
+    const QLocale sys = QLocale::system();
+    QStringList sysCandidates = {sys.name()};
+    sysCandidates.append(sys.uiLanguages());
+    for (const QString &rawSys : sysCandidates) {
+        const QString normSys = normalizeBcp47Tag(rawSys);
+        if (normSys.startsWith(norm + QLatin1Char('-'), Qt::CaseInsensitive))
+            return normSys;
+    }
+
+    struct MapEntry {
+        const char *lang;
+        const char *regional;
+    };
+    static const MapEntry kRegionMap[] = {
+        {"pt", "pt-BR"},
+        {"en", "en-US"},
+        {"es", "es-ES"},
+        {"fr", "fr-FR"},
+        {"de", "de-DE"},
+        {"it", "it-IT"},
+        {"ja", "ja-JP"},
+        {"zh", "zh-CN"},
+        {"ru", "ru-RU"},
+        {"ar", "ar-SA"},
+        {"ko", "ko-KR"},
+        {"nl", "nl-NL"},
+    };
+    for (const auto &m : kRegionMap) {
+        if (norm.compare(QLatin1String(m.lang), Qt::CaseInsensitive) == 0)
+            return QString::fromLatin1(m.regional);
+    }
+    return norm;
+}
+
+void appendUniqueTag(QStringList &out, const QString &tag)
+{
+    if (!tag.isEmpty() && !out.contains(tag, Qt::CaseInsensitive))
+        out.append(tag);
+}
 
 }  // namespace
 
@@ -155,18 +242,91 @@ QVector<NetzacPreferences::PresetEntry> NetzacPreferences::webLanguageChoices()
     };
 }
 
-QString NetzacPreferences::formatAcceptLanguageHeader(const QStringList &languages)
+QStringList NetzacPreferences::effectiveAcceptLanguages(
+    const QStringList &languages,
+    const QString &uiLanguage)
 {
-    QStringList cleaned;
-    for (const QString &raw : languages) {
-        QString tag = raw.trimmed();
-        tag.replace(QLatin1Char('_'), QLatin1Char('-'));
-        if (!tag.isEmpty() && !cleaned.contains(tag, Qt::CaseInsensitive))
-            cleaned.append(tag);
-    }
-    if (cleaned.isEmpty())
-        return QString();
+    QStringList userList;
+    for (const QString &raw : languages)
+        appendUniqueTag(userList, normalizeBcp47Tag(raw));
 
+    // Preserve explicit 3+ language lists that already end with an English fallback.
+    if (userList.size() >= 3 && isEnglishTag(userList.last()))
+        return userList;
+
+    QStringList seed = userList;
+    if (seed.isEmpty()) {
+        const QString uiSeed = defaultRegionForShortUiLang(uiLanguage);
+        if (!uiSeed.isEmpty())
+            appendUniqueTag(seed, uiSeed);
+
+        const QLocale sys = QLocale::system();
+        const QString sysName = normalizeBcp47Tag(sys.name());
+        if (uiSeed.isEmpty() || !isEnglishTag(sysName))
+            appendUniqueTag(seed, sysName);
+        for (const QString &rawSys : sys.uiLanguages()) {
+            const QString normSys = normalizeBcp47Tag(rawSys);
+            if (seed.isEmpty() || (!isEnglishTag(normSys) && seed.size() < 2))
+                appendUniqueTag(seed, normSys);
+        }
+    }
+
+    QStringList result;
+    bool hadBareEnglish = false;
+    for (const QString &tag : seed) {
+        if (tag.compare(QLatin1String("en"), Qt::CaseInsensitive) == 0) {
+            hadBareEnglish = true;
+            continue;
+        }
+        appendUniqueTag(result, tag);
+        const int dash = tag.indexOf(QLatin1Char('-'));
+        if (dash > 0) {
+            const QString base = tag.left(dash);
+            if (!isEnglishTag(base))
+                appendUniqueTag(result, base);
+        }
+    }
+
+    // Ensure English fallback at the end (keeping at least one en-* and final English entry).
+    bool hasEnglishRegional = false;
+    for (const QString &tag : result) {
+        if (tag.startsWith(QLatin1String("en-"), Qt::CaseInsensitive)) {
+            hasEnglishRegional = true;
+            break;
+        }
+    }
+    if (!hasEnglishRegional && !hadBareEnglish)
+        appendUniqueTag(result, QStringLiteral("en-US"));
+
+    if (hadBareEnglish || !result.contains(QLatin1String("en"), Qt::CaseInsensitive))
+        appendUniqueTag(result, QStringLiteral("en"));
+
+    if (result.isEmpty() || !isEnglishTag(result.last())) {
+        if (!result.contains(QLatin1String("en-US"), Qt::CaseInsensitive))
+            result.append(QStringLiteral("en-US"));
+        else if (!result.contains(QLatin1String("en-GB"), Qt::CaseInsensitive))
+            result.append(QStringLiteral("en-GB"));
+        else
+            result.append(QStringLiteral("en-CA"));
+    }
+
+    static const char *kEnglishFillers[] = {"en-US", "en-GB", "en-CA"};
+    for (const char *filler : kEnglishFillers) {
+        if (result.size() >= 3)
+            break;
+        const QString tag = QString::fromLatin1(filler);
+        if (!result.contains(tag, Qt::CaseInsensitive))
+            result.insert(result.size() - 1, tag);
+    }
+
+    return result;
+}
+
+QString NetzacPreferences::formatAcceptLanguageHeader(
+    const QStringList &languages,
+    const QString &uiLanguage)
+{
+    const QStringList cleaned = effectiveAcceptLanguages(languages, uiLanguage);
     QStringList parts;
     parts.reserve(cleaned.size());
     for (int i = 0; i < cleaned.size(); ++i) {
@@ -177,7 +337,8 @@ QString NetzacPreferences::formatAcceptLanguageHeader(const QStringList &languag
             parts.append(QStringLiteral("%1;q=%2").arg(cleaned.at(i), QString::number(q, 'f', 1)));
         }
     }
-    return parts.join(QStringLiteral(", "));
+    // No space after commas: QtWebEngine splits on ',' without trimming when building navigator.languages.
+    return parts.join(QLatin1Char(','));
 }
 
 QString NetzacPreferences::configuredUiLanguage()
@@ -1031,7 +1192,14 @@ QWebEngineProfile *netzacProfile()
             ws->setAttribute(QWebEngineSettings::HyperlinkAuditingEnabled, true);
             ws->setAttribute(QWebEngineSettings::ErrorPageEnabled, false);
         }
-        installNetzacScripts(s_profile, NetzacPreferences::load());
+        const NetzacPreferences initial = NetzacPreferences::load();
+        const QString initialUa = initial.userAgent.trimmed().isEmpty()
+            ? NetzacPreferences::defaultChromeUserAgent()
+            : initial.userAgent.trimmed();
+        s_profile->setHttpUserAgent(initialUa);
+        s_profile->setHttpAcceptLanguage(
+            NetzacPreferences::formatAcceptLanguageHeader(initial.acceptLanguages, initial.uiLanguage));
+        installNetzacScripts(s_profile, initial);
     }
     return s_profile;
 }
@@ -1137,8 +1305,9 @@ void NetzacPreferences::apply(QWebEngineProfile *profile) const
 
     // User Agent & Accept-Language
     const QString ua = userAgent.trimmed().isEmpty() ? defaultChromeUserAgent() : userAgent.trimmed();
+    const QString acceptLangHeader = formatAcceptLanguageHeader(acceptLanguages, uiLanguage);
     profile->setHttpUserAgent(ua);
-    profile->setHttpAcceptLanguage(formatAcceptLanguageHeader(acceptLanguages));
+    profile->setHttpAcceptLanguage(acceptLangHeader);
 
     // Cache & Cookies: never persist anything for off-the-record profiles
     if (profile->isOffTheRecord()) {
@@ -1202,6 +1371,7 @@ void NetzacPreferences::apply(QWebEngineProfile *profile) const
 
     NetzacAdBlocker *blocker = NetzacAdBlocker::instance();
     blocker->install(profile);
+    blocker->setAcceptLanguageHeader(acceptLangHeader);
     blocker->configure(adBlockEnabled, adBlockSubscriptions);
 }
 
