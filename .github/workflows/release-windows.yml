@@ -22,7 +22,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  QT_VERSION: '6.8.3'
+  QT_VERSION: '6.12.1'
+  # Qt 6.12 hosts qtwebengine as a versioned extension (qtwebengine@6.140.0), which
+  # aqtinstall 3.3.0 on PyPI does not support yet; pin the tested 3.3.1-dev commit.
+  AQT_SOURCE: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
 
 jobs:
   build-windows:
@@ -70,7 +73,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.14'
 
       - name: Install Qt 6 with WebEngine
         id: qt
@@ -79,6 +82,7 @@ jobs:
           version: ${{ env.QT_VERSION }}
           arch: win64_msvc2022_64
           modules: 'qtwebengine qtwebchannel qtpositioning'
+          aqtsource: ${{ env.AQT_SOURCE }}
           cache: true
           setup-python: false
 
@@ -171,6 +175,7 @@ jobs:
             'platforms/qwindows.dll',
             'resources/icudtl.dat',
             'resources/qtwebengine_resources.pak',
+            'resources/qtwebengine_devtools_resources.pak',
             'translations/zacos9-netzac_pt.qm'
           )
           $missing = @($required | Where-Object { $entries -notcontains $_ })

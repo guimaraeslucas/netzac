@@ -14,7 +14,7 @@
     scripts\build-windows.ps1
 
 .EXAMPLE
-    scripts\build-windows.ps1 -QtDir C:\Qt\6.8.3\msvc2022_64 -Zip
+    scripts\build-windows.ps1 -QtDir C:\Qt\6.12.1\msvc2022_64 -Zip
 
 .EXAMPLE
     scripts\build-windows.ps1 -Zip -ZipPath zacos9-netzac_1.0.0_windows-x64.zip -Installer -InstallerPath zacos9-netzac_1.0.0_windows-x64-setup.exe -Version 1.0.0
@@ -66,7 +66,7 @@ try {
     }
     if (-not $QtDir -or -not (Test-Path (Join-Path $QtDir 'bin\qmake.exe'))) {
         throw 'Qt (MSVC 64-bit) was not found. Install it with: ' +
-            'aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O C:\Qt ' +
+            'aqt install-qt windows desktop 6.12.1 win64_msvc2022_64 -O C:\Qt ' +
             '-m qtwebengine qtwebchannel qtpositioning ' +
             'or pass -QtDir explicitly.'
     }
