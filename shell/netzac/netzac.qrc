@@ -1,6 +1,16 @@
 <!DOCTYPE RCC><RCC version="1.0">
 <qresource prefix="/netzac">
   <file alias="Readability.js">third_party/Readability.js</file>
+  <file alias="html/global/changa.css">../../resources/html/global/changa.css</file>
+  <file alias="html/global/main.css">../../resources/html/global/main.css</file>
+  <file alias="html/global/netzac-animated.svg">../../resources/html/global/netzac-animated.svg</file>
+  <file alias="html/global/Changa-ExtraLight.woff">../../resources/html/global/Changa-ExtraLight.woff</file>
+  <file alias="html/global/Changa-Light.woff">../../resources/html/global/Changa-Light.woff</file>
+  <file alias="html/global/Changa-Regular.woff">../../resources/html/global/Changa-Regular.woff</file>
+  <file alias="html/global/Changa-Medium.woff">../../resources/html/global/Changa-Medium.woff</file>
+  <file alias="html/global/Changa-SemiBold.woff">../../resources/html/global/Changa-SemiBold.woff</file>
+  <file alias="html/global/Changa-Bold.woff">../../resources/html/global/Changa-Bold.woff</file>
+  <file alias="html/global/Changa-ExtraBold.woff">../../resources/html/global/Changa-ExtraBold.woff</file>
   <file alias="html/ar/index.html">../../resources/html/ar/index.html</file>
   <file alias="html/ar/retro-page.html">../../resources/html/ar/retro-page.html</file>
   <file alias="html/ar/welcome.html">../../resources/html/ar/welcome.html</file>

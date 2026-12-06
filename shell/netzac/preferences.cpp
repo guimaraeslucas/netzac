@@ -566,8 +566,7 @@ QVector<NetzacPreferences::SitesSidebarItem> NetzacPreferences::defaultSitesSide
     return {
         {QStringLiteral("Wikipedia"), QStringLiteral("https://en.wikipedia.org")},
         {QStringLiteral("DuckDuckGo"), QStringLiteral("https://duckduckgo.com")},
-        {QStringLiteral("Translate"), QStringLiteral("https://translate.google.com")},
-        {QStringLiteral("Archive"), QStringLiteral("https://web.archive.org")},
+        {QStringLiteral("Netzac"), QStringLiteral("https://github.com/guimaraeslucas/netzac")},
     };
 }
 
@@ -770,6 +769,15 @@ NetzacPreferences NetzacPreferences::load()
                 prefs.sitesSidebarItems.append({title, url});
         }
         s.endArray();
+        // Migrate the old 4-item built-in default (which included Translate and Archive)
+        // to the updated defaults while preserving any user-customized list.
+        if (prefs.sitesSidebarItems.size() == 4
+            && prefs.sitesSidebarItems[0].url == QLatin1String("https://en.wikipedia.org")
+            && prefs.sitesSidebarItems[1].url == QLatin1String("https://duckduckgo.com")
+            && prefs.sitesSidebarItems[2].url == QLatin1String("https://translate.google.com")
+            && prefs.sitesSidebarItems[3].url == QLatin1String("https://web.archive.org")) {
+            prefs.sitesSidebarItems = defaultSitesSidebarItems();
+        }
     }
 
     prefs.mailUrl = s.value(QStringLiteral("quickLinks/mailUrl"), prefs.mailUrl).toString().trimmed();
@@ -1612,6 +1620,42 @@ QString NetzacPreferences::searchUrlFor(const QString &query) const
         }
     }
     return tmpl.arg(QString::fromUtf8(QUrl::toPercentEncoding(query)));
+}
+
+NetzacPreferences::SearchEngineForm NetzacPreferences::searchEngineForm() const
+{
+    QString tmpl = QStringLiteral("https://duckduckgo.com/?q=%1");
+    QString id = QStringLiteral("duckduckgo");
+    for (const auto &entry : searchEnginePresets()) {
+        if (searchEngineId == QLatin1String(entry.id)) {
+            id = QString::fromLatin1(entry.id);
+            tmpl = QString::fromLatin1(entry.value);
+            break;
+        }
+    }
+
+    QString displayName = QStringLiteral("DuckDuckGo");
+    if (id == QLatin1String("frogfind"))
+        displayName = QStringLiteral("FrogFind!");
+    else if (id == QLatin1String("google"))
+        displayName = QStringLiteral("Google");
+    else if (id == QLatin1String("wiby"))
+        displayName = QStringLiteral("Wiby");
+    else if (id == QLatin1String("wikipedia"))
+        displayName = QStringLiteral("Wikipedia");
+    else if (id == QLatin1String("bing"))
+        displayName = QStringLiteral("Bing");
+
+    const int qPos = tmpl.indexOf(QLatin1Char('?'));
+    const QString actionUrl = (qPos >= 0) ? tmpl.left(qPos) : tmpl;
+    QString queryParam = QStringLiteral("q");
+    if (qPos >= 0) {
+        const QString qs = tmpl.mid(qPos + 1);
+        const int eqPos = qs.indexOf(QLatin1Char('='));
+        if (eqPos > 0)
+            queryParam = qs.left(eqPos);
+    }
+    return {displayName, actionUrl, queryParam};
 }
 
 QVector<NetzacPreferences::PermissionType> NetzacPreferences::allPermissionTypes()

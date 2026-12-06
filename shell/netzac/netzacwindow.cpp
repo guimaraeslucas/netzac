@@ -143,20 +143,103 @@ QString loadLocalizedHtmlResource(const QString &filename)
     return QString();
 }
 
+QString readResourceText(const QString &resPath)
+{
+    QFile f(resPath);
+    if (f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return QString::fromUtf8(f.readAll());
+    return QString();
+}
+
+QString inlinedChangaCss()
+{
+    static const QString cached = []() {
+        QString css = readResourceText(QStringLiteral(":/netzac/html/global/changa.css"));
+        static const char *kWoffFiles[] = {
+            "Changa-ExtraLight.woff",
+            "Changa-Light.woff",
+            "Changa-Regular.woff",
+            "Changa-Medium.woff",
+            "Changa-SemiBold.woff",
+            "Changa-Bold.woff",
+            "Changa-ExtraBold.woff",
+        };
+        for (const char *name : kWoffFiles) {
+            const QString fileName = QString::fromLatin1(name);
+            QFile wf(QStringLiteral(":/netzac/html/global/") + fileName);
+            if (!wf.open(QIODevice::ReadOnly))
+                continue;
+            const QString dataUri = QStringLiteral("data:font/woff;base64,")
+                + QString::fromLatin1(wf.readAll().toBase64());
+            css.replace(fileName, dataUri);
+        }
+        return css;
+    }();
+    return cached;
+}
+
+QString inlinedMainCss()
+{
+    static const QString cached = readResourceText(QStringLiteral(":/netzac/html/global/main.css"));
+    return cached;
+}
+
+QString inlinedLogoDataUri()
+{
+    static const QString cached = []() {
+        QFile svg(QStringLiteral(":/netzac/html/global/netzac-animated.svg"));
+        if (!svg.open(QIODevice::ReadOnly))
+            return QString();
+        return QStringLiteral("data:image/svg+xml;base64,")
+            + QString::fromLatin1(svg.readAll().toBase64());
+    }();
+    return cached;
+}
+
+QString resolveInternalHtmlAssets(QString html)
+{
+    const QString changa = inlinedChangaCss();
+    const QString mainCss = inlinedMainCss();
+    const QString logoUri = inlinedLogoDataUri();
+
+    html.replace(
+        QStringLiteral("<link rel=\"stylesheet\" href=\"../global/changa.css\">"),
+        changa.isEmpty() ? QString() : QStringLiteral("<style>\n%1\n</style>").arg(changa));
+    html.replace(
+        QStringLiteral("<link rel=\"stylesheet\" href=\"../global/main.css\">"),
+        mainCss.isEmpty() ? QString() : QStringLiteral("<style>\n%1\n</style>").arg(mainCss));
+    if (!logoUri.isEmpty())
+        html.replace(QStringLiteral("../global/netzac-animated.svg"), logoUri);
+    return html;
+}
+
 QString retroHtmlPage(const QString &title, const QString &subtitle, const QString &bodyHtml)
 {
     const QString footer = ztr("Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition");
     const QString tmpl = loadLocalizedHtmlResource(QStringLiteral("retro-page.html"));
     if (!tmpl.isEmpty())
-        return tmpl.arg(title.toHtmlEscaped(), subtitle.toHtmlEscaped(), bodyHtml, footer);
+        return resolveInternalHtmlAssets(
+            tmpl.arg(title.toHtmlEscaped(), subtitle.toHtmlEscaped(), bodyHtml, footer));
     return QString();
 }
 
-QString navigatorStartHtmlPage(const QString &title, const QString &searchPlaceholder, const QString &searchBtnText)
+QString navigatorStartHtmlPage(
+    const QString &title,
+    const QString &searchPlaceholder,
+    const QString &searchBtnText,
+    const QString &searchAction,
+    const QString &searchParam)
 {
     const QString tmpl = loadLocalizedHtmlResource(QStringLiteral("index.html"));
-    if (!tmpl.isEmpty())
-        return tmpl.arg(title.toHtmlEscaped(), searchPlaceholder.toHtmlEscaped(), searchBtnText.toHtmlEscaped());
+    if (!tmpl.isEmpty()) {
+        return resolveInternalHtmlAssets(
+            tmpl.arg(
+                title.toHtmlEscaped(),
+                searchPlaceholder.toHtmlEscaped(),
+                searchBtnText.toHtmlEscaped(),
+                searchAction.toHtmlEscaped(),
+                searchParam.toHtmlEscaped()));
+    }
     return QString();
 }
 
@@ -1719,7 +1802,8 @@ void NetzacWindow::syncSitesSidebarUi()
     m_sitesSidebarRail->setItems(railItems);
 
     if (!hasActiveSitesSidebar()) {
-        m_sitesSidebarExpanded = false;
+        if (!m_htmlFullScreenActive)
+            m_sitesSidebarExpanded = false;
         if (m_sitesSidebarPane)
             m_sitesSidebarPane->hide();
         m_sitesSidebarRail->setExpanded(false);
@@ -1728,7 +1812,7 @@ void NetzacWindow::syncSitesSidebarUi()
     }
 
     m_sitesSidebarRail->show();
-    const bool shouldShowRail = !(isFullScreen() && m_fsChromeHidden);
+    const bool shouldShowRail = !(isFullScreen() && m_fsChromeHidden && !m_sitesSidebarExpanded);
     m_rightChrome->resetImmediate(shouldShowRail);
 
     if (m_sitesSidebarExpanded && m_prefs.sitesSidebarItems.isEmpty()) {
@@ -1744,6 +1828,8 @@ void NetzacWindow::syncSitesSidebarUi()
             m_sitesSidebarTitle->setText(
                 m_prefs.sitesSidebarItems.at(m_sitesSidebarActiveIndex).title);
         }
+        if (m_sitesSidebarPane)
+            m_sitesSidebarPane->show();
     }
 
     m_sitesSidebarRail->setExpanded(m_sitesSidebarExpanded);
@@ -1759,6 +1845,11 @@ void NetzacWindow::setSitesSidebarExpanded(bool expanded, int itemIndex)
         m_sitesSidebarExpanded = false;
         m_sitesSidebarPane->hide();
         m_sitesSidebarRail->setExpanded(false);
+        if (isFullScreen() && m_fsChromeHidden && hasActiveSitesSidebar()) {
+            m_fsRevealTimer.stop();
+            m_fsIgnoreRightHotZoneUntilLeave = true;
+            m_rightChrome->slideTo(false, 260);
+        }
         return;
     }
 
@@ -1810,6 +1901,9 @@ void NetzacWindow::setSitesSidebarExpanded(bool expanded, int itemIndex)
 
     const bool wasHidden = !m_sitesSidebarPane->isVisible();
     m_sitesSidebarExpanded = true;
+    m_fsIgnoreRightHotZoneUntilLeave = false;
+    if (m_rightChrome)
+        m_rightChrome->resetImmediate(true);
     m_sitesSidebarPane->show();
     if (wasHidden) {
         const int totalW = qMax(640, m_mainHorizontalSplitter->width() > 0
@@ -1977,7 +2071,6 @@ void NetzacWindow::enterFullScreenMode(bool fromHtmlApi)
         m_preFsWindowState = windowState();
         m_preFsShowPers = m_actShowPers ? m_actShowPers->isChecked() : true;
         m_preFsShowNavText = m_prefs.showNavButtonText;
-        m_preFsSitesSidebarExpanded = m_sitesSidebarExpanded;
     }
 
     if (m_actFullScreen) {
@@ -2012,6 +2105,7 @@ void NetzacWindow::enterFullScreenMode(bool fromHtmlApi)
     if (m_bottomChrome)
         m_bottomChrome->resetImmediate(true);
     m_fsChromeHidden = false;
+    m_fsIgnoreRightHotZoneUntilLeave = false;
     if (m_viewportFrame)
         m_viewportFrame->setBorderless(false);
 
@@ -2042,6 +2136,7 @@ void NetzacWindow::exitFullScreenMode()
     }
 
     m_fsChromeHidden = false;
+    m_fsIgnoreRightHotZoneUntilLeave = false;
     m_htmlFullScreenActive = false;
     m_htmlFullScreenPage = nullptr;
     m_userFullScreen = false;
@@ -2076,8 +2171,6 @@ void NetzacWindow::exitFullScreenMode()
         m_actShowNavText->setChecked(m_preFsShowNavText);
     }
     updateTabBarPlacement();
-    if (m_preFsSitesSidebarExpanded)
-        m_sitesSidebarExpanded = true;
     syncSitesSidebarUi();
     if (m_sitesSidebarExpanded && hasActiveSitesSidebar() && m_sitesSidebarPane)
         m_sitesSidebarPane->show();
@@ -2094,12 +2187,14 @@ void NetzacWindow::slideFullScreenChrome(bool visible)
     if (hasActiveLeftTabBar())
         m_leftChrome->slideTo(visible, 260);
     if (hasActiveSitesSidebar()) {
-        m_rightChrome->slideTo(visible, 260);
-        if (m_sitesSidebarPane) {
-            if (!visible)
-                m_sitesSidebarPane->hide();
-            else if (m_sitesSidebarExpanded)
+        if (m_sitesSidebarExpanded) {
+            m_rightChrome->resetImmediate(true);
+            if (m_sitesSidebarPane && !m_sitesSidebarPane->isVisible())
                 m_sitesSidebarPane->show();
+        } else {
+            m_rightChrome->slideTo(visible, 260);
+            if (m_sitesSidebarPane)
+                m_sitesSidebarPane->hide();
         }
     }
     if (m_bottomChrome)
@@ -2128,8 +2223,11 @@ void NetzacWindow::updateFullScreenMouseState(const QPoint &localPos)
         const bool inUpperHotZone = insideWindow && isActiveWindow() && localPos.y() <= 14;
         const bool inLeftHotZone = insideWindow && isActiveWindow() && hasActiveLeftTabBar()
             && localPos.x() <= 14;
-        const bool inRightHotZone = insideWindow && isActiveWindow() && hasActiveSitesSidebar()
-            && localPos.x() >= width() - 14;
+        const bool rawRightHotZone = insideWindow && isActiveWindow() && hasActiveSitesSidebar()
+            && !m_sitesSidebarExpanded && localPos.x() >= width() - 14;
+        if (!rawRightHotZone)
+            m_fsIgnoreRightHotZoneUntilLeave = false;
+        const bool inRightHotZone = rawRightHotZone && !m_fsIgnoreRightHotZoneUntilLeave;
         if (inUpperHotZone || inLeftHotZone || inRightHotZone) {
             if (!m_fsRevealTimer.isActive())
                 m_fsRevealTimer.start();
@@ -2139,23 +2237,21 @@ void NetzacWindow::updateFullScreenMouseState(const QPoint &localPos)
         return;
     }
 
+    m_fsIgnoreRightHotZoneUntilLeave = false;
     const int topH = (m_topChrome && m_topChrome->isVisible()) ? m_topChrome->height() : 0;
     const int leftW = (m_leftChrome && m_leftChrome->isVisible()) ? m_leftChrome->width() : 0;
-    const int rightRailW = (m_rightChrome && m_rightChrome->isVisible()) ? m_rightChrome->width() : 0;
-    const int rightPaneW = (m_sitesSidebarPane && m_sitesSidebarPane->isVisible())
-        ? m_sitesSidebarPane->width()
+    const int rightRailW = (!m_sitesSidebarExpanded && m_rightChrome && m_rightChrome->isVisible())
+        ? m_rightChrome->width()
         : 0;
-    const int rightW = rightRailW + rightPaneW;
     const int botH = (m_bottomChrome && m_bottomChrome->isVisible()) ? m_bottomChrome->height() : 0;
     const bool overTop = insideWindow && localPos.y() <= topH + 8;
     const bool overLeft = insideWindow && leftW > 0 && localPos.x() <= leftW + 8;
-    const bool overRight = insideWindow && rightW > 0 && localPos.x() >= width() - rightW - 8;
+    const bool overRight = insideWindow && rightRailW > 0 && localPos.x() >= width() - rightRailW - 8;
     const bool overBottom = insideWindow && botH > 0 && localPos.y() >= height() - botH - 8;
     const bool popupOpen = (QApplication::activePopupWidget() != nullptr);
     const QWidget *fw = QApplication::focusWidget();
     const bool editingChrome = fw && ((m_urlBar && m_urlBar->isAncestorOf(fw))
-        || (m_findBar && m_findBar->isVisible() && m_findBar->isAncestorOf(fw))
-        || (m_sitesSidebarPane && m_sitesSidebarPane->isVisible() && m_sitesSidebarPane->isAncestorOf(fw)));
+        || (m_findBar && m_findBar->isVisible() && m_findBar->isAncestorOf(fw)));
     const bool draggingTab = (m_tabBar && PlatinumTabBar::activeDragSource() == m_tabBar);
 
     if (overTop || overLeft || overRight || overBottom || popupOpen || editingChrome || draggingTab) {
@@ -2714,15 +2810,46 @@ void NetzacWindow::onTabLoadingChanged(NetzacWebView *view, const QWebEngineLoad
     if (status == QWebEngineLoadingInfo::LoadFailedStatus) {
         if (info.errorDomain() == QWebEngineLoadingInfo::NoErrorDomain || info.errorCode() == -3)
             return;
-        showErrorPage(&tab, targetUrl, info.errorCode(), info.errorString());
-        return;
+        if (info.errorDomain() != QWebEngineLoadingInfo::HttpStatusCodeDomain) {
+            showErrorPage(&tab, targetUrl, info.errorCode(), info.errorString());
+            return;
+        }
     }
 
-    if (status == QWebEngineLoadingInfo::LoadSucceededStatus
+    if ((status == QWebEngineLoadingInfo::LoadSucceededStatus
+            || status == QWebEngineLoadingInfo::LoadFailedStatus)
         && info.errorDomain() == QWebEngineLoadingInfo::HttpStatusCodeDomain) {
         const int code = info.errorCode();
-        if (code == 401 || code == 403 || code == 404 || code == 500)
-            showErrorPage(&tab, targetUrl, code, info.errorString());
+        if (code < 400)
+            return;
+        // Match Chrome behavior: only show Netzac's error page when the server
+        // returned an empty response with no custom error document of its own.
+        const QString errStr = info.errorString();
+        QPointer<NetzacWebView> viewPtr(view);
+        tab.page->runJavaScript(
+            QStringLiteral(
+                "(function(){"
+                "var b = document.body;"
+                "if (!b) return true;"
+                "var txt = (b.innerText || b.textContent || '').replace(/\\s+/g, '');"
+                "if (txt.length > 0) return false;"
+                "return !b.querySelector('img,svg,canvas,video,iframe,form,input,button,object,embed');"
+                "})()"),
+            QWebEngineScript::ApplicationWorld,
+            [this, viewPtr, targetUrl, code, errStr](const QVariant &result) {
+                if (!viewPtr)
+                    return;
+                const int curIdx = indexOfView(viewPtr.data());
+                if (curIdx < 0)
+                    return;
+                BrowserTab &curTab = m_tabs[curIdx];
+                if (curTab.showingBuiltin || curTab.showingErrorPage || curTab.loadingErrorPage)
+                    return;
+                if (curTab.view->url() != targetUrl && curTab.currentUrl != targetUrl.toString())
+                    return;
+                if (!result.isValid() || result.toBool())
+                    showErrorPage(&curTab, targetUrl, code, errStr);
+            });
     }
 }
 
@@ -2763,6 +2890,7 @@ void NetzacWindow::showErrorPage(
     html.replace(QStringLiteral("__RETRY_HREF__"), retryHref.toHtmlEscaped());
     html.replace(QStringLiteral("__ERROR_CODE__"), codeText.toHtmlEscaped());
     html.replace(QStringLiteral("__ERROR_TEXT__"), detailText.toHtmlEscaped());
+    html = resolveInternalHtmlAssets(html);
 
     tab->showingBuiltin = false;
     tab->showingErrorPage = true;
@@ -3132,11 +3260,14 @@ void NetzacWindow::loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrlInpu
                     ? ztr("Netzac (Private): %1").arg(title)
                     : ztr("Netzac: %1").arg(title));
         }
+        const auto searchForm = m_prefs.searchEngineForm();
         tab->view->setHtml(
             navigatorStartHtmlPage(
                 title,
-                ztr("Search with DuckDuckGo..."),
-                ztr("Search")),
+                ztr("Search with %1...").arg(searchForm.displayName),
+                ztr("Search"),
+                searchForm.actionUrl,
+                searchForm.queryParam),
             QUrl(QStringLiteral("https://localhost/")));
         return;
     }
@@ -3732,6 +3863,7 @@ void NetzacWindow::openPreferencesAtCategory(int categoryIndex)
 
 void NetzacWindow::applyPreferences(const NetzacPreferences &prefs, bool resetAll)
 {
+    const QString prevSearchEngineId = m_prefs.searchEngineId;
     m_prefs = prefs;
     if (isPrivateWindow())
         m_prefs.apply(activeProfile());
@@ -3806,6 +3938,13 @@ void NetzacWindow::applyPreferences(const NetzacPreferences &prefs, bool resetAl
     }
 
     for (BrowserTab &tab : m_tabs) {
+        if (!resetAll && m_prefs.searchEngineId != prevSearchEngineId
+            && tab.showingBuiltin
+            && (tab.currentUrl == QLatin1String("about:netzac")
+                || tab.currentUrl == QLatin1String("about:navigator")
+                || tab.currentUrl == QLatin1String("about:netscape"))) {
+            loadBuiltinAbout(&tab, tab.currentUrl);
+        }
         if (tab.page) {
             tab.page->settings()->setAttribute(
                 QWebEngineSettings::AutoLoadImages, m_prefs.autoloadImages);

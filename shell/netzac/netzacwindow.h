@@ -277,6 +277,7 @@ private:
     QPointer<NetzacWebPage> m_htmlFullScreenPage;
     Qt::WindowStates m_preFsWindowState = Qt::WindowNoState;
     bool m_fsChromeHidden = false;
+    bool m_fsIgnoreRightHotZoneUntilLeave = false;
     bool m_fsEventFilterInstalled = false;
     bool m_enteringFullScreen = false;
     QPoint m_fsLastMousePos = QPoint(-1, -1);
@@ -346,7 +347,6 @@ private:
     NetzacWebView *m_sitesSidebarView = nullptr;
     PlatinumSitesSidebarRail *m_sitesSidebarRail = nullptr;
     bool m_sitesSidebarExpanded = false;
-    bool m_preFsSitesSidebarExpanded = false;
     int m_sitesSidebarActiveIndex = -1;
 
     std::shared_ptr<QWebEngineProfile> m_privateProfile;

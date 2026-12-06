@@ -2220,3 +2220,7 @@ msgstr ""
 #: shell/netzac/netzacwindow.cpp
 msgid "Open in Tab"
 msgstr ""
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Search with %1..."
+msgstr ""

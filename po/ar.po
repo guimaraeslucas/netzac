@@ -2216,3 +2216,7 @@ msgstr "استعادة الافتراضيات"
 #: shell/netzac/netzacwindow.cpp
 msgid "Open in Tab"
 msgstr "فتح في تبويب"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Search with %1..."
+msgstr "ابحث باستخدام %1..."

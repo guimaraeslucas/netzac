@@ -2216,3 +2216,7 @@ msgstr "Rétablir les paramètres par défaut"
 #: shell/netzac/netzacwindow.cpp
 msgid "Open in Tab"
 msgstr "Ouvrir dans un onglet"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Search with %1..."
+msgstr "Rechercher avec %1..."

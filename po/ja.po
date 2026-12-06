@@ -2216,3 +2216,7 @@ msgstr "既定に戻す"
 #: shell/netzac/netzacwindow.cpp
 msgid "Open in Tab"
 msgstr "タブで開く"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Search with %1..."
+msgstr "%1 で検索..."

@@ -2216,3 +2216,7 @@ msgstr "Restaurar Padrões"
 #: shell/netzac/netzacwindow.cpp
 msgid "Open in Tab"
 msgstr "Abrir em Aba"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Search with %1..."
+msgstr "Pesquisar com %1..."

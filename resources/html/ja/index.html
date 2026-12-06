@@ -1,67 +1,18 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja" data-netzac-internal="1">
 <head>
 <meta charset="utf-8">
 <title>%1</title>
-<style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    padding: 0 20px;
-    min-height: 85vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background-color: #e8e8e8;
-    color: #000000;
-    font-family: 'ZacOS 9 System', sans-serif;
-    font-size: 13px;
-  }
-  .brand {
-    margin: 0 0 22px 0;
-    font-size: 44px;
-    font-weight: bold;
-    color: #005a5a;
-    letter-spacing: 1px;
-    text-align: center;
-  }
-  .search-form {
-    display: flex;
-    gap: 8px;
-    width: 100%;
-    max-width: 460px;
-  }
-  .search-input {
-    flex: 1;
-    height: 30px;
-    padding: 4px 8px;
-    font-family: inherit;
-    font-size: 13px;
-    color: #000000;
-    background-color: #ffffff;
-    border: 1px solid #004444;
-  }
-  .search-btn {
-    height: 30px;
-    padding: 0 16px;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: bold;
-    color: #ffffff;
-    background-color: #006666;
-    border: 1px solid #003b3b;
-    cursor: pointer;
-  }
-  .search-btn:hover {
-    background-color: #007a7a;
-  }
-</style>
+<link rel="stylesheet" href="../global/changa.css">
+<link rel="stylesheet" href="../global/main.css">
 </head>
-<body>
-  <h1 class="brand">NetZac</h1>
-  <form class="search-form" action="https://duckduckgo.com/" method="get">
-    <input class="search-input" type="text" name="q" placeholder="%2" autofocus>
+<body class="page-start">
+  <div class="brand-hero">
+    <img class="brand-logo" src="../global/netzac-animated.svg" alt="NetZac">
+    <h1 class="brand">NetZac</h1>
+  </div>
+  <form class="search-form" action="%4" method="get">
+    <input class="search-input" type="text" name="%5" placeholder="%2" autofocus>
     <button class="search-btn" type="submit">%3</button>
   </form>
 </body>

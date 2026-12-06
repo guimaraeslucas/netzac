@@ -2216,3 +2216,7 @@ msgstr "Standards wiederherstellen"
 #: shell/netzac/netzacwindow.cpp
 msgid "Open in Tab"
 msgstr "In Tab öffnen"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Search with %1..."
+msgstr "Mit %1 suchen..."

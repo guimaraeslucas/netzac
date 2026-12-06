@@ -192,9 +192,16 @@ struct NetzacPreferences {
     static void ensureDesktopEntryRegistered();
     static bool isDefaultBrowser();
     static bool setAsDefaultBrowser();
+    struct SearchEngineForm {
+        QString displayName;
+        QString actionUrl;
+        QString queryParam;
+    };
+
     void apply(QWebEngineProfile *profile) const;
     void applyFontSettings(QWebEngineSettings *settings) const;
     QString searchUrlFor(const QString &query) const;
+    SearchEngineForm searchEngineForm() const;
 
     static QVector<PresetEntry> searchEnginePresets();
     static QVector<PresetEntry> userAgentPresets();

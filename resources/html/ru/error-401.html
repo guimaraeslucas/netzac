@@ -1,139 +1,21 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-netzac-internal="1">
 <head>
 <meta charset="utf-8">
 <title>401 Требуется авторизация — Netzac</title>
-<style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    padding: 28px 20px 36px 20px;
-    background-color: #e8e8e8;
-    color: #000000;
-    font-family: 'ZacOS 9 System', sans-serif;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-  .page {
-    max-width: 700px;
-    margin: 0 auto;
-  }
-  .err-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 10px;
-  }
-  .err-badge {
-    flex-shrink: 0;
-    min-width: 54px;
-    height: 36px;
-    padding: 0 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #dcdcdc;
-    border: 1px solid #000000;
-    box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #888888;
-    color: #005a5a;
-    font-size: 18px;
-    font-weight: bold;
-  }
-  h1 {
-    margin: 0 0 2px 0;
-    font-size: 20px;
-    font-weight: bold;
-    color: #005a5a;
-  }
-  .subtitle {
-    margin: 0;
-    color: #444444;
-    font-size: 12px;
-  }
-  hr {
-    border: none;
-    border-top: 1px solid #b0b0b0;
-    margin: 14px 0;
-  }
-  .error-box {
-    padding: 14px 16px;
-    background-color: #dcdcdc;
-    border: 1px solid #000000;
-    box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #888888;
-  }
-  .error-box p {
-    margin: 0 0 10px 0;
-  }
-  .error-box ul {
-    margin: 0 0 12px 0;
-    padding-inline-start: 20px;
-  }
-  .error-box li {
-    margin-bottom: 4px;
-  }
-  .details {
-    padding: 8px 10px;
-    background-color: #eeeeee;
-    border: 1px solid #999999;
-    box-shadow: inset 1px 1px 0 #bbbbbb;
-    font-size: 12px;
-    word-break: break-all;
-  }
-  .details div {
-    margin: 2px 0;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-  }
-  .btn {
-    display: inline-block;
-    padding: 5px 14px;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: bold;
-    text-decoration: none;
-    color: #000000;
-    background-color: #dcdcdc;
-    border: 1px solid #000000;
-    box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #888888;
-    cursor: pointer;
-  }
-  .btn:hover {
-    background-color: #e4e4e4;
-  }
-  .btn:active {
-    background-color: #cccccc;
-    box-shadow: inset 1px 1px 0 #888888, inset -1px -1px 0 #ffffff;
-  }
-  .btn.primary {
-    color: #ffffff;
-    background-color: #006666;
-    border: 1px solid #003b3b;
-    box-shadow: inset 1px 1px 0 #339999, inset -1px -1px 0 #003b3b;
-  }
-  .btn.primary:hover {
-    background-color: #007a7a;
-  }
-  .footer {
-    margin-top: 18px;
-    font-size: 11px;
-    color: #555555;
-  }
-</style>
+<link rel="stylesheet" href="../global/changa.css">
+<link rel="stylesheet" href="../global/main.css">
 </head>
-<body>
+<body class="page-error" data-error-tone="warn">
   <div class="page">
     <div class="err-header">
+      <img class="page-logo" src="../global/netzac-animated.svg" alt="NetZac">
       <div class="err-badge">401</div>
       <div>
         <h1>401 Требуется авторизация</h1>
         <p class="subtitle">Для просмотра этого документа требуется вход в систему</p>
       </div>
     </div>
-    <hr>
     <div class="error-box">
       <p>Сервер запрашивает действительные учётные данные перед открытием этой страницы.</p>
       <ul>
@@ -151,8 +33,7 @@
         <a class="btn" href="javascript:history.back()">Назад</a>
       </div>
     </div>
-    <hr>
-    <div class="footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</div>
+    <footer class="footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
   </div>
 </body>
 </html>

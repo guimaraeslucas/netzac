@@ -2216,3 +2216,7 @@ msgstr "恢复默认"
 #: shell/netzac/netzacwindow.cpp
 msgid "Open in Tab"
 msgstr "在新标签页中打开"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Search with %1..."
+msgstr "使用 %1 搜索..."
