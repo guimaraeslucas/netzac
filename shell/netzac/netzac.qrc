@@ -4,6 +4,9 @@
   <file alias="html/global/changa.css">../../resources/html/global/changa.css</file>
   <file alias="html/global/main.css">../../resources/html/global/main.css</file>
   <file alias="html/global/netzac-animated.svg">../../resources/html/global/netzac-animated.svg</file>
+  <file alias="html/global/error-icon-danger.svg">../../resources/html/global/error-icon-danger.svg</file>
+  <file alias="html/global/error-icon-warn.svg">../../resources/html/global/error-icon-warn.svg</file>
+  <file alias="html/global/error-icon-info.svg">../../resources/html/global/error-icon-info.svg</file>
   <file alias="html/global/Changa-ExtraLight.woff">../../resources/html/global/Changa-ExtraLight.woff</file>
   <file alias="html/global/Changa-Light.woff">../../resources/html/global/Changa-Light.woff</file>
   <file alias="html/global/Changa-Regular.woff">../../resources/html/global/Changa-Regular.woff</file>

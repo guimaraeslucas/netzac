@@ -7,33 +7,33 @@
 <link rel="stylesheet" href="../global/main.css">
 </head>
 <body class="page-error" data-error-tone="warn">
-  <div class="page">
-    <div class="err-header">
-      <img class="page-logo" src="../global/netzac-animated.svg" alt="NetZac">
-      <div class="err-badge">401</div>
-      <div>
+  <main class="err-doc">
+    <header class="err-header">
+      <img class="err-icon" src="../global/error-icon-warn.svg" alt="">
+      <div class="err-heading">
         <h1>401 Não Autorizado</h1>
-        <p class="subtitle">Autenticação necessária para visualizar este documento</p>
+        <p class="err-subtitle">Autenticação necessária para visualizar este documento</p>
       </div>
-    </div>
-    <div class="error-box">
+    </header>
+    <hr class="err-rule">
+    <section class="err-body">
       <p>O servidor exige credenciais válidas antes de conceder acesso a esta página.</p>
-      <ul>
+      <ul class="err-list">
         <li>Verifique se é necessário iniciar sessão ou informar usuário e senha.</li>
         <li>Confira se a sua sessão ou token de acesso não expirou.</li>
         <li>Entre em contato com o administrador do site caso deva ter acesso.</li>
       </ul>
-      <div class="details">
-        <div><b>Endereço:</b> <code>__URL__</code></div>
-        <div><b>Código do Erro:</b> <code>__ERROR_CODE__</code></div>
-        <div><b>Detalhes:</b> <code>__ERROR_TEXT__</code></div>
-      </div>
       <div class="actions">
         <a class="btn primary" href="__RETRY_HREF__">Tentar Novamente</a>
         <a class="btn" href="javascript:history.back()">Voltar</a>
       </div>
-    </div>
-    <footer class="footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
-  </div>
+    </section>
+    <section class="err-meta">
+      <div class="err-meta-row"><span class="err-meta-key">Endereço:</span><code class="err-meta-val">__URL__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">Código do Erro:</span><code class="err-meta-val">__ERROR_CODE__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">Detalhes:</span><code class="err-meta-val">__ERROR_TEXT__</code></div>
+    </section>
+    <footer class="err-footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
+  </main>
 </body>
 </html>

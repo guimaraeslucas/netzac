@@ -7,33 +7,33 @@
 <link rel="stylesheet" href="../global/main.css">
 </head>
 <body class="page-error" data-error-tone="danger">
-  <div class="page">
-    <div class="err-header">
-      <img class="page-logo" src="../global/netzac-animated.svg" alt="NetZac">
-      <div class="err-badge">!</div>
-      <div>
+  <main class="err-doc">
+    <header class="err-header">
+      <img class="err-icon" src="../global/error-icon-danger.svg" alt="">
+      <div class="err-heading">
         <h1>Connexion impossible</h1>
-        <p class="subtitle">Netzac n'a pas pu charger le document demandé</p>
+        <p class="err-subtitle">Netzac n'a pas pu charger le document demandé</p>
       </div>
-    </div>
-    <div class="error-box">
+    </header>
+    <hr class="err-rule">
+    <section class="err-body">
       <p>Une erreur réseau, DNS ou de connexion a empêché le chargement de cette page.</p>
-      <ul>
+      <ul class="err-list">
         <li>Vérifiez que votre connexion réseau ou Internet est bien active.</li>
         <li>Contrôlez le nom du serveur et l'adresse dans la barre d'adresse.</li>
         <li>Si vous utilisez un proxy, vérifiez Édition › Préférences › Proxys.</li>
       </ul>
-      <div class="details">
-        <div><b>Adresse:</b> <code>__URL__</code></div>
-        <div><b>Code d'erreur:</b> <code>__ERROR_CODE__</code></div>
-        <div><b>Détails:</b> <code>__ERROR_TEXT__</code></div>
-      </div>
       <div class="actions">
         <a class="btn primary" href="__RETRY_HREF__">Réessayer</a>
         <a class="btn" href="javascript:history.back()">Retour</a>
       </div>
-    </div>
-    <footer class="footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
-  </div>
+    </section>
+    <section class="err-meta">
+      <div class="err-meta-row"><span class="err-meta-key">Adresse:</span><code class="err-meta-val">__URL__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">Code d'erreur:</span><code class="err-meta-val">__ERROR_CODE__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">Détails:</span><code class="err-meta-val">__ERROR_TEXT__</code></div>
+    </section>
+    <footer class="err-footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
+  </main>
 </body>
 </html>

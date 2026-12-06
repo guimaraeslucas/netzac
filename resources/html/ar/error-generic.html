@@ -7,33 +7,33 @@
 <link rel="stylesheet" href="../global/main.css">
 </head>
 <body class="page-error" data-error-tone="danger">
-  <div class="page">
-    <div class="err-header">
-      <img class="page-logo" src="../global/netzac-animated.svg" alt="NetZac">
-      <div class="err-badge">!</div>
-      <div>
+  <main class="err-doc">
+    <header class="err-header">
+      <img class="err-icon" src="../global/error-icon-danger.svg" alt="">
+      <div class="err-heading">
         <h1>تعذر الاتصال</h1>
-        <p class="subtitle">لم يتمكن Netzac من تحميل المستند المطلوب</p>
+        <p class="err-subtitle">لم يتمكن Netzac من تحميل المستند المطلوب</p>
       </div>
-    </div>
-    <div class="error-box">
+    </header>
+    <hr class="err-rule">
+    <section class="err-body">
       <p>تسبب خطأ في الشبكة أو DNS أو الاتصال في منع تحميل هذه الصفحة.</p>
-      <ul>
+      <ul class="err-list">
         <li>تأكد من أن اتصالك بالشبكة أو بالإنترنت نشط.</li>
         <li>تحقق من اسم الخادم والعنوان في شريط الموقع.</li>
         <li>إذا كنت تستخدم وكيلاً (Proxy)، فتحقق من الإعدادات في تحرير › التفضيلات › الوكلاء.</li>
       </ul>
-      <div class="details">
-        <div><b>الموقع:</b> <code>__URL__</code></div>
-        <div><b>رمز الخطأ:</b> <code>__ERROR_CODE__</code></div>
-        <div><b>التفاصيل:</b> <code>__ERROR_TEXT__</code></div>
-      </div>
       <div class="actions">
         <a class="btn primary" href="__RETRY_HREF__">حاول مجدداً</a>
         <a class="btn" href="javascript:history.back()">رجوع</a>
       </div>
-    </div>
-    <footer class="footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
-  </div>
+    </section>
+    <section class="err-meta">
+      <div class="err-meta-row"><span class="err-meta-key">الموقع:</span><code class="err-meta-val">__URL__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">رمز الخطأ:</span><code class="err-meta-val">__ERROR_CODE__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">التفاصيل:</span><code class="err-meta-val">__ERROR_TEXT__</code></div>
+    </section>
+    <footer class="err-footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
+  </main>
 </body>
 </html>

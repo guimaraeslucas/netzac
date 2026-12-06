@@ -7,33 +7,33 @@
 <link rel="stylesheet" href="../global/main.css">
 </head>
 <body class="page-error" data-error-tone="danger">
-  <div class="page">
-    <div class="err-header">
-      <img class="page-logo" src="../global/netzac-animated.svg" alt="NetZac">
-      <div class="err-badge">500</div>
-      <div>
+  <main class="err-doc">
+    <header class="err-header">
+      <img class="err-icon" src="../global/error-icon-danger.svg" alt="">
+      <div class="err-heading">
         <h1>500 Erro Interno do Servidor</h1>
-        <p class="subtitle">O servidor remoto encontrou um erro inesperado</p>
+        <p class="err-subtitle">O servidor remoto encontrou um erro inesperado</p>
       </div>
-    </div>
-    <div class="error-box">
+    </header>
+    <hr class="err-rule">
+    <section class="err-body">
       <p>O servidor web falhou ao concluir sua solicitação devido a um problema interno no servidor.</p>
-      <ul>
+      <ul class="err-list">
         <li>Aguarde alguns instantes e clique em Tentar Novamente para recarregar a página.</li>
         <li>Se isso ocorreu ao enviar um formulário, verifique os dados antes de tentar outra vez.</li>
         <li>Se o erro continuar, o problema está no próprio servidor do site.</li>
       </ul>
-      <div class="details">
-        <div><b>Endereço:</b> <code>__URL__</code></div>
-        <div><b>Código do Erro:</b> <code>__ERROR_CODE__</code></div>
-        <div><b>Detalhes:</b> <code>__ERROR_TEXT__</code></div>
-      </div>
       <div class="actions">
         <a class="btn primary" href="__RETRY_HREF__">Tentar Novamente</a>
         <a class="btn" href="javascript:history.back()">Voltar</a>
       </div>
-    </div>
-    <footer class="footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
-  </div>
+    </section>
+    <section class="err-meta">
+      <div class="err-meta-row"><span class="err-meta-key">Endereço:</span><code class="err-meta-val">__URL__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">Código do Erro:</span><code class="err-meta-val">__ERROR_CODE__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">Detalhes:</span><code class="err-meta-val">__ERROR_TEXT__</code></div>
+    </section>
+    <footer class="err-footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
+  </main>
 </body>
 </html>

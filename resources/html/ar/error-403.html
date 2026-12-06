@@ -7,33 +7,33 @@
 <link rel="stylesheet" href="../global/main.css">
 </head>
 <body class="page-error" data-error-tone="warn">
-  <div class="page">
-    <div class="err-header">
-      <img class="page-logo" src="../global/netzac-animated.svg" alt="NetZac">
-      <div class="err-badge">403</div>
-      <div>
+  <main class="err-doc">
+    <header class="err-header">
+      <img class="err-icon" src="../global/error-icon-warn.svg" alt="">
+      <div class="err-heading">
         <h1>403 محظور</h1>
-        <p class="subtitle">تم رفض الوصول إلى هذا الموقع</p>
+        <p class="err-subtitle">تم رفض الوصول إلى هذا الموقع</p>
       </div>
-    </div>
-    <div class="error-box">
+    </header>
+    <hr class="err-rule">
+    <section class="err-body">
       <p>فهم الخادم الطلب، لكنه رفض منح الإذن للوصول إلى هذا المورد.</p>
-      <ul>
+      <ul class="err-list">
         <li>تأكد من تسجيل الدخول بحساب يملك صلاحية عرض هذه الصفحة.</li>
         <li>تحقق من أن الرابط لا يشير إلى مجلد مقيد أو ملف خاص.</li>
         <li>تواصل مع مالك الموقع إذا كنت بحاجة إلى منحك الصلاحية.</li>
       </ul>
-      <div class="details">
-        <div><b>الموقع:</b> <code>__URL__</code></div>
-        <div><b>رمز الخطأ:</b> <code>__ERROR_CODE__</code></div>
-        <div><b>التفاصيل:</b> <code>__ERROR_TEXT__</code></div>
-      </div>
       <div class="actions">
         <a class="btn primary" href="__RETRY_HREF__">حاول مجدداً</a>
         <a class="btn" href="javascript:history.back()">رجوع</a>
       </div>
-    </div>
-    <footer class="footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
-  </div>
+    </section>
+    <section class="err-meta">
+      <div class="err-meta-row"><span class="err-meta-key">الموقع:</span><code class="err-meta-val">__URL__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">رمز الخطأ:</span><code class="err-meta-val">__ERROR_CODE__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">التفاصيل:</span><code class="err-meta-val">__ERROR_TEXT__</code></div>
+    </section>
+    <footer class="err-footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
+  </main>
 </body>
 </html>

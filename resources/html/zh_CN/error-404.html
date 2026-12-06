@@ -7,33 +7,33 @@
 <link rel="stylesheet" href="../global/main.css">
 </head>
 <body class="page-error" data-error-tone="info">
-  <div class="page">
-    <div class="err-header">
-      <img class="page-logo" src="../global/netzac-animated.svg" alt="NetZac">
-      <div class="err-badge">404</div>
-      <div>
+  <main class="err-doc">
+    <header class="err-header">
+      <img class="err-icon" src="../global/error-icon-info.svg" alt="">
+      <div class="err-heading">
         <h1>404 未找到</h1>
-        <p class="subtitle">找不到所请求的 Netsite 文档</p>
+        <p class="err-subtitle">找不到所请求的 Netsite 文档</p>
       </div>
-    </div>
-    <div class="error-box">
+    </header>
+    <hr class="err-rule">
+    <section class="err-body">
       <p>服务器未能找到与您输入的地址匹配的页面或文件。</p>
-      <ul>
+      <ul class="err-list">
         <li>请检查地址栏中的网址是否存在拼写错误。</li>
         <li>该页面可能已被移动、重命名或从服务器上删除。</li>
         <li>请尝试返回网站首页，或在 Navigator 起始页中进行搜索。</li>
       </ul>
-      <div class="details">
-        <div><b>地址:</b> <code>__URL__</code></div>
-        <div><b>错误代码:</b> <code>__ERROR_CODE__</code></div>
-        <div><b>详细信息:</b> <code>__ERROR_TEXT__</code></div>
-      </div>
       <div class="actions">
         <a class="btn primary" href="__RETRY_HREF__">重试</a>
         <a class="btn" href="javascript:history.back()">返回</a>
       </div>
-    </div>
-    <footer class="footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
-  </div>
+    </section>
+    <section class="err-meta">
+      <div class="err-meta-row"><span class="err-meta-key">地址:</span><code class="err-meta-val">__URL__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">错误代码:</span><code class="err-meta-val">__ERROR_CODE__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">详细信息:</span><code class="err-meta-val">__ERROR_TEXT__</code></div>
+    </section>
+    <footer class="err-footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
+  </main>
 </body>
 </html>

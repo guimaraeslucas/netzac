@@ -184,23 +184,23 @@ QString inlinedMainCss()
     return cached;
 }
 
-QString inlinedLogoDataUri()
+QString inlinedSvgDataUri(const QString &resPath)
 {
-    static const QString cached = []() {
-        QFile svg(QStringLiteral(":/netzac/html/global/netzac-animated.svg"));
-        if (!svg.open(QIODevice::ReadOnly))
-            return QString();
-        return QStringLiteral("data:image/svg+xml;base64,")
-            + QString::fromLatin1(svg.readAll().toBase64());
-    }();
-    return cached;
+    QFile svg(resPath);
+    if (!svg.open(QIODevice::ReadOnly))
+        return QString();
+    return QStringLiteral("data:image/svg+xml;base64,")
+        + QString::fromLatin1(svg.readAll().toBase64());
 }
 
 QString resolveInternalHtmlAssets(QString html)
 {
     const QString changa = inlinedChangaCss();
     const QString mainCss = inlinedMainCss();
-    const QString logoUri = inlinedLogoDataUri();
+    static const QString logoUri = inlinedSvgDataUri(QStringLiteral(":/netzac/html/global/netzac-animated.svg"));
+    static const QString errDangerUri = inlinedSvgDataUri(QStringLiteral(":/netzac/html/global/error-icon-danger.svg"));
+    static const QString errWarnUri = inlinedSvgDataUri(QStringLiteral(":/netzac/html/global/error-icon-warn.svg"));
+    static const QString errInfoUri = inlinedSvgDataUri(QStringLiteral(":/netzac/html/global/error-icon-info.svg"));
 
     html.replace(
         QStringLiteral("<link rel=\"stylesheet\" href=\"../global/changa.css\">"),
@@ -210,6 +210,12 @@ QString resolveInternalHtmlAssets(QString html)
         mainCss.isEmpty() ? QString() : QStringLiteral("<style>\n%1\n</style>").arg(mainCss));
     if (!logoUri.isEmpty())
         html.replace(QStringLiteral("../global/netzac-animated.svg"), logoUri);
+    if (!errDangerUri.isEmpty())
+        html.replace(QStringLiteral("../global/error-icon-danger.svg"), errDangerUri);
+    if (!errWarnUri.isEmpty())
+        html.replace(QStringLiteral("../global/error-icon-warn.svg"), errWarnUri);
+    if (!errInfoUri.isEmpty())
+        html.replace(QStringLiteral("../global/error-icon-info.svg"), errInfoUri);
     return html;
 }
 

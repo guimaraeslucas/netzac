@@ -7,33 +7,33 @@
 <link rel="stylesheet" href="../global/main.css">
 </head>
 <body class="page-error" data-error-tone="danger">
-  <div class="page">
-    <div class="err-header">
-      <img class="page-logo" src="../global/netzac-animated.svg" alt="NetZac">
-      <div class="err-badge">!</div>
-      <div>
+  <main class="err-doc">
+    <header class="err-header">
+      <img class="err-icon" src="../global/error-icon-danger.svg" alt="">
+      <div class="err-heading">
         <h1>Не удалось подключиться</h1>
-        <p class="subtitle">Netzac не смог загрузить запрошенный документ</p>
+        <p class="err-subtitle">Netzac не смог загрузить запрошенный документ</p>
       </div>
-    </div>
-    <div class="error-box">
+    </header>
+    <hr class="err-rule">
+    <section class="err-body">
       <p>Сетевая ошибка, сбой DNS или ошибка подключения не позволили загрузить страницу.</p>
-      <ul>
+      <ul class="err-list">
         <li>Убедитесь, что ваше сетевое или интернет-соединение активно.</li>
         <li>Проверьте имя сервера и адрес в адресной строке.</li>
         <li>Если используется прокси, проверьте Правка › Настройки › Прокси.</li>
       </ul>
-      <div class="details">
-        <div><b>Адрес:</b> <code>__URL__</code></div>
-        <div><b>Код ошибки:</b> <code>__ERROR_CODE__</code></div>
-        <div><b>Подробности:</b> <code>__ERROR_TEXT__</code></div>
-      </div>
       <div class="actions">
         <a class="btn primary" href="__RETRY_HREF__">Повторить</a>
         <a class="btn" href="javascript:history.back()">Назад</a>
       </div>
-    </div>
-    <footer class="footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
-  </div>
+    </section>
+    <section class="err-meta">
+      <div class="err-meta-row"><span class="err-meta-key">Адрес:</span><code class="err-meta-val">__URL__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">Код ошибки:</span><code class="err-meta-val">__ERROR_CODE__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">Подробности:</span><code class="err-meta-val">__ERROR_TEXT__</code></div>
+    </section>
+    <footer class="err-footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
+  </main>
 </body>
 </html>

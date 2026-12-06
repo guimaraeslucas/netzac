@@ -7,33 +7,33 @@
 <link rel="stylesheet" href="../global/main.css">
 </head>
 <body class="page-error" data-error-tone="warn">
-  <div class="page">
-    <div class="err-header">
-      <img class="page-logo" src="../global/netzac-animated.svg" alt="NetZac">
-      <div class="err-badge">403</div>
-      <div>
+  <main class="err-doc">
+    <header class="err-header">
+      <img class="err-icon" src="../global/error-icon-warn.svg" alt="">
+      <div class="err-heading">
         <h1>403 Доступ запрещён</h1>
-        <p class="subtitle">Доступ к этому адресу запрещён</p>
+        <p class="err-subtitle">Доступ к этому адресу запрещён</p>
       </div>
-    </div>
-    <div class="error-box">
+    </header>
+    <hr class="err-rule">
+    <section class="err-body">
       <p>Сервер понял запрос, но отказал в доступе к запрашиваемому ресурсу.</p>
-      <ul>
+      <ul class="err-list">
         <li>Убедитесь, что вы вошли в учётную запись с необходимыми правами доступа.</li>
         <li>Проверьте, не указывает ли адрес на закрытый каталог или личный файл.</li>
         <li>Обратитесь к владельцу сайта, если вам требуется доступ.</li>
       </ul>
-      <div class="details">
-        <div><b>Адрес:</b> <code>__URL__</code></div>
-        <div><b>Код ошибки:</b> <code>__ERROR_CODE__</code></div>
-        <div><b>Подробности:</b> <code>__ERROR_TEXT__</code></div>
-      </div>
       <div class="actions">
         <a class="btn primary" href="__RETRY_HREF__">Повторить</a>
         <a class="btn" href="javascript:history.back()">Назад</a>
       </div>
-    </div>
-    <footer class="footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
-  </div>
+    </section>
+    <section class="err-meta">
+      <div class="err-meta-row"><span class="err-meta-key">Адрес:</span><code class="err-meta-val">__URL__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">Код ошибки:</span><code class="err-meta-val">__ERROR_CODE__</code></div>
+      <div class="err-meta-row"><span class="err-meta-key">Подробности:</span><code class="err-meta-val">__ERROR_TEXT__</code></div>
+    </section>
+    <footer class="err-footer">Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition</footer>
+  </main>
 </body>
 </html>
