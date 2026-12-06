@@ -2152,3 +2152,67 @@ msgstr "Coreano [ko]"
 #: shell/netzac/preferences.cpp
 msgid "Dutch [nl]"
 msgstr "Holandês [nl]"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Undock"
+msgstr "Desacoplar"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Dock"
+msgstr "Acoplar"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Inspect in Separate Window"
+msgstr "Inspecionar em Janela Separada"
+
+#: shell/netzac/widgets.cpp
+msgid "Collapse Tabs Sidebar"
+msgstr "Recolher Barra Lateral de Abas"
+
+#: shell/netzac/widgets.cpp
+msgid "Expand Tabs Sidebar"
+msgstr "Expandir Barra Lateral de Abas"
+
+#: shell/netzac/widgets.cpp
+msgid "Tabs"
+msgstr "Abas"
+
+#: shell/netzac/dialogs.cpp shell/netzac/netzacwindow.cpp
+msgid "Sites Sidebar"
+msgstr "Sidebar de Sites"
+
+#: shell/netzac/widgets.cpp
+msgid "Expand Sites Sidebar"
+msgstr "Expandir Sidebar de Sites"
+
+#: shell/netzac/widgets.cpp
+msgid "Collapse Sites Sidebar"
+msgstr "Recolher Sidebar de Sites"
+
+#: shell/netzac/widgets.cpp
+msgid "Configure Sites Sidebar"
+msgstr "Configurar Sidebar de Sites"
+
+#: shell/netzac/dialogs.cpp
+msgid "Show Sites Sidebar on the right edge"
+msgstr "Mostrar Sidebar de Sites na borda direita"
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Current Page"
+msgstr "Adicionar Página Atual"
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Site to Sites Sidebar"
+msgstr "Adicionar Site à Sidebar de Sites"
+
+#: shell/netzac/dialogs.cpp
+msgid "Edit Sites Sidebar Item"
+msgstr "Editar Item da Sidebar de Sites"
+
+#: shell/netzac/dialogs.cpp
+msgid "Restore Defaults"
+msgstr "Restaurar Padrões"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open in Tab"
+msgstr "Abrir em Aba"

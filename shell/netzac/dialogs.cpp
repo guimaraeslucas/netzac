@@ -430,6 +430,7 @@ PreferencesDialog::PreferencesDialog(
     m_categoryList->addItem(ztr("Languages"));
     m_categoryList->addItem(ztr("Calm Mode"));
     m_categoryList->addItem(ztr("Personal Toolbar"));
+    m_categoryList->addItem(ztr("Sites Sidebar"));
     m_categoryList->addItem(ztr("Quick Links"));
     m_categoryList->addItem(ztr("Cookies"));
     m_categoryList->addItem(ztr("Permissions"));
@@ -459,6 +460,7 @@ PreferencesDialog::PreferencesDialog(
     m_stack->addWidget(buildLanguagesPage());
     m_stack->addWidget(buildCalmModePage());
     m_stack->addWidget(buildPersonalToolbarPage());
+    m_stack->addWidget(buildSitesSidebarPage(currentUrl));
     m_stack->addWidget(buildQuickLinksPage());
     m_stack->addWidget(buildCookiesPage());
     m_stack->addWidget(buildPermissionsPage());
@@ -1514,6 +1516,176 @@ QWidget *PreferencesDialog::buildPersonalToolbarPage()
     return page;
 }
 
+namespace {
+
+bool editSitesSidebarItemDialog(
+    NetzacPreferences::SitesSidebarItem *item,
+    const QString &dialogTitle,
+    QWidget *parent)
+{
+    PlatinumDialog dlg(parent);
+    dlg.setWindowTitle(dialogTitle);
+    dlg.setMinimumWidth(400);
+
+    auto *lay = new QVBoxLayout(&dlg);
+    lay->setContentsMargins(12, 12, 12, 12);
+    lay->setSpacing(6);
+
+    lay->addWidget(new QLabel(ztr("Button Label:"), &dlg));
+    auto *titleEdit = new QLineEdit(item->title, &dlg);
+    titleEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
+    lay->addWidget(titleEdit);
+
+    lay->addWidget(new QLabel(ztr("Target URL:"), &dlg));
+    auto *urlEdit = new QLineEdit(item->url, &dlg);
+    urlEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
+    lay->addWidget(urlEdit);
+
+    auto *btnRow = new QHBoxLayout();
+    btnRow->addStretch(1);
+    QPushButton *cancelBtn = makeDialogButton(ztr("Cancel"), false, &dlg);
+    QObject::connect(cancelBtn, &QPushButton::clicked, &dlg, &QDialog::reject);
+    QPushButton *okBtn = makeDialogButton(ztr("OK"), true, &dlg);
+    QObject::connect(okBtn, &QPushButton::clicked, &dlg, &QDialog::accept);
+    btnRow->addWidget(cancelBtn);
+    btnRow->addWidget(okBtn);
+    lay->addLayout(btnRow);
+
+    if (dlg.exec() != QDialog::Accepted)
+        return false;
+
+    const QString t = titleEdit->text().trimmed();
+    const QString u = urlEdit->text().trimmed();
+    if (t.isEmpty() || u.isEmpty())
+        return false;
+
+    item->title = t;
+    item->url = u;
+    return true;
+}
+
+}  // namespace
+
+QWidget *PreferencesDialog::buildSitesSidebarPage(const QString &currentUrl)
+{
+    m_sitesSidebarDraft = m_prefs.sitesSidebarItems;
+
+    auto *page = new QWidget(this);
+    auto *lay = new QVBoxLayout(page);
+    lay->setContentsMargins(6, 4, 6, 4);
+    lay->setSpacing(6);
+
+    m_showSitesSidebarChk = new QCheckBox(ztr("Show Sites Sidebar on the right edge"), page);
+    m_showSitesSidebarChk->setChecked(m_prefs.showSitesSidebar);
+    lay->addWidget(m_showSitesSidebarChk);
+
+    m_sitesSidebarList = new QListWidget(page);
+    m_sitesSidebarList->setAlternatingRowColors(true);
+    lay->addWidget(m_sitesSidebarList, 1);
+
+    auto refreshList = [this](int selectRow) {
+        m_sitesSidebarList->clear();
+        for (const auto &item : m_sitesSidebarDraft)
+            m_sitesSidebarList->addItem(QStringLiteral("%1  —  %2").arg(item.title, item.url));
+        if (selectRow >= 0 && selectRow < m_sitesSidebarList->count())
+            m_sitesSidebarList->setCurrentRow(selectRow);
+    };
+    refreshList(0);
+
+    auto *row1 = new QHBoxLayout();
+    row1->setSpacing(6);
+    QPushButton *addBtn = makeDialogButton(ztr("Add"), false, page);
+    QPushButton *addCurBtn = makeDialogButton(ztr("Add Current Page"), false, page);
+    QPushButton *editBtn = makeDialogButton(ztr("Edit"), false, page);
+    QPushButton *remBtn = makeDialogButton(ztr("Remove"), false, page);
+    const QString trimmedCur = currentUrl.trimmed();
+    const bool hasHttpCur = trimmedCur.startsWith(QLatin1String("http://"), Qt::CaseInsensitive)
+        || trimmedCur.startsWith(QLatin1String("https://"), Qt::CaseInsensitive);
+    addCurBtn->setEnabled(hasHttpCur);
+
+    connect(addBtn, &QPushButton::clicked, page, [this, refreshList]() {
+        NetzacPreferences::SitesSidebarItem item{QString(), QStringLiteral("https://")};
+        if (editSitesSidebarItemDialog(&item, ztr("Add Site to Sites Sidebar"), this)) {
+            m_sitesSidebarDraft.append(item);
+            refreshList(int(m_sitesSidebarDraft.size()) - 1);
+        }
+    });
+    connect(addCurBtn, &QPushButton::clicked, page, [this, trimmedCur, refreshList]() {
+        const QUrl u(trimmedCur);
+        QString label = u.host();
+        if (label.startsWith(QLatin1String("www.")))
+            label = label.mid(4);
+        if (label.isEmpty())
+            label = trimmedCur;
+        NetzacPreferences::SitesSidebarItem item{label, trimmedCur};
+        if (editSitesSidebarItemDialog(&item, ztr("Add Site to Sites Sidebar"), this)) {
+            m_sitesSidebarDraft.append(item);
+            refreshList(int(m_sitesSidebarDraft.size()) - 1);
+        }
+    });
+    auto editSelected = [this, refreshList]() {
+        const int idx = m_sitesSidebarList->currentRow();
+        if (idx >= 0 && idx < m_sitesSidebarDraft.size()) {
+            NetzacPreferences::SitesSidebarItem item = m_sitesSidebarDraft.at(idx);
+            if (editSitesSidebarItemDialog(&item, ztr("Edit Sites Sidebar Item"), this)) {
+                m_sitesSidebarDraft[idx] = item;
+                refreshList(idx);
+            }
+        }
+    };
+    connect(editBtn, &QPushButton::clicked, page, editSelected);
+    connect(m_sitesSidebarList, &QListWidget::itemDoubleClicked, page, [editSelected](QListWidgetItem *) {
+        editSelected();
+    });
+    connect(remBtn, &QPushButton::clicked, page, [this, refreshList]() {
+        const int idx = m_sitesSidebarList->currentRow();
+        if (idx >= 0 && idx < m_sitesSidebarDraft.size()) {
+            m_sitesSidebarDraft.removeAt(idx);
+            refreshList(qMin(idx, int(m_sitesSidebarDraft.size()) - 1));
+        }
+    });
+
+    row1->addWidget(addBtn);
+    row1->addWidget(addCurBtn);
+    row1->addWidget(editBtn);
+    row1->addWidget(remBtn);
+    row1->addStretch(1);
+    lay->addLayout(row1);
+
+    auto *row2 = new QHBoxLayout();
+    row2->setSpacing(6);
+    QPushButton *upBtn = makeDialogButton(ztr("Up"), false, page);
+    QPushButton *downBtn = makeDialogButton(ztr("Down"), false, page);
+    QPushButton *resetBtn = makeDialogButton(ztr("Restore Defaults"), false, page);
+
+    connect(upBtn, &QPushButton::clicked, page, [this, refreshList]() {
+        const int idx = m_sitesSidebarList->currentRow();
+        if (idx > 0 && idx < m_sitesSidebarDraft.size()) {
+            m_sitesSidebarDraft.swapItemsAt(idx, idx - 1);
+            refreshList(idx - 1);
+        }
+    });
+    connect(downBtn, &QPushButton::clicked, page, [this, refreshList]() {
+        const int idx = m_sitesSidebarList->currentRow();
+        if (idx >= 0 && idx + 1 < m_sitesSidebarDraft.size()) {
+            m_sitesSidebarDraft.swapItemsAt(idx, idx + 1);
+            refreshList(idx + 1);
+        }
+    });
+    connect(resetBtn, &QPushButton::clicked, page, [this, refreshList]() {
+        m_sitesSidebarDraft = NetzacPreferences::defaultSitesSidebarItems();
+        refreshList(0);
+    });
+
+    row2->addWidget(upBtn);
+    row2->addWidget(downBtn);
+    row2->addStretch(1);
+    row2->addWidget(resetBtn);
+    lay->addLayout(row2);
+
+    return page;
+}
+
 QWidget *PreferencesDialog::buildQuickLinksPage()
 {
     auto *page = new QWidget(this);
@@ -2223,6 +2395,9 @@ NetzacPreferences PreferencesDialog::preferences() const
     out.calm.excludedHosts = parsedHosts;
 
     out.personalToolbar = m_personalItems;
+    if (m_showSitesSidebarChk)
+        out.showSitesSidebar = m_showSitesSidebarChk->isChecked();
+    out.sitesSidebarItems = m_sitesSidebarDraft;
     out.mailUrl = m_mailUrlEdit->text().trimmed();
     out.chatUrl = m_chatUrlEdit->text().trimmed();
     out.gitUrl = m_gitUrlEdit->text().trimmed();

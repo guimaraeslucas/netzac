@@ -310,6 +310,7 @@ public:
         Top,
         Bottom,
         Left,
+        Right,
     };
 
     explicit SlideChromeContainer(Edge edge, QWidget *parent = nullptr);
@@ -334,7 +335,7 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    bool isHorizontal() const { return m_edge == Edge::Left; }
+    bool isHorizontal() const { return m_edge == Edge::Left || m_edge == Edge::Right; }
     int naturalContentExtent() const;
     void updateContentGeometry();
 
@@ -407,6 +408,9 @@ public:
     void setTabStyle(TabStyle style);
     TabStyle tabStyle() const { return m_style; }
 
+    void setCollapsed(bool collapsed);
+    bool isCollapsed() const { return m_collapsed; }
+
     int addTab(const QString &title);
     int insertTab(int index, const QString &title);
     void removeTab(int index);
@@ -431,6 +435,7 @@ signals:
     void currentChanged(int index);
     void tabCloseRequested(int index);
     void newTabRequested();
+    void collapsedChanged(bool collapsed);
     void tabMoveRequested(int from, int to);
     void tabDetachRequested(int index, const QPoint &globalPos);
     void tabTransferRequested(int index, PlatinumTabBar *targetBar, int targetInsertIndex);
@@ -459,17 +464,19 @@ private:
         QRect closeRect;
     };
 
-    QVector<TabGeometry> computeTabGeometries(QRect *outNewTabRect) const;
+    QVector<TabGeometry> computeTabGeometries(QRect *outNewTabRect, QRect *outToggleRect = nullptr) const;
     int insertionIndexAt(const QVector<TabGeometry> &geoms, const QPoint &pos) const;
     void updateGeometryConstraints();
     void startTabDrag(int from);
 
     TabStyle m_style = TabStyle::IE45Left;
+    bool m_collapsed = false;
     QVector<TabItem> m_tabs;
     int m_currentIndex = -1;
     int m_hoveredTab = -1;
     int m_hoveredClose = -1;
     bool m_hoveredNewTab = false;
+    bool m_hoveredCollapse = false;
     QPixmap m_pageIcon;
 
     int m_pressTab = -1;
@@ -477,4 +484,49 @@ private:
     bool m_dragging = false;
     int m_dropIndex = -1;
     int m_externalDropIndex = -1;
+};
+
+class PlatinumSitesSidebarRail : public QWidget {
+    Q_OBJECT
+
+public:
+    struct Item {
+        QString title;
+        QString url;
+    };
+
+    explicit PlatinumSitesSidebarRail(QWidget *parent = nullptr);
+
+    void setItems(const QVector<Item> &items);
+    const QVector<Item> &items() const { return m_items; }
+
+    void setExpanded(bool expanded);
+    bool isExpanded() const { return m_expanded; }
+
+    void setActiveIndex(int index);
+    int activeIndex() const { return m_activeIndex; }
+
+signals:
+    void toggleExpandedRequested();
+    void itemClicked(int index);
+    void configureRequested();
+
+protected:
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void leaveEvent(QEvent *event) override;
+    void paintEvent(QPaintEvent *event) override;
+
+private:
+    void computeGeometries(
+        QRect *outToggleRect,
+        QRect *outConfigRect,
+        QVector<QRect> *outTabRects) const;
+
+    QVector<Item> m_items;
+    bool m_expanded = false;
+    int m_activeIndex = -1;
+    int m_hoveredTab = -1;
+    bool m_hoveredToggle = false;
+    bool m_hoveredConfig = false;
 };

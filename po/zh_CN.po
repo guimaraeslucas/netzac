@@ -2152,3 +2152,67 @@ msgstr "韩语 [ko]"
 #: shell/netzac/preferences.cpp
 msgid "Dutch [nl]"
 msgstr "荷兰语 [nl]"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Undock"
+msgstr "取消停靠"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Dock"
+msgstr "停靠"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Inspect in Separate Window"
+msgstr "在独立窗口中检查"
+
+#: shell/netzac/widgets.cpp
+msgid "Collapse Tabs Sidebar"
+msgstr "折叠标签页侧边栏"
+
+#: shell/netzac/widgets.cpp
+msgid "Expand Tabs Sidebar"
+msgstr "展开标签页侧边栏"
+
+#: shell/netzac/widgets.cpp
+msgid "Tabs"
+msgstr "标签页"
+
+#: shell/netzac/dialogs.cpp shell/netzac/netzacwindow.cpp
+msgid "Sites Sidebar"
+msgstr "网站侧边栏"
+
+#: shell/netzac/widgets.cpp
+msgid "Expand Sites Sidebar"
+msgstr "展开网站侧边栏"
+
+#: shell/netzac/widgets.cpp
+msgid "Collapse Sites Sidebar"
+msgstr "折叠网站侧边栏"
+
+#: shell/netzac/widgets.cpp
+msgid "Configure Sites Sidebar"
+msgstr "配置网站侧边栏"
+
+#: shell/netzac/dialogs.cpp
+msgid "Show Sites Sidebar on the right edge"
+msgstr "在右边缘显示网站侧边栏"
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Current Page"
+msgstr "添加当前页面"
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Site to Sites Sidebar"
+msgstr "将网站添加到网站侧边栏"
+
+#: shell/netzac/dialogs.cpp
+msgid "Edit Sites Sidebar Item"
+msgstr "编辑网站侧边栏项目"
+
+#: shell/netzac/dialogs.cpp
+msgid "Restore Defaults"
+msgstr "恢复默认"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open in Tab"
+msgstr "在新标签页中打开"

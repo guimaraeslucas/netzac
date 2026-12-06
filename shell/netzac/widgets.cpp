@@ -1074,8 +1074,13 @@ void SlideChromeContainer::updateContentGeometry()
             m_content->setGeometry(0, 0, 0, h);
             return;
         }
-        // Slide left off the left edge as container width shrinks toward 0.
-        m_content->setGeometry(width() - naturalW, 0, naturalW, h);
+        if (m_edge == Edge::Left) {
+            // Slide left off the left edge as container width shrinks toward 0.
+            m_content->setGeometry(width() - naturalW, 0, naturalW, h);
+        } else {
+            // Slide right off the right edge as container width shrinks toward 0.
+            m_content->setGeometry(0, 0, naturalW, h);
+        }
         return;
     }
 
@@ -1489,14 +1494,31 @@ void PlatinumTabBar::setTabStyle(TabStyle style)
         return;
     m_style = style;
     updateGeometryConstraints();
+    updateGeometry();
     update();
+}
+
+void PlatinumTabBar::setCollapsed(bool collapsed)
+{
+    if (m_collapsed == collapsed)
+        return;
+    m_collapsed = collapsed;
+    m_hoveredTab = -1;
+    m_hoveredClose = -1;
+    m_hoveredNewTab = false;
+    m_hoveredCollapse = false;
+    updateGeometryConstraints();
+    updateGeometry();
+    update();
+    emit collapsedChanged(m_collapsed);
 }
 
 void PlatinumTabBar::updateGeometryConstraints()
 {
     if (m_style == TabStyle::IE45Left) {
-        setMinimumSize(142, 0);
-        setMaximumSize(142, QWIDGETSIZE_MAX);
+        const int w = m_collapsed ? 38 : 142;
+        setMinimumSize(w, 0);
+        setMaximumSize(w, QWIDGETSIZE_MAX);
         setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
     } else {
         setMinimumSize(0, 26);
@@ -1602,26 +1624,37 @@ void PlatinumTabBar::setTabIcon(int index, const QIcon &icon)
     update();
 }
 
-QVector<PlatinumTabBar::TabGeometry> PlatinumTabBar::computeTabGeometries(QRect *outNewTabRect) const
+QVector<PlatinumTabBar::TabGeometry> PlatinumTabBar::computeTabGeometries(
+    QRect *outNewTabRect,
+    QRect *outToggleRect) const
 {
     QVector<TabGeometry> geoms;
     const int n = int(m_tabs.size());
     geoms.reserve(n);
+    if (outToggleRect)
+        *outToggleRect = QRect();
 
     if (m_style == TabStyle::IE45Left) {
-        const int tabH = 26;
+        if (outToggleRect) {
+            *outToggleRect = m_collapsed
+                ? QRect(6, 4, qMax(20, width() - 12), 20)
+                : QRect(width() - 25, 4, 20, 20);
+        }
+        const int tabH = m_collapsed ? 28 : 26;
         const int newBtnH = 22;
-        int y = 4;
+        int y = 28;
         for (int i = 0; i < n; ++i) {
             if (y + tabH + newBtnH + 8 > height())
                 break;
             QRect tr(4, y, width() - 4, tabH);
-            QRect cr(tr.right() - 16, tr.center().y() - 6, 12, 12);
+            QRect cr = m_collapsed
+                ? QRect()
+                : QRect(tr.right() - 16, tr.center().y() - 6, 12, 12);
             geoms.append({tr, cr});
             y += tabH + 2;
         }
         if (outNewTabRect)
-            *outNewTabRect = QRect(6, qMin(y + 2, qMax(4, height() - newBtnH - 4)), width() - 12, newBtnH);
+            *outNewTabRect = QRect(6, qMin(y + 2, qMax(28, height() - newBtnH - 4)), width() - 12, newBtnH);
     } else {
         const int newBtnW = 22;
         const int avail = qMax(40, width() - newBtnW - 12);
@@ -1656,12 +1689,18 @@ int PlatinumTabBar::insertionIndexAt(const QVector<TabGeometry> &geoms, const QP
 void PlatinumTabBar::mousePressEvent(QMouseEvent *event)
 {
     QRect newTabRect;
-    const QVector<TabGeometry> geoms = computeTabGeometries(&newTabRect);
+    QRect toggleRect;
+    const QVector<TabGeometry> geoms = computeTabGeometries(&newTabRect, &toggleRect);
     const QPoint pos = event->pos();
 
     m_pressTab = -1;
     m_dragging = false;
     m_dropIndex = -1;
+
+    if (event->button() == Qt::LeftButton && m_style == TabStyle::IE45Left && toggleRect.contains(pos)) {
+        setCollapsed(!m_collapsed);
+        return;
+    }
 
     if (event->button() == Qt::LeftButton && newTabRect.contains(pos)) {
         emit newTabRequested();
@@ -1671,7 +1710,10 @@ void PlatinumTabBar::mousePressEvent(QMouseEvent *event)
     for (int i = 0; i < geoms.size(); ++i) {
         if (geoms[i].tabRect.contains(pos)) {
             if (event->button() == Qt::MiddleButton
-                || (event->button() == Qt::LeftButton && m_tabs.size() > 1 && geoms[i].closeRect.contains(pos))) {
+                || (event->button() == Qt::LeftButton
+                    && m_tabs.size() > 1
+                    && geoms[i].closeRect.isValid()
+                    && geoms[i].closeRect.contains(pos))) {
                 emit tabCloseRequested(i);
                 return;
             }
@@ -1821,7 +1863,8 @@ void PlatinumTabBar::startTabDrag(int from)
 void PlatinumTabBar::mouseMoveEvent(QMouseEvent *event)
 {
     QRect newTabRect;
-    const QVector<TabGeometry> geoms = computeTabGeometries(&newTabRect);
+    QRect toggleRect;
+    const QVector<TabGeometry> geoms = computeTabGeometries(&newTabRect, &toggleRect);
     const QPoint pos = event->pos();
 
     if (m_pressTab >= 0 && (event->buttons() & Qt::LeftButton)) {
@@ -1836,6 +1879,7 @@ void PlatinumTabBar::mouseMoveEvent(QMouseEvent *event)
             m_hoveredTab = -1;
             m_hoveredClose = -1;
             m_hoveredNewTab = false;
+            m_hoveredCollapse = false;
             setToolTip(QString());
             setCursor(Qt::ClosedHandCursor);
         }
@@ -1867,18 +1911,25 @@ void PlatinumTabBar::mouseMoveEvent(QMouseEvent *event)
     for (int i = 0; i < geoms.size(); ++i) {
         if (geoms[i].tabRect.contains(pos)) {
             hovTab = i;
-            if (m_tabs.size() > 1 && geoms[i].closeRect.contains(pos))
+            if (m_tabs.size() > 1 && geoms[i].closeRect.isValid() && geoms[i].closeRect.contains(pos))
                 hovClose = i;
             break;
         }
     }
     const bool hovNew = newTabRect.contains(pos);
+    const bool hovCollapse = (m_style == TabStyle::IE45Left) && toggleRect.contains(pos);
 
-    if (hovTab != m_hoveredTab || hovClose != m_hoveredClose || hovNew != m_hoveredNewTab) {
+    if (hovTab != m_hoveredTab
+        || hovClose != m_hoveredClose
+        || hovNew != m_hoveredNewTab
+        || hovCollapse != m_hoveredCollapse) {
         m_hoveredTab = hovTab;
         m_hoveredClose = hovClose;
         m_hoveredNewTab = hovNew;
-        if (hovTab >= 0 && hovTab < m_tabs.size()) {
+        m_hoveredCollapse = hovCollapse;
+        if (hovCollapse) {
+            setToolTip(m_collapsed ? ztr("Expand Tabs Sidebar") : ztr("Collapse Tabs Sidebar"));
+        } else if (hovTab >= 0 && hovTab < m_tabs.size()) {
             const TabItem &t = m_tabs[hovTab];
             setToolTip(t.url.isEmpty() ? t.title : QStringLiteral("%1\n%2").arg(t.title, t.url));
         } else if (hovNew) {
@@ -1972,6 +2023,7 @@ void PlatinumTabBar::leaveEvent(QEvent *event)
     m_hoveredTab = -1;
     m_hoveredClose = -1;
     m_hoveredNewTab = false;
+    m_hoveredCollapse = false;
     update();
     QWidget::leaveEvent(event);
 }
@@ -1983,7 +2035,8 @@ void PlatinumTabBar::paintEvent(QPaintEvent * /*event*/)
     const PlatinumColors c = platinumColors(palette());
 
     QRect newTabRect;
-    const QVector<TabGeometry> geoms = computeTabGeometries(&newTabRect);
+    QRect toggleRect;
+    const QVector<TabGeometry> geoms = computeTabGeometries(&newTabRect, &toggleRect);
 
     auto drawTabIcon = [this, &p](const TabItem &item, const QRect &r) {
         QPixmap pm;
@@ -1995,7 +2048,9 @@ void PlatinumTabBar::paintEvent(QPaintEvent * /*event*/)
         if (pm.isNull())
             pm = m_pageIcon;
         if (!pm.isNull()) {
-            const int x = r.left() + 4 + (16 - pm.width()) / 2;
+            const int x = (m_style == TabStyle::IE45Left && m_collapsed)
+                ? r.left() + (r.width() - pm.width()) / 2
+                : r.left() + 4 + (16 - pm.width()) / 2;
             const int y = r.center().y() - pm.height() / 2;
             p.drawPixmap(x, y, pm);
         }
@@ -2006,6 +2061,43 @@ void PlatinumTabBar::paintEvent(QPaintEvent * /*event*/)
         // Right separator line connecting to viewport
         p.setPen(c.dark);
         p.drawLine(width() - 1, 0, width() - 1, height() - 1);
+
+        // Header strip with optional "Tabs" label and collapse/expand bevel button
+        if (!m_collapsed) {
+            QFont hdrFont = font();
+            hdrFont.setBold(true);
+            p.setFont(hdrFont);
+            p.setPen(c.text);
+            p.drawText(
+                QRect(8, 4, qMax(10, width() - 36), 20),
+                Qt::AlignVCenter | Qt::AlignLeft,
+                ztr("Tabs"));
+        }
+        if (toggleRect.isValid()) {
+            drawPlatinumBevelButton(p, toggleRect, palette(), true, false, m_hoveredCollapse, this);
+            const int cx = toggleRect.center().x();
+            const int cy = toggleRect.center().y();
+            p.setPen(c.text);
+            auto drawChevron = [&p](int tipX, int midY, int dir) {
+                // dir = -1 points left, +1 points right
+                p.drawPoint(tipX, midY);
+                p.drawPoint(tipX - dir, midY - 1);
+                p.drawPoint(tipX - dir, midY + 1);
+                p.drawPoint(tipX - dir * 2, midY - 2);
+                p.drawPoint(tipX - dir * 2, midY + 2);
+                p.drawPoint(tipX - dir * 3, midY - 3);
+                p.drawPoint(tipX - dir * 3, midY + 3);
+            };
+            if (m_collapsed) {
+                drawChevron(cx + 1, cy, +1);
+                drawChevron(cx + 4, cy, +1);
+            } else {
+                drawChevron(cx - 4, cy, -1);
+                drawChevron(cx, cy, -1);
+            }
+        }
+        p.setPen(c.dark);
+        p.drawLine(4, 25, width() - 5, 25);
 
         for (int i = 0; i < geoms.size(); ++i) {
             const QRect &r = geoms[i].tabRect;
@@ -2039,31 +2131,33 @@ void PlatinumTabBar::paintEvent(QPaintEvent * /*event*/)
 
             drawTabIcon(m_tabs[i], r);
 
-            const QColor tabTextColor = active ? palette().color(QPalette::HighlightedText) : c.text;
-            QFont f = font();
-            f.setBold(active);
-            p.setFont(f);
-            p.setPen(tabTextColor);
-            const int textLeft = r.left() + 23;
-            const int textRight = (m_tabs.size() > 1) ? cr.left() - 3 : r.right() - 4;
-            const QString elided = p.fontMetrics().elidedText(
-                m_tabs[i].title, Qt::ElideRight, qMax(10, textRight - textLeft));
-            p.drawText(
-                QRect(textLeft, r.top(), qMax(10, textRight - textLeft), r.height()),
-                Qt::AlignVCenter | Qt::AlignLeft,
-                elided);
+            if (!m_collapsed) {
+                const QColor tabTextColor = active ? palette().color(QPalette::HighlightedText) : c.text;
+                QFont f = font();
+                f.setBold(active);
+                p.setFont(f);
+                p.setPen(tabTextColor);
+                const int textLeft = r.left() + 23;
+                const int textRight = (m_tabs.size() > 1) ? cr.left() - 3 : r.right() - 4;
+                const QString elided = p.fontMetrics().elidedText(
+                    m_tabs[i].title, Qt::ElideRight, qMax(10, textRight - textLeft));
+                p.drawText(
+                    QRect(textLeft, r.top(), qMax(10, textRight - textLeft), r.height()),
+                    Qt::AlignVCenter | Qt::AlignLeft,
+                    elided);
 
-            if (m_tabs.size() > 1) {
-                if (m_hoveredClose == i) {
-                    p.fillRect(cr, c.mid);
-                    p.setPen(c.dark);
-                    p.drawRect(cr.adjusted(0, 0, -1, -1));
-                    p.setPen(c.text);
-                } else {
-                    p.setPen(tabTextColor);
+                if (m_tabs.size() > 1 && cr.isValid()) {
+                    if (m_hoveredClose == i) {
+                        p.fillRect(cr, c.mid);
+                        p.setPen(c.dark);
+                        p.drawRect(cr.adjusted(0, 0, -1, -1));
+                        p.setPen(c.text);
+                    } else {
+                        p.setPen(tabTextColor);
+                    }
+                    p.drawLine(cr.left() + 3, cr.top() + 3, cr.right() - 3, cr.bottom() - 3);
+                    p.drawLine(cr.right() - 3, cr.top() + 3, cr.left() + 3, cr.bottom() - 3);
                 }
-                p.drawLine(cr.left() + 3, cr.top() + 3, cr.right() - 3, cr.bottom() - 3);
-                p.drawLine(cr.right() - 3, cr.top() + 3, cr.left() + 3, cr.bottom() - 3);
             }
         }
 
@@ -2078,11 +2172,14 @@ void PlatinumTabBar::paintEvent(QPaintEvent * /*event*/)
             p.drawLine(4, y, width() - 6, y);
         }
 
-        // "+ New Tab" Platinum bevel button
+        // "+ New Tab" Platinum bevel button ("+" only when collapsed)
         drawPlatinumBevelButton(p, newTabRect, palette(), true, false, m_hoveredNewTab, this);
         p.setFont(font());
         p.setPen(c.text);
-        p.drawText(newTabRect, Qt::AlignCenter, QStringLiteral("+ ") + ztr("New Tab"));
+        p.drawText(
+            newTabRect,
+            Qt::AlignCenter,
+            m_collapsed ? QStringLiteral("+") : (QStringLiteral("+ ") + ztr("New Tab")));
     } else {
         p.fillRect(rect(), c.mid);
         p.setPen(c.dark);
@@ -2414,4 +2511,271 @@ void NetzacSplashScreen::paintEvent(QPaintEvent * /*event*/)
     // 8. Outer crisp 1px border
     p.setPen(QColor(QStringLiteral("#000000")));
     p.drawRect(0, 0, w - 1, h - 1);
+}
+
+PlatinumSitesSidebarRail::PlatinumSitesSidebarRail(QWidget *parent)
+    : QWidget(parent)
+{
+    setMouseTracking(true);
+    setMinimumSize(26, 0);
+    setMaximumSize(26, QWIDGETSIZE_MAX);
+    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+    setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 10));
+}
+
+void PlatinumSitesSidebarRail::setItems(const QVector<Item> &items)
+{
+    m_items = items;
+    if (m_activeIndex >= m_items.size())
+        m_activeIndex = m_items.isEmpty() ? -1 : 0;
+    m_hoveredTab = -1;
+    update();
+}
+
+void PlatinumSitesSidebarRail::setExpanded(bool expanded)
+{
+    if (m_expanded == expanded)
+        return;
+    m_expanded = expanded;
+    update();
+}
+
+void PlatinumSitesSidebarRail::setActiveIndex(int index)
+{
+    const int clamped = (index >= 0 && index < m_items.size()) ? index : -1;
+    if (m_activeIndex == clamped)
+        return;
+    m_activeIndex = clamped;
+    update();
+}
+
+void PlatinumSitesSidebarRail::computeGeometries(
+    QRect *outToggleRect,
+    QRect *outConfigRect,
+    QVector<QRect> *outTabRects) const
+{
+    if (outToggleRect)
+        *outToggleRect = QRect(3, 4, qMax(16, width() - 6), 20);
+    if (outConfigRect)
+        *outConfigRect = QRect(3, qMax(28, height() - 24), qMax(16, width() - 6), 20);
+
+    if (!outTabRects)
+        return;
+    outTabRects->clear();
+    if (m_items.isEmpty())
+        return;
+
+    const int topY = 28;
+    const int bottomLimit = qMax(topY, height() - 28);
+    const int availH = bottomLimit - topY;
+    if (availH < 24)
+        return;
+
+    const QFontMetrics fm(font());
+    QVector<int> heights;
+    heights.reserve(m_items.size());
+    int totalNeeded = 0;
+    const int gap = 2;
+    for (int i = 0; i < m_items.size(); ++i) {
+        const int h = qBound(56, fm.horizontalAdvance(m_items.at(i).title) + 22, 132);
+        heights.append(h);
+        totalNeeded += h + (i > 0 ? gap : 0);
+    }
+
+    if (totalNeeded > availH) {
+        const int totalGaps = gap * qMax(0, int(m_items.size()) - 1);
+        const int usable = qMax(1, availH - totalGaps);
+        const int rawSum = qMax(1, totalNeeded - totalGaps);
+        for (int i = 0; i < heights.size(); ++i)
+            heights[i] = qMax(36, (heights[i] * usable) / rawSum);
+    }
+
+    int y = topY;
+    for (int i = 0; i < m_items.size(); ++i) {
+        const int h = heights.at(i);
+        if (y + 24 > bottomLimit)
+            break;
+        const int clampedH = qMin(h, bottomLimit - y);
+        outTabRects->append(QRect(0, y, qMax(18, width() - 3), clampedH));
+        y += clampedH + gap;
+    }
+}
+
+void PlatinumSitesSidebarRail::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() != Qt::LeftButton) {
+        QWidget::mousePressEvent(event);
+        return;
+    }
+    QRect toggleRect;
+    QRect configRect;
+    QVector<QRect> tabRects;
+    computeGeometries(&toggleRect, &configRect, &tabRects);
+    const QPoint pos = event->pos();
+
+    if (toggleRect.contains(pos)) {
+        emit toggleExpandedRequested();
+        return;
+    }
+    if (configRect.contains(pos)) {
+        emit configureRequested();
+        return;
+    }
+    for (int i = 0; i < tabRects.size(); ++i) {
+        if (tabRects.at(i).contains(pos)) {
+            emit itemClicked(i);
+            return;
+        }
+    }
+    QWidget::mousePressEvent(event);
+}
+
+void PlatinumSitesSidebarRail::mouseMoveEvent(QMouseEvent *event)
+{
+    QRect toggleRect;
+    QRect configRect;
+    QVector<QRect> tabRects;
+    computeGeometries(&toggleRect, &configRect, &tabRects);
+    const QPoint pos = event->pos();
+
+    const bool hovToggle = toggleRect.contains(pos);
+    const bool hovConfig = configRect.contains(pos);
+    int hovTab = -1;
+    if (!hovToggle && !hovConfig) {
+        for (int i = 0; i < tabRects.size(); ++i) {
+            if (tabRects.at(i).contains(pos)) {
+                hovTab = i;
+                break;
+            }
+        }
+    }
+
+    if (hovToggle != m_hoveredToggle || hovConfig != m_hoveredConfig || hovTab != m_hoveredTab) {
+        m_hoveredToggle = hovToggle;
+        m_hoveredConfig = hovConfig;
+        m_hoveredTab = hovTab;
+        if (hovToggle) {
+            setToolTip(m_expanded ? ztr("Collapse Sites Sidebar") : ztr("Expand Sites Sidebar"));
+        } else if (hovConfig) {
+            setToolTip(ztr("Configure Sites Sidebar"));
+        } else if (hovTab >= 0 && hovTab < m_items.size()) {
+            const Item &it = m_items.at(hovTab);
+            setToolTip(it.url.isEmpty() ? it.title : QStringLiteral("%1\n%2").arg(it.title, it.url));
+        } else {
+            setToolTip(QString());
+        }
+        update();
+    }
+    QWidget::mouseMoveEvent(event);
+}
+
+void PlatinumSitesSidebarRail::leaveEvent(QEvent *event)
+{
+    m_hoveredToggle = false;
+    m_hoveredConfig = false;
+    m_hoveredTab = -1;
+    update();
+    QWidget::leaveEvent(event);
+}
+
+void PlatinumSitesSidebarRail::paintEvent(QPaintEvent * /*event*/)
+{
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing, false);
+    const PlatinumColors c = platinumColors(palette());
+
+    p.fillRect(rect(), c.midlight);
+    // Left edge border separating rail from viewport or expanded sidebar pane
+    p.setPen(c.dark);
+    p.drawLine(0, 0, 0, height() - 1);
+
+    QRect toggleRect;
+    QRect configRect;
+    QVector<QRect> tabRects;
+    computeGeometries(&toggleRect, &configRect, &tabRects);
+
+    // Top expand/collapse button
+    drawPlatinumBevelButton(p, toggleRect, palette(), true, false, m_hoveredToggle, this);
+    {
+        const int cx = toggleRect.center().x();
+        const int cy = toggleRect.center().y();
+        p.setPen(c.text);
+        auto drawChevron = [&p](int tipX, int midY, int dir) {
+            p.drawPoint(tipX, midY);
+            p.drawPoint(tipX - dir, midY - 1);
+            p.drawPoint(tipX - dir, midY + 1);
+            p.drawPoint(tipX - dir * 2, midY - 2);
+            p.drawPoint(tipX - dir * 2, midY + 2);
+            p.drawPoint(tipX - dir * 3, midY - 3);
+            p.drawPoint(tipX - dir * 3, midY + 3);
+        };
+        if (m_expanded) {
+            drawChevron(cx + 1, cy, +1);
+            drawChevron(cx + 4, cy, +1);
+        } else {
+            drawChevron(cx - 4, cy, -1);
+            drawChevron(cx, cy, -1);
+        }
+    }
+
+    // Bottom configure (+) button
+    drawPlatinumBevelButton(p, configRect, palette(), true, false, m_hoveredConfig, this);
+    {
+        const int cx = configRect.center().x();
+        const int cy = configRect.center().y();
+        p.setPen(c.text);
+        p.drawLine(cx - 3, cy, cx + 3, cy);
+        p.drawLine(cx, cy - 3, cx, cy + 3);
+    }
+
+    // Vertical IE5-Mac-style folder tabs along the right edge
+    for (int i = 0; i < tabRects.size() && i < m_items.size(); ++i) {
+        const QRect &r = tabRects.at(i);
+        const bool active = m_expanded && (i == m_activeIndex);
+        const bool hovered = (i == m_hoveredTab);
+
+        const QColor fill = active
+            ? c.highlight
+            : (hovered ? c.midlight : c.button);
+        p.fillRect(r.adjusted(0, 1, -1, -1), fill);
+
+        // Chamfered right-edge classic Platinum folder tab border
+        p.setPen(c.shadow);
+        p.drawLine(r.left(), r.top(), r.right() - 2, r.top());
+        p.drawPoint(r.right() - 1, r.top() + 1);
+        p.drawLine(r.right(), r.top() + 2, r.right(), r.bottom() - 2);
+        p.drawPoint(r.right() - 1, r.bottom() - 1);
+        p.drawLine(r.left(), r.bottom(), r.right() - 2, r.bottom());
+
+        p.setPen(active ? c.highlight.lighter(130) : c.midlight);
+        p.drawLine(r.left() + (active ? 0 : 1), r.top() + 1, r.right() - 2, r.top() + 1);
+
+        p.setPen(active ? c.highlight.darker(125) : c.dark);
+        p.drawLine(r.right() - 1, r.top() + 2, r.right() - 1, r.bottom() - 2);
+        p.drawLine(r.left() + (active ? 0 : 1), r.bottom() - 1, r.right() - 2, r.bottom() - 1);
+
+        if (active) {
+            p.fillRect(r.left(), r.top() + 1, 2, r.height() - 2, c.highlight);
+        } else {
+            p.setPen(c.dark);
+            p.drawLine(r.left(), r.top(), r.left(), r.bottom());
+        }
+
+        // Vertical text rotated 90 degrees clockwise (reading top-to-bottom like IE5 Mac)
+        QFont f = font();
+        f.setBold(active);
+        p.setFont(f);
+        const QString elided = p.fontMetrics().elidedText(
+            m_items.at(i).title, Qt::ElideRight, qMax(12, r.height() - 12));
+        p.setPen(active ? palette().color(QPalette::HighlightedText) : c.text);
+
+        p.save();
+        p.translate(r.center().x() + 1, r.center().y());
+        p.rotate(90.0);
+        p.drawText(
+            QRect(-r.height() / 2 + 4, -r.width() / 2, qMax(12, r.height() - 8), r.width()),
+            Qt::AlignCenter,
+            elided);
+        p.restore();
+    }
 }

@@ -219,6 +219,16 @@ NetzacWindow::NetzacWindow(
 
     m_tabStack = new QStackedWidget(this);
     m_tabBar = new PlatinumTabBar(this);
+    m_tabBar->setCollapsed(m_prefs.leftTabsCollapsed);
+    connect(m_tabBar, &PlatinumTabBar::collapsedChanged, this, [this](bool collapsed) {
+        if (m_prefs.leftTabsCollapsed == collapsed)
+            return;
+        m_prefs.leftTabsCollapsed = collapsed;
+        m_prefs.save();
+        PreferencesBus::instance()->broadcast(m_prefs);
+        if (m_leftChrome)
+            m_leftChrome->updateGeometry();
+    });
     connect(m_tabBar, &PlatinumTabBar::currentChanged, this, &NetzacWindow::switchToTab);
     connect(m_tabBar, &PlatinumTabBar::tabCloseRequested, this, &NetzacWindow::closeTab);
     connect(m_tabBar, &PlatinumTabBar::newTabRequested, this, [this]() {
@@ -280,6 +290,7 @@ NetzacWindow::NetzacWindow(
         createTabInternal(startTarget, true, loadInitial);
     }
     updateTabBarPlacement();
+    syncSitesSidebarUi();
     applyPopupRestrictions();
     if (isPrivateWindow()) {
         const QPalette privPal = makePrivateWindowPalette(qApp->palette());
@@ -323,10 +334,9 @@ NetzacWindow::NetzacWindow(
 
 NetzacWindow::~NetzacWindow()
 {
-    if (m_devToolsTargetPage) {
-        m_devToolsTargetPage->setDevToolsPage(nullptr);
-        m_devToolsTargetPage = nullptr;
-    }
+    closeDevTools();
+    delete m_devToolsWindow;
+    m_devToolsWindow = nullptr;
     m_freezeTimer.stop();
     m_discardTimer.stop();
     m_bgTabSweepTimer.stop();
@@ -573,6 +583,12 @@ void NetzacWindow::buildMenus()
     m_actShowLoc = addCheckableAction(showHideMenu, ztr("Location Toolbar"), true);
     m_actShowPers = addCheckableAction(showHideMenu, ztr("Personal Toolbar"), true);
     m_actShowStatus = addCheckableAction(showHideMenu, ztr("Status Bar"), true);
+    m_actShowSitesSidebar = addCheckableAction(showHideMenu, ztr("Sites Sidebar"), m_prefs.showSitesSidebar);
+    connect(m_actShowSitesSidebar, &QAction::triggered, this, [this](bool checked) {
+        m_prefs.showSitesSidebar = checked;
+        m_prefs.save();
+        PreferencesBus::instance()->broadcast(m_prefs);
+    });
 
     QMenu *tabsMenu = viewMenu->addMenu(ztr("Tabs & Links"));
     auto *linkModeGroup = new QActionGroup(this);
@@ -666,6 +682,8 @@ void NetzacWindow::buildMenus()
     inspectMenuAct->setShortcuts({QKeySequence(QStringLiteral("Ctrl+Shift+I")), QKeySequence(QStringLiteral("F12"))});
     addAction(inspectMenuAct);
     connect(inspectMenuAct, &QAction::triggered, this, [this]() { openDevTools(false); });
+    connect(addMenuAction(viewMenu, ztr("Inspect in Separate Window")),
+            &QAction::triggered, this, &NetzacWindow::openDevToolsInWindow);
 
     // Go
     m_goMenu = mb->addMenu(ztr("Go"));
@@ -1018,6 +1036,11 @@ void NetzacWindow::buildCentralArea()
     dtTitle->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
     dtBarLay->addWidget(dtTitle);
     dtBarLay->addStretch(1);
+    QPushButton *dtUndockBtn = makeDialogButton(ztr("Undock"), false, dtBar);
+    dtUndockBtn->setFixedHeight(20);
+    dtUndockBtn->setMinimumWidth(72);
+    connect(dtUndockBtn, &QPushButton::clicked, this, [this]() { setDevToolsDetached(true); });
+    dtBarLay->addWidget(dtUndockBtn);
     QPushButton *dtCloseBtn = makeDialogButton(ztr("Close"), false, dtBar);
     dtCloseBtn->setFixedHeight(20);
     dtCloseBtn->setMinimumWidth(68);
@@ -1027,8 +1050,117 @@ void NetzacWindow::buildCentralArea()
     m_devToolsPane->hide();
     m_viewportSplitter->addWidget(m_devToolsPane);
 
-    m_viewportFrame = new PlatinumViewportFrame(m_viewportSplitter, workspace);
-    m_workspaceLayout->addWidget(m_viewportFrame, 1);
+    m_mainHorizontalSplitter = new QSplitter(Qt::Horizontal, workspace);
+    m_mainHorizontalSplitter->setHandleWidth(5);
+    m_mainHorizontalSplitter->setChildrenCollapsible(false);
+
+    m_viewportFrame = new PlatinumViewportFrame(m_viewportSplitter, m_mainHorizontalSplitter);
+    m_mainHorizontalSplitter->addWidget(m_viewportFrame);
+
+    m_sitesSidebarPane = new QWidget(m_mainHorizontalSplitter);
+    auto *sbLay = new QVBoxLayout(m_sitesSidebarPane);
+    sbLay->setContentsMargins(0, 0, 0, 0);
+    sbLay->setSpacing(0);
+    auto *sbBar = new QWidget(m_sitesSidebarPane);
+    auto *sbBarLay = new QHBoxLayout(sbBar);
+    sbBarLay->setContentsMargins(6, 3, 6, 3);
+    sbBarLay->setSpacing(4);
+    m_sitesSidebarTitle = new QLabel(ztr("Sites Sidebar"), sbBar);
+    m_sitesSidebarTitle->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
+    sbBarLay->addWidget(m_sitesSidebarTitle, 1);
+
+    QPushButton *sbReloadBtn = makeDialogButton(ztr("Reload"), false, sbBar);
+    sbReloadBtn->setFixedHeight(20);
+    sbReloadBtn->setMinimumWidth(52);
+    connect(sbReloadBtn, &QPushButton::clicked, this, [this]() {
+        if (m_sitesSidebarView)
+            m_sitesSidebarView->reload();
+    });
+    sbBarLay->addWidget(sbReloadBtn);
+
+    QPushButton *sbTabBtn = makeDialogButton(ztr("Open in Tab"), false, sbBar);
+    sbTabBtn->setFixedHeight(20);
+    sbTabBtn->setMinimumWidth(78);
+    connect(sbTabBtn, &QPushButton::clicked, this, [this]() {
+        QString target;
+        if (m_sitesSidebarView && m_sitesSidebarView->url().isValid()
+            && !m_sitesSidebarView->url().isEmpty()) {
+            target = m_sitesSidebarView->url().toString();
+        } else if (m_sitesSidebarActiveIndex >= 0
+            && m_sitesSidebarActiveIndex < m_prefs.sitesSidebarItems.size()) {
+            target = m_prefs.sitesSidebarItems.at(m_sitesSidebarActiveIndex).url;
+        }
+        if (target.isEmpty())
+            return;
+        if (m_prefs.linkOpenMode == NetzacPreferences::LinkOpenMode::Tabs && !m_popupOpts.isPopup)
+            newTab(target, true);
+        else
+            navigateTo(target);
+    });
+    sbBarLay->addWidget(sbTabBtn);
+
+    QPushButton *sbEditBtn = makeDialogButton(ztr("Edit"), false, sbBar);
+    sbEditBtn->setFixedHeight(20);
+    sbEditBtn->setMinimumWidth(46);
+    connect(sbEditBtn, &QPushButton::clicked, this, [this]() {
+        openPreferencesAtCategory(PreferencesDialog::kCategorySitesSidebar);
+    });
+    sbBarLay->addWidget(sbEditBtn);
+
+    QPushButton *sbCloseBtn = makeDialogButton(ztr("Close"), false, sbBar);
+    sbCloseBtn->setFixedHeight(20);
+    sbCloseBtn->setMinimumWidth(50);
+    connect(sbCloseBtn, &QPushButton::clicked, this, [this]() {
+        setSitesSidebarExpanded(false);
+    });
+    sbBarLay->addWidget(sbCloseBtn);
+    sbLay->addWidget(sbBar);
+
+    m_sitesSidebarViewportHost = new QWidget(m_sitesSidebarPane);
+    auto *sbHostLay = new QVBoxLayout(m_sitesSidebarViewportHost);
+    sbHostLay->setContentsMargins(0, 0, 0, 0);
+    sbHostLay->setSpacing(0);
+    auto *sbFrame = new PlatinumViewportFrame(m_sitesSidebarViewportHost, m_sitesSidebarPane);
+    sbLay->addWidget(sbFrame, 1);
+    m_sitesSidebarPane->hide();
+    m_mainHorizontalSplitter->addWidget(m_sitesSidebarPane);
+    m_workspaceLayout->addWidget(m_mainHorizontalSplitter, 1);
+
+    m_rightChrome = new SlideChromeContainer(SlideChromeContainer::Edge::Right, workspace);
+    m_rightChrome->setAutoFillBackground(true);
+    if (QWidget *rc = m_rightChrome->contentWidget())
+        rc->setAutoFillBackground(true);
+    m_sitesSidebarRail = new PlatinumSitesSidebarRail(m_rightChrome->contentWidget());
+    m_rightChrome->addWidget(m_sitesSidebarRail);
+    m_sitesSidebarRail->show();
+    m_rightChrome->resetImmediate(false);
+    m_workspaceLayout->addWidget(m_rightChrome);
+
+    connect(m_sitesSidebarRail, &PlatinumSitesSidebarRail::toggleExpandedRequested, this, [this]() {
+        if (m_sitesSidebarExpanded) {
+            setSitesSidebarExpanded(false);
+            return;
+        }
+        if (m_prefs.sitesSidebarItems.isEmpty()) {
+            openPreferencesAtCategory(PreferencesDialog::kCategorySitesSidebar);
+            return;
+        }
+        const int target = (m_sitesSidebarActiveIndex >= 0
+            && m_sitesSidebarActiveIndex < m_prefs.sitesSidebarItems.size())
+            ? m_sitesSidebarActiveIndex
+            : 0;
+        setSitesSidebarExpanded(true, target);
+    });
+    connect(m_sitesSidebarRail, &PlatinumSitesSidebarRail::itemClicked, this, [this](int idx) {
+        if (m_sitesSidebarExpanded && m_sitesSidebarActiveIndex == idx) {
+            setSitesSidebarExpanded(false);
+            return;
+        }
+        setSitesSidebarExpanded(true, idx);
+    });
+    connect(m_sitesSidebarRail, &PlatinumSitesSidebarRail::configureRequested, this, [this]() {
+        openPreferencesAtCategory(PreferencesDialog::kCategorySitesSidebar);
+    });
 
     m_rootLayout->addWidget(workspace, 1);
     m_rootLayout->addWidget(m_findBar);
@@ -1558,6 +1690,139 @@ bool NetzacWindow::hasActiveLeftTabBar() const
         && !m_htmlFullScreenActive;
 }
 
+bool NetzacWindow::hasActiveSitesSidebar() const
+{
+    return m_rightChrome
+        && m_sitesSidebarRail
+        && !m_popupOpts.isPopup
+        && !m_popupOpts.hideToolbar
+        && m_prefs.showSitesSidebar
+        && !m_htmlFullScreenActive;
+}
+
+void NetzacWindow::syncSitesSidebarUi()
+{
+    if (m_actShowSitesSidebar) {
+        const bool enabled = !m_popupOpts.isPopup && !m_popupOpts.hideToolbar;
+        m_actShowSitesSidebar->setEnabled(enabled);
+        const QSignalBlocker b(m_actShowSitesSidebar);
+        m_actShowSitesSidebar->setChecked(enabled && m_prefs.showSitesSidebar);
+    }
+
+    if (!m_sitesSidebarRail || !m_rightChrome)
+        return;
+
+    QVector<PlatinumSitesSidebarRail::Item> railItems;
+    railItems.reserve(m_prefs.sitesSidebarItems.size());
+    for (const auto &entry : m_prefs.sitesSidebarItems)
+        railItems.append({entry.title, entry.url});
+    m_sitesSidebarRail->setItems(railItems);
+
+    if (!hasActiveSitesSidebar()) {
+        m_sitesSidebarExpanded = false;
+        if (m_sitesSidebarPane)
+            m_sitesSidebarPane->hide();
+        m_sitesSidebarRail->setExpanded(false);
+        m_rightChrome->resetImmediate(false);
+        return;
+    }
+
+    m_sitesSidebarRail->show();
+    const bool shouldShowRail = !(isFullScreen() && m_fsChromeHidden);
+    m_rightChrome->resetImmediate(shouldShowRail);
+
+    if (m_sitesSidebarExpanded && m_prefs.sitesSidebarItems.isEmpty()) {
+        m_sitesSidebarExpanded = false;
+        if (m_sitesSidebarPane)
+            m_sitesSidebarPane->hide();
+    } else if (m_sitesSidebarExpanded) {
+        if (m_sitesSidebarActiveIndex < 0
+            || m_sitesSidebarActiveIndex >= m_prefs.sitesSidebarItems.size()) {
+            m_sitesSidebarActiveIndex = 0;
+        }
+        if (m_sitesSidebarTitle) {
+            m_sitesSidebarTitle->setText(
+                m_prefs.sitesSidebarItems.at(m_sitesSidebarActiveIndex).title);
+        }
+    }
+
+    m_sitesSidebarRail->setExpanded(m_sitesSidebarExpanded);
+    m_sitesSidebarRail->setActiveIndex(m_sitesSidebarActiveIndex);
+}
+
+void NetzacWindow::setSitesSidebarExpanded(bool expanded, int itemIndex)
+{
+    if (!m_sitesSidebarPane || !m_mainHorizontalSplitter || !m_sitesSidebarRail)
+        return;
+
+    if (!expanded || !hasActiveSitesSidebar() || m_prefs.sitesSidebarItems.isEmpty()) {
+        m_sitesSidebarExpanded = false;
+        m_sitesSidebarPane->hide();
+        m_sitesSidebarRail->setExpanded(false);
+        return;
+    }
+
+    int targetIdx = itemIndex;
+    if (targetIdx < 0 || targetIdx >= m_prefs.sitesSidebarItems.size()) {
+        targetIdx = (m_sitesSidebarActiveIndex >= 0
+            && m_sitesSidebarActiveIndex < m_prefs.sitesSidebarItems.size())
+            ? m_sitesSidebarActiveIndex
+            : 0;
+    }
+
+    if (!m_sitesSidebarView && m_sitesSidebarViewportHost) {
+        m_sitesSidebarView = new NetzacWebView(m_sitesSidebarViewportHost);
+        auto *sbPage = new NetzacWebPage(activeProfile(), m_sitesSidebarView);
+        sbPage->settings()->setAttribute(QWebEngineSettings::AutoLoadImages, m_prefs.autoloadImages);
+        sbPage->settings()->setAttribute(QWebEngineSettings::JavascriptEnabled, m_prefs.enableJavaScript);
+        sbPage->settings()->setAttribute(QWebEngineSettings::LocalStorageEnabled, true);
+        sbPage->settings()->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, true);
+        sbPage->settings()->setAttribute(QWebEngineSettings::PlaybackRequiresUserGesture, !m_prefs.autoplayMedia);
+        sbPage->settings()->setAttribute(QWebEngineSettings::PluginsEnabled, true);
+        sbPage->settings()->setAttribute(QWebEngineSettings::PdfViewerEnabled, true);
+        sbPage->settings()->setAttribute(QWebEngineSettings::DnsPrefetchEnabled, true);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+        sbPage->settings()->setAttribute(QWebEngineSettings::BackForwardCacheEnabled, true);
+#endif
+        sbPage->settings()->setAttribute(QWebEngineSettings::AutoLoadIconsForPage, true);
+        sbPage->settings()->setAttribute(QWebEngineSettings::ErrorPageEnabled, false);
+        m_prefs.applyFontSettings(sbPage->settings());
+        m_sitesSidebarView->setPage(sbPage);
+        m_sitesSidebarView->setWindowCreator([this](QWebEnginePage::WebWindowType type) {
+            return createBrowserWindow(m_sitesSidebarView, type);
+        });
+        if (auto *hostLay = qobject_cast<QVBoxLayout *>(m_sitesSidebarViewportHost->layout()))
+            hostLay->addWidget(m_sitesSidebarView, 1);
+    }
+
+    const NetzacPreferences::SitesSidebarItem &item = m_prefs.sitesSidebarItems.at(targetIdx);
+    const bool switchingItem = (m_sitesSidebarActiveIndex != targetIdx);
+    m_sitesSidebarActiveIndex = targetIdx;
+    if (m_sitesSidebarTitle)
+        m_sitesSidebarTitle->setText(item.title);
+
+    if (m_sitesSidebarView && (switchingItem || m_sitesSidebarView->url().isEmpty())) {
+        QString rawUrl = item.url.trimmed();
+        if (!rawUrl.contains(QStringLiteral("://")) && !rawUrl.startsWith(QLatin1String("about:")))
+            rawUrl.prepend(QStringLiteral("https://"));
+        m_sitesSidebarView->setUrl(QUrl::fromUserInput(rawUrl));
+    }
+
+    const bool wasHidden = !m_sitesSidebarPane->isVisible();
+    m_sitesSidebarExpanded = true;
+    m_sitesSidebarPane->show();
+    if (wasHidden) {
+        const int totalW = qMax(640, m_mainHorizontalSplitter->width() > 0
+            ? m_mainHorizontalSplitter->width()
+            : width());
+        const int paneW = qMax(220, totalW / 4);
+        m_mainHorizontalSplitter->setSizes({qMax(240, totalW - paneW), paneW});
+    }
+
+    m_sitesSidebarRail->setExpanded(true);
+    m_sitesSidebarRail->setActiveIndex(m_sitesSidebarActiveIndex);
+}
+
 void NetzacWindow::updateTabBarPlacement()
 {
     if (!m_tabBar || !m_rootLayout || !m_workspaceLayout)
@@ -1637,6 +1902,14 @@ void NetzacWindow::applyPopupRestrictions()
             m_tabBar->hide();
         if (m_leftChrome)
             m_leftChrome->resetImmediate(false);
+        if (m_rightChrome)
+            m_rightChrome->resetImmediate(false);
+        if (m_sitesSidebarPane)
+            m_sitesSidebarPane->hide();
+        if (m_actShowSitesSidebar) {
+            m_actShowSitesSidebar->setChecked(false);
+            m_actShowSitesSidebar->setEnabled(false);
+        }
         if (m_locToolbar)
             m_locToolbar->show();
         if (m_urlBar)
@@ -1704,6 +1977,7 @@ void NetzacWindow::enterFullScreenMode(bool fromHtmlApi)
         m_preFsWindowState = windowState();
         m_preFsShowPers = m_actShowPers ? m_actShowPers->isChecked() : true;
         m_preFsShowNavText = m_prefs.showNavButtonText;
+        m_preFsSitesSidebarExpanded = m_sitesSidebarExpanded;
     }
 
     if (m_actFullScreen) {
@@ -1723,12 +1997,18 @@ void NetzacWindow::enterFullScreenMode(bool fromHtmlApi)
             m_tabBar->hide();
         if (m_leftChrome)
             m_leftChrome->resetImmediate(false);
+        if (m_sitesSidebarPane)
+            m_sitesSidebarPane->hide();
+        if (m_rightChrome)
+            m_rightChrome->resetImmediate(false);
     }
 
     if (m_topChrome)
         m_topChrome->resetImmediate(true);
     if (hasActiveLeftTabBar())
         m_leftChrome->resetImmediate(true);
+    if (hasActiveSitesSidebar())
+        m_rightChrome->resetImmediate(true);
     if (m_bottomChrome)
         m_bottomChrome->resetImmediate(true);
     m_fsChromeHidden = false;
@@ -1772,6 +2052,8 @@ void NetzacWindow::exitFullScreenMode()
         m_topChrome->resetImmediate(true);
     if (hasActiveLeftTabBar())
         m_leftChrome->resetImmediate(true);
+    if (hasActiveSitesSidebar())
+        m_rightChrome->resetImmediate(true);
     if (m_bottomChrome)
         m_bottomChrome->resetImmediate(true);
 
@@ -1794,6 +2076,11 @@ void NetzacWindow::exitFullScreenMode()
         m_actShowNavText->setChecked(m_preFsShowNavText);
     }
     updateTabBarPlacement();
+    if (m_preFsSitesSidebarExpanded)
+        m_sitesSidebarExpanded = true;
+    syncSitesSidebarUi();
+    if (m_sitesSidebarExpanded && hasActiveSitesSidebar() && m_sitesSidebarPane)
+        m_sitesSidebarPane->show();
 }
 
 void NetzacWindow::slideFullScreenChrome(bool visible)
@@ -1806,6 +2093,15 @@ void NetzacWindow::slideFullScreenChrome(bool visible)
         m_topChrome->slideTo(visible, 260);
     if (hasActiveLeftTabBar())
         m_leftChrome->slideTo(visible, 260);
+    if (hasActiveSitesSidebar()) {
+        m_rightChrome->slideTo(visible, 260);
+        if (m_sitesSidebarPane) {
+            if (!visible)
+                m_sitesSidebarPane->hide();
+            else if (m_sitesSidebarExpanded)
+                m_sitesSidebarPane->show();
+        }
+    }
     if (m_bottomChrome)
         m_bottomChrome->slideTo(visible, 260);
     if (m_viewportFrame)
@@ -1832,7 +2128,9 @@ void NetzacWindow::updateFullScreenMouseState(const QPoint &localPos)
         const bool inUpperHotZone = insideWindow && isActiveWindow() && localPos.y() <= 14;
         const bool inLeftHotZone = insideWindow && isActiveWindow() && hasActiveLeftTabBar()
             && localPos.x() <= 14;
-        if (inUpperHotZone || inLeftHotZone) {
+        const bool inRightHotZone = insideWindow && isActiveWindow() && hasActiveSitesSidebar()
+            && localPos.x() >= width() - 14;
+        if (inUpperHotZone || inLeftHotZone || inRightHotZone) {
             if (!m_fsRevealTimer.isActive())
                 m_fsRevealTimer.start();
         } else {
@@ -1843,17 +2141,24 @@ void NetzacWindow::updateFullScreenMouseState(const QPoint &localPos)
 
     const int topH = (m_topChrome && m_topChrome->isVisible()) ? m_topChrome->height() : 0;
     const int leftW = (m_leftChrome && m_leftChrome->isVisible()) ? m_leftChrome->width() : 0;
+    const int rightRailW = (m_rightChrome && m_rightChrome->isVisible()) ? m_rightChrome->width() : 0;
+    const int rightPaneW = (m_sitesSidebarPane && m_sitesSidebarPane->isVisible())
+        ? m_sitesSidebarPane->width()
+        : 0;
+    const int rightW = rightRailW + rightPaneW;
     const int botH = (m_bottomChrome && m_bottomChrome->isVisible()) ? m_bottomChrome->height() : 0;
     const bool overTop = insideWindow && localPos.y() <= topH + 8;
     const bool overLeft = insideWindow && leftW > 0 && localPos.x() <= leftW + 8;
+    const bool overRight = insideWindow && rightW > 0 && localPos.x() >= width() - rightW - 8;
     const bool overBottom = insideWindow && botH > 0 && localPos.y() >= height() - botH - 8;
     const bool popupOpen = (QApplication::activePopupWidget() != nullptr);
     const QWidget *fw = QApplication::focusWidget();
     const bool editingChrome = fw && ((m_urlBar && m_urlBar->isAncestorOf(fw))
-        || (m_findBar && m_findBar->isVisible() && m_findBar->isAncestorOf(fw)));
+        || (m_findBar && m_findBar->isVisible() && m_findBar->isAncestorOf(fw))
+        || (m_sitesSidebarPane && m_sitesSidebarPane->isVisible() && m_sitesSidebarPane->isAncestorOf(fw)));
     const bool draggingTab = (m_tabBar && PlatinumTabBar::activeDragSource() == m_tabBar);
 
-    if (overTop || overLeft || overBottom || popupOpen || editingChrome || draggingTab) {
+    if (overTop || overLeft || overRight || overBottom || popupOpen || editingChrome || draggingTab) {
         m_fsHideTimer.stop();
     } else if (!m_fsHideTimer.isActive()) {
         m_fsHideTimer.start(2000);
@@ -1909,6 +2214,8 @@ void NetzacWindow::refreshChromeBackingStore()
         m_topChrome->updateGeometry();
     if (m_leftChrome)
         m_leftChrome->updateGeometry();
+    if (m_rightChrome)
+        m_rightChrome->updateGeometry();
     if (m_bottomChrome)
         m_bottomChrome->updateGeometry();
 
@@ -1920,6 +2227,12 @@ void NetzacWindow::refreshChromeBackingStore()
         m_topChrome->repaint();
     if (m_leftChrome && m_leftChrome->isVisible())
         m_leftChrome->repaint();
+    if (m_rightChrome && m_rightChrome->isVisible())
+        m_rightChrome->repaint();
+    if (m_sitesSidebarRail && m_sitesSidebarRail->isVisible())
+        m_sitesSidebarRail->repaint();
+    if (m_sitesSidebarPane && m_sitesSidebarPane->isVisible())
+        m_sitesSidebarPane->repaint();
     if (m_tabBar && m_tabBar->isVisible())
         m_tabBar->repaint();
     if (m_bottomChrome && m_bottomChrome->isVisible())
@@ -1935,6 +2248,11 @@ void NetzacWindow::refreshChromeBackingStore()
 
 bool NetzacWindow::eventFilter(QObject *watched, QEvent *event)
 {
+    if (watched == m_devToolsWindow && event && event->type() == QEvent::Close) {
+        closeDevTools();
+        event->ignore();
+        return true;
+    }
     if (isFullScreen() && event) {
         if (event->type() == QEvent::MouseMove) {
             if (QWidget *w = qobject_cast<QWidget *>(watched)) {
@@ -1978,6 +2296,7 @@ void NetzacWindow::handleFullScreenRequested(
             if (m_viewportFrame)
                 m_viewportFrame->setBorderless(m_fsChromeHidden);
             updateTabBarPlacement();
+            syncSitesSidebarUi();
         }
     }
 }
@@ -2955,19 +3274,123 @@ void NetzacWindow::newPrivateWindow()
     win->activateWindow();
 }
 
+void NetzacWindow::openDevToolsInWindow()
+{
+    setDevToolsDetached(true);
+    openDevTools(false);
+}
+
+void NetzacWindow::setDevToolsDetached(bool detached)
+{
+    m_devToolsDetached = detached;
+
+    if (detached && !m_devToolsWindow) {
+        m_devToolsWindow = new QWidget(nullptr, Qt::Window);
+        m_devToolsWindow->setWindowTitle(ztr("Developer Tools"));
+        m_devToolsWindow->resize(920, 620);
+        if (!windowIcon().isNull())
+            m_devToolsWindow->setWindowIcon(windowIcon());
+        if (isPrivateWindow()) {
+            m_devToolsWindow->setAutoFillBackground(true);
+            m_devToolsWindow->setPalette(makePrivateWindowPalette(qApp->palette()));
+        }
+
+        auto *winLay = new QVBoxLayout(m_devToolsWindow);
+        winLay->setContentsMargins(0, 0, 0, 0);
+        winLay->setSpacing(0);
+
+        auto *bar = new QWidget(m_devToolsWindow);
+        auto *barLay = new QHBoxLayout(bar);
+        barLay->setContentsMargins(6, 3, 6, 3);
+        barLay->setSpacing(6);
+        auto *title = new QLabel(ztr("Developer Tools"), bar);
+        title->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
+        barLay->addWidget(title);
+        barLay->addStretch(1);
+
+        QPushButton *dockBtn = makeDialogButton(ztr("Dock"), false, bar);
+        dockBtn->setFixedHeight(20);
+        dockBtn->setMinimumWidth(68);
+        connect(dockBtn, &QPushButton::clicked, this, [this]() { setDevToolsDetached(false); });
+        barLay->addWidget(dockBtn);
+
+        QPushButton *closeBtn = makeDialogButton(ztr("Close"), false, bar);
+        closeBtn->setFixedHeight(20);
+        closeBtn->setMinimumWidth(68);
+        connect(closeBtn, &QPushButton::clicked, this, &NetzacWindow::closeDevTools);
+        barLay->addWidget(closeBtn);
+
+        winLay->addWidget(bar);
+        m_devToolsWindow->installEventFilter(this);
+    }
+
+    QWidget *targetHost = (detached && m_devToolsWindow) ? m_devToolsWindow : m_devToolsPane;
+    if (m_devToolsView && targetHost && m_devToolsView->parentWidget() != targetHost) {
+        if (auto *oldLay = qobject_cast<QVBoxLayout *>(m_devToolsView->parentWidget()
+                ? m_devToolsView->parentWidget()->layout()
+                : nullptr)) {
+            oldLay->removeWidget(m_devToolsView);
+        }
+        m_devToolsView->setParent(targetHost);
+        if (auto *newLay = qobject_cast<QVBoxLayout *>(targetHost->layout()))
+            newLay->addWidget(m_devToolsView, 1);
+        m_devToolsView->show();
+    }
+
+    if (m_devToolsTargetPage) {
+        if (detached) {
+            if (m_devToolsPane)
+                m_devToolsPane->hide();
+            if (m_devToolsWindow) {
+                m_devToolsWindow->show();
+                m_devToolsWindow->raise();
+                m_devToolsWindow->activateWindow();
+            }
+        } else {
+            if (m_devToolsWindow)
+                m_devToolsWindow->hide();
+            if (m_devToolsPane && m_viewportSplitter) {
+                const bool wasHidden = !m_devToolsPane->isVisible();
+                m_devToolsPane->show();
+                if (wasHidden) {
+                    const int totalH = qMax(360, m_viewportSplitter->height());
+                    const int dtH = qMax(180, (totalH * 38) / 100);
+                    m_viewportSplitter->setSizes({totalH - dtH, dtH});
+                }
+            }
+        }
+        if (m_devToolsView)
+            m_devToolsView->setFocus();
+    }
+}
+
 void NetzacWindow::openDevTools(bool inspectElement)
 {
     BrowserTab *tab = currentTab();
     if (!tab || !tab->page || !m_devToolsPane || !m_viewportSplitter)
         return;
 
+    if (m_devToolsDetached && !m_devToolsWindow)
+        setDevToolsDetached(true);
+
+    QWidget *host = (m_devToolsDetached && m_devToolsWindow) ? m_devToolsWindow : m_devToolsPane;
     if (!m_devToolsView) {
-        m_devToolsView = new QWebEngineView(m_devToolsPane);
+        m_devToolsView = new QWebEngineView(host);
         m_devToolsView->setMinimumHeight(140);
         auto *devPage = new QWebEnginePage(activeProfile(), m_devToolsView);
         m_devToolsView->setPage(devPage);
-        if (auto *dtLay = qobject_cast<QVBoxLayout *>(m_devToolsPane->layout()))
-            dtLay->addWidget(m_devToolsView, 1);
+        if (auto *hostLay = qobject_cast<QVBoxLayout *>(host->layout()))
+            hostLay->addWidget(m_devToolsView, 1);
+    } else if (m_devToolsView->parentWidget() != host) {
+        if (auto *oldLay = qobject_cast<QVBoxLayout *>(m_devToolsView->parentWidget()
+                ? m_devToolsView->parentWidget()->layout()
+                : nullptr)) {
+            oldLay->removeWidget(m_devToolsView);
+        }
+        m_devToolsView->setParent(host);
+        if (auto *hostLay = qobject_cast<QVBoxLayout *>(host->layout()))
+            hostLay->addWidget(m_devToolsView, 1);
+        m_devToolsView->show();
     }
 
     if (m_devToolsTargetPage && m_devToolsTargetPage != tab->page)
@@ -2975,12 +3398,21 @@ void NetzacWindow::openDevTools(bool inspectElement)
     tab->page->setDevToolsPage(m_devToolsView->page());
     m_devToolsTargetPage = tab->page;
 
-    const bool wasHidden = !m_devToolsPane->isVisible();
-    m_devToolsPane->show();
-    if (wasHidden) {
-        const int totalH = qMax(360, m_viewportSplitter->height());
-        const int dtH = qMax(180, (totalH * 38) / 100);
-        m_viewportSplitter->setSizes({totalH - dtH, dtH});
+    if (m_devToolsDetached && m_devToolsWindow) {
+        m_devToolsPane->hide();
+        m_devToolsWindow->show();
+        m_devToolsWindow->raise();
+        m_devToolsWindow->activateWindow();
+    } else {
+        if (m_devToolsWindow)
+            m_devToolsWindow->hide();
+        const bool wasHidden = !m_devToolsPane->isVisible();
+        m_devToolsPane->show();
+        if (wasHidden) {
+            const int totalH = qMax(360, m_viewportSplitter->height());
+            const int dtH = qMax(180, (totalH * 38) / 100);
+            m_viewportSplitter->setSizes({totalH - dtH, dtH});
+        }
     }
 
     if (inspectElement)
@@ -2996,6 +3428,8 @@ void NetzacWindow::closeDevTools()
     }
     if (m_devToolsPane)
         m_devToolsPane->hide();
+    if (m_devToolsWindow)
+        m_devToolsWindow->hide();
 }
 
 void NetzacWindow::openLocationDialog()
@@ -3256,11 +3690,18 @@ void NetzacWindow::showHistoryDialog()
 
 void NetzacWindow::openPreferences()
 {
+    openPreferencesAtCategory(0);
+}
+
+void NetzacWindow::openPreferencesAtCategory(int categoryIndex)
+{
     const BrowserTab *cur = currentTab();
     const bool prevDisableGpu = m_prefs.disableGpuAcceleration;
     const QString prevUiLanguage = m_prefs.uiLanguage;
     const auto prevTheme = m_prefs.uiTheme;
     PreferencesDialog dlg(m_prefs, cur ? cur->currentUrl : QString(), this);
+    if (categoryIndex > 0)
+        dlg.selectCategory(categoryIndex);
     if (dlg.exec() == QDialog::Accepted) {
         const NetzacPreferences updated = dlg.preferences();
         updated.save();
@@ -3350,6 +3791,19 @@ void NetzacWindow::applyPreferences(const NetzacPreferences &prefs, bool resetAl
     }
 
     updateTabBarPlacement();
+    if (m_tabBar)
+        m_tabBar->setCollapsed(m_prefs.leftTabsCollapsed);
+    if (m_leftChrome)
+        m_leftChrome->updateGeometry();
+    syncSitesSidebarUi();
+
+    if (m_sitesSidebarView && m_sitesSidebarView->page()) {
+        QWebEnginePage *sbPage = m_sitesSidebarView->page();
+        sbPage->settings()->setAttribute(QWebEngineSettings::AutoLoadImages, m_prefs.autoloadImages);
+        sbPage->settings()->setAttribute(QWebEngineSettings::JavascriptEnabled, m_prefs.enableJavaScript);
+        sbPage->settings()->setAttribute(QWebEngineSettings::PlaybackRequiresUserGesture, !m_prefs.autoplayMedia);
+        applyAppearanceToPage(sbPage, m_prefs);
+    }
 
     for (BrowserTab &tab : m_tabs) {
         if (tab.page) {

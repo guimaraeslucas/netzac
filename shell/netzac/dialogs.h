@@ -101,6 +101,8 @@ class PreferencesDialog : public PlatinumDialog {
     Q_OBJECT
 
 public:
+    static constexpr int kCategorySitesSidebar = 5;
+
     PreferencesDialog(
         const NetzacPreferences &prefs,
         const QString &currentUrl = QString(),
@@ -116,6 +118,7 @@ private:
     QWidget *buildLanguagesPage();
     QWidget *buildCalmModePage();
     QWidget *buildPersonalToolbarPage();
+    QWidget *buildSitesSidebarPage(const QString &currentUrl);
     QWidget *buildQuickLinksPage();
     QWidget *buildCookiesPage();
     QWidget *buildPermissionsPage();
@@ -177,6 +180,11 @@ private:
     // Personal Toolbar
     QVector<NetzacPreferences::PersonalToolbarItem> m_personalItems;
     QListWidget *m_ptList = nullptr;
+
+    // Sites Sidebar
+    QCheckBox *m_showSitesSidebarChk = nullptr;
+    QVector<NetzacPreferences::SitesSidebarItem> m_sitesSidebarDraft;
+    QListWidget *m_sitesSidebarList = nullptr;
 
     // Quick Links (Mail / Chat / Git)
     QLineEdit *m_mailUrlEdit = nullptr;

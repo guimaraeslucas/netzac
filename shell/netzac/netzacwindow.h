@@ -56,6 +56,7 @@ class PlatinumLocationBar;
 class PlatinumMiniIconButton;
 class PlatinumNavButton;
 class PlatinumProgressBar;
+class PlatinumSitesSidebarRail;
 class PlatinumTabBar;
 class PlatinumViewportFrame;
 class SlideChromeContainer;
@@ -131,6 +132,8 @@ private slots:
     void newWindow();
     void newPrivateWindow();
     void openDevTools(bool inspectElement = false);
+    void openDevToolsInWindow();
+    void setDevToolsDetached(bool detached);
     void closeDevTools();
     void openLocationDialog();
     void savePage();
@@ -148,6 +151,7 @@ private slots:
     void showPageInfo();
     void showHistoryDialog();
     void openPreferences();
+    void openPreferencesAtCategory(int categoryIndex);
     void showAbout();
 
 private:
@@ -182,7 +186,10 @@ private:
     void syncLocationBarIcon();
     void reloadCurrentTab();
     bool hasActiveLeftTabBar() const;
+    bool hasActiveSitesSidebar() const;
     void updateTabBarPlacement();
+    void syncSitesSidebarUi();
+    void setSitesSidebarExpanded(bool expanded, int itemIndex = -1);
     void applyPreferences(const NetzacPreferences &prefs, bool resetAll = false);
     void applyPopupRestrictions();
     void refreshChromeBackingStore();
@@ -262,6 +269,7 @@ private:
     QAction *m_actShowLoc = nullptr;
     QAction *m_actShowPers = nullptr;
     QAction *m_actShowStatus = nullptr;
+    QAction *m_actShowSitesSidebar = nullptr;
     bool m_preFsShowPers = true;
     bool m_preFsShowNavText = true;
     bool m_userFullScreen = false;
@@ -318,15 +326,28 @@ private:
 #endif
     SlideChromeContainer *m_topChrome = nullptr;
     SlideChromeContainer *m_leftChrome = nullptr;
+    SlideChromeContainer *m_rightChrome = nullptr;
     SlideChromeContainer *m_bottomChrome = nullptr;
 
     QWidget *m_findBar = nullptr;
     QLineEdit *m_findInput = nullptr;
+    QSplitter *m_mainHorizontalSplitter = nullptr;
     QSplitter *m_viewportSplitter = nullptr;
     QWidget *m_devToolsPane = nullptr;
+    QWidget *m_devToolsWindow = nullptr;
     QWebEngineView *m_devToolsView = nullptr;
     QPointer<NetzacWebPage> m_devToolsTargetPage;
+    bool m_devToolsDetached = false;
     PlatinumViewportFrame *m_viewportFrame = nullptr;
+
+    QWidget *m_sitesSidebarPane = nullptr;
+    QLabel *m_sitesSidebarTitle = nullptr;
+    QWidget *m_sitesSidebarViewportHost = nullptr;
+    NetzacWebView *m_sitesSidebarView = nullptr;
+    PlatinumSitesSidebarRail *m_sitesSidebarRail = nullptr;
+    bool m_sitesSidebarExpanded = false;
+    bool m_preFsSitesSidebarExpanded = false;
+    int m_sitesSidebarActiveIndex = -1;
 
     std::shared_ptr<QWebEngineProfile> m_privateProfile;
     bool m_initialChromeFlushDone = false;

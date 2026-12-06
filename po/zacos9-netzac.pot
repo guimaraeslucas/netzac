@@ -2156,3 +2156,67 @@ msgstr ""
 #: shell/netzac/preferences.cpp
 msgid "Dutch [nl]"
 msgstr ""
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Undock"
+msgstr ""
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Dock"
+msgstr ""
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Inspect in Separate Window"
+msgstr ""
+
+#: shell/netzac/widgets.cpp
+msgid "Collapse Tabs Sidebar"
+msgstr ""
+
+#: shell/netzac/widgets.cpp
+msgid "Expand Tabs Sidebar"
+msgstr ""
+
+#: shell/netzac/widgets.cpp
+msgid "Tabs"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp shell/netzac/netzacwindow.cpp
+msgid "Sites Sidebar"
+msgstr ""
+
+#: shell/netzac/widgets.cpp
+msgid "Expand Sites Sidebar"
+msgstr ""
+
+#: shell/netzac/widgets.cpp
+msgid "Collapse Sites Sidebar"
+msgstr ""
+
+#: shell/netzac/widgets.cpp
+msgid "Configure Sites Sidebar"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Show Sites Sidebar on the right edge"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Current Page"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Site to Sites Sidebar"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Edit Sites Sidebar Item"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Restore Defaults"
+msgstr ""
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open in Tab"
+msgstr ""

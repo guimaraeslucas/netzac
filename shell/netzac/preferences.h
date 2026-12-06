@@ -117,10 +117,16 @@ struct NetzacPreferences {
         QVector<PersonalToolbarSubItem> children;
     };
 
+    struct SitesSidebarItem {
+        QString title;
+        QString url;
+    };
+
     QString homeUrl;
     StartupMode startupMode = StartupMode::HomePage;
     LinkOpenMode linkOpenMode = LinkOpenMode::Tabs;
     TabBarStyle tabBarStyle = TabBarStyle::IE45Left;
+    bool leftTabsCollapsed = false;
     bool defaultBrowserPrompted = false;
     QString lastUrl;
     QStringList lastTabs;
@@ -145,6 +151,8 @@ struct NetzacPreferences {
     CalmConfig calm;
 
     QVector<PersonalToolbarItem> personalToolbar;
+    bool showSitesSidebar = true;
+    QVector<SitesSidebarItem> sitesSidebarItems;
     QString mailUrl;
     QString chatUrl;
     QString gitUrl;
@@ -193,6 +201,7 @@ struct NetzacPreferences {
     static QVector<AccentEntry> scrollbarAccentPresets();
     static QStringList defaultAdBlockSubscriptions();
     static QVector<PersonalToolbarItem> defaultPersonalToolbar();
+    static QVector<SitesSidebarItem> defaultSitesSidebarItems();
     static QString defaultChromeUserAgent();
     static QString defaultUserAgentPresetId();
     static QString userAgentForPreset(const QString &presetId);

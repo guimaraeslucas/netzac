@@ -2152,3 +2152,67 @@ msgstr "韓国語 [ko]"
 #: shell/netzac/preferences.cpp
 msgid "Dutch [nl]"
 msgstr "オランダ語 [nl]"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Undock"
+msgstr "切り離す"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Dock"
+msgstr "ドックに戻す"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Inspect in Separate Window"
+msgstr "別ウィンドウで検証"
+
+#: shell/netzac/widgets.cpp
+msgid "Collapse Tabs Sidebar"
+msgstr "タブサイドバーを折りたたむ"
+
+#: shell/netzac/widgets.cpp
+msgid "Expand Tabs Sidebar"
+msgstr "タブサイドバーを展開"
+
+#: shell/netzac/widgets.cpp
+msgid "Tabs"
+msgstr "タブ"
+
+#: shell/netzac/dialogs.cpp shell/netzac/netzacwindow.cpp
+msgid "Sites Sidebar"
+msgstr "サイトサイドバー"
+
+#: shell/netzac/widgets.cpp
+msgid "Expand Sites Sidebar"
+msgstr "サイトサイドバーを展開"
+
+#: shell/netzac/widgets.cpp
+msgid "Collapse Sites Sidebar"
+msgstr "サイトサイドバーを折りたたむ"
+
+#: shell/netzac/widgets.cpp
+msgid "Configure Sites Sidebar"
+msgstr "サイトサイドバーを設定"
+
+#: shell/netzac/dialogs.cpp
+msgid "Show Sites Sidebar on the right edge"
+msgstr "右端にサイトサイドバーを表示"
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Current Page"
+msgstr "現在のページを追加"
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Site to Sites Sidebar"
+msgstr "サイトサイドバーにサイトを追加"
+
+#: shell/netzac/dialogs.cpp
+msgid "Edit Sites Sidebar Item"
+msgstr "サイトサイドバー項目を編集"
+
+#: shell/netzac/dialogs.cpp
+msgid "Restore Defaults"
+msgstr "既定に戻す"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open in Tab"
+msgstr "タブで開く"

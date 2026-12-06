@@ -561,6 +561,16 @@ QVector<NetzacPreferences::PersonalToolbarItem> NetzacPreferences::defaultPerson
     };
 }
 
+QVector<NetzacPreferences::SitesSidebarItem> NetzacPreferences::defaultSitesSidebarItems()
+{
+    return {
+        {QStringLiteral("Wikipedia"), QStringLiteral("https://en.wikipedia.org")},
+        {QStringLiteral("DuckDuckGo"), QStringLiteral("https://duckduckgo.com")},
+        {QStringLiteral("Translate"), QStringLiteral("https://translate.google.com")},
+        {QStringLiteral("Archive"), QStringLiteral("https://web.archive.org")},
+    };
+}
+
 NetzacPreferences NetzacPreferences::defaults()
 {
     NetzacPreferences prefs;
@@ -568,6 +578,7 @@ NetzacPreferences NetzacPreferences::defaults()
     prefs.startupMode = StartupMode::HomePage;
     prefs.linkOpenMode = LinkOpenMode::Tabs;
     prefs.tabBarStyle = TabBarStyle::IE45Left;
+    prefs.leftTabsCollapsed = false;
     prefs.defaultBrowserPrompted = false;
     prefs.lastUrl.clear();
     prefs.searchEngineId = QStringLiteral("duckduckgo");
@@ -589,6 +600,8 @@ NetzacPreferences NetzacPreferences::defaults()
     prefs.defaultFontSize = 16;
     prefs.calm = CalmConfig();
     prefs.personalToolbar = defaultPersonalToolbar();
+    prefs.showSitesSidebar = true;
+    prefs.sitesSidebarItems = defaultSitesSidebarItems();
     prefs.mailUrl.clear();
     prefs.chatUrl.clear();
     prefs.gitUrl.clear();
@@ -628,6 +641,7 @@ NetzacPreferences NetzacPreferences::load()
     prefs.linkOpenMode = static_cast<LinkOpenMode>(linkOpenVal);
     const int tabStyleVal = qBound(0, s.value(QStringLiteral("navigator/tabBarStyle"), int(prefs.tabBarStyle)).toInt(), 1);
     prefs.tabBarStyle = static_cast<TabBarStyle>(tabStyleVal);
+    prefs.leftTabsCollapsed = s.value(QStringLiteral("navigator/leftTabsCollapsed"), prefs.leftTabsCollapsed).toBool();
     prefs.defaultBrowserPrompted = s.value(QStringLiteral("navigator/defaultBrowserPrompted"), prefs.defaultBrowserPrompted).toBool();
     prefs.lastUrl = s.value(QStringLiteral("navigator/lastUrl"), prefs.lastUrl).toString().trimmed();
     const QStringList rawTabs = s.value(QStringLiteral("navigator/lastTabs")).toStringList();
@@ -744,6 +758,20 @@ NetzacPreferences NetzacPreferences::load()
         s.endArray();
     }
 
+    prefs.showSitesSidebar = s.value(QStringLiteral("sitesSidebar/visible"), prefs.showSitesSidebar).toBool();
+    if (s.contains(QStringLiteral("sitesSidebar/items/size"))) {
+        prefs.sitesSidebarItems.clear();
+        const int count = s.beginReadArray(QStringLiteral("sitesSidebar/items"));
+        for (int i = 0; i < count; ++i) {
+            s.setArrayIndex(i);
+            const QString title = s.value(QStringLiteral("title")).toString().trimmed();
+            const QString url = s.value(QStringLiteral("url")).toString().trimmed();
+            if (!title.isEmpty() && !url.isEmpty())
+                prefs.sitesSidebarItems.append({title, url});
+        }
+        s.endArray();
+    }
+
     prefs.mailUrl = s.value(QStringLiteral("quickLinks/mailUrl"), prefs.mailUrl).toString().trimmed();
     prefs.chatUrl = s.value(QStringLiteral("quickLinks/chatUrl"), prefs.chatUrl).toString().trimmed();
     prefs.gitUrl = s.value(QStringLiteral("quickLinks/gitUrl"), prefs.gitUrl).toString().trimmed();
@@ -845,6 +873,7 @@ void NetzacPreferences::save() const
         s.setValue(QStringLiteral("navigator/startupMode"), int(startupMode));
         s.setValue(QStringLiteral("navigator/linkOpenMode"), int(linkOpenMode));
         s.setValue(QStringLiteral("navigator/tabBarStyle"), int(tabBarStyle));
+        s.setValue(QStringLiteral("navigator/leftTabsCollapsed"), leftTabsCollapsed);
         s.setValue(QStringLiteral("navigator/defaultBrowserPrompted"), defaultBrowserPrompted);
         if (!lastUrl.isEmpty())
             s.setValue(QStringLiteral("navigator/lastUrl"), lastUrl);
@@ -894,6 +923,15 @@ void NetzacPreferences::save() const
                 }
                 s.endArray();
             }
+        }
+        s.endArray();
+
+        s.setValue(QStringLiteral("sitesSidebar/visible"), showSitesSidebar);
+        s.beginWriteArray(QStringLiteral("sitesSidebar/items"), int(sitesSidebarItems.size()));
+        for (int i = 0; i < sitesSidebarItems.size(); ++i) {
+            s.setArrayIndex(i);
+            s.setValue(QStringLiteral("title"), sitesSidebarItems.at(i).title);
+            s.setValue(QStringLiteral("url"), sitesSidebarItems.at(i).url);
         }
         s.endArray();
 

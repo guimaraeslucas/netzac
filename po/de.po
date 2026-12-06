@@ -2152,3 +2152,67 @@ msgstr "Koreanisch [ko]"
 #: shell/netzac/preferences.cpp
 msgid "Dutch [nl]"
 msgstr "Niederländisch [nl]"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Undock"
+msgstr "Abdocken"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Dock"
+msgstr "Andocken"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Inspect in Separate Window"
+msgstr "In separatem Fenster untersuchen"
+
+#: shell/netzac/widgets.cpp
+msgid "Collapse Tabs Sidebar"
+msgstr "Tab-Seitenleiste einklappen"
+
+#: shell/netzac/widgets.cpp
+msgid "Expand Tabs Sidebar"
+msgstr "Tab-Seitenleiste ausklappen"
+
+#: shell/netzac/widgets.cpp
+msgid "Tabs"
+msgstr "Tabs"
+
+#: shell/netzac/dialogs.cpp shell/netzac/netzacwindow.cpp
+msgid "Sites Sidebar"
+msgstr "Seiten-Seitenleiste"
+
+#: shell/netzac/widgets.cpp
+msgid "Expand Sites Sidebar"
+msgstr "Seiten-Seitenleiste ausklappen"
+
+#: shell/netzac/widgets.cpp
+msgid "Collapse Sites Sidebar"
+msgstr "Seiten-Seitenleiste einklappen"
+
+#: shell/netzac/widgets.cpp
+msgid "Configure Sites Sidebar"
+msgstr "Seiten-Seitenleiste konfigurieren"
+
+#: shell/netzac/dialogs.cpp
+msgid "Show Sites Sidebar on the right edge"
+msgstr "Seiten-Seitenleiste am rechten Rand anzeigen"
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Current Page"
+msgstr "Aktuelle Seite hinzufügen"
+
+#: shell/netzac/dialogs.cpp
+msgid "Add Site to Sites Sidebar"
+msgstr "Website zur Seiten-Seitenleiste hinzufügen"
+
+#: shell/netzac/dialogs.cpp
+msgid "Edit Sites Sidebar Item"
+msgstr "Eintrag der Seiten-Seitenleiste bearbeiten"
+
+#: shell/netzac/dialogs.cpp
+msgid "Restore Defaults"
+msgstr "Standards wiederherstellen"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open in Tab"
+msgstr "In Tab öffnen"
