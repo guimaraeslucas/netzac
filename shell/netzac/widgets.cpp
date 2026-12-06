@@ -34,11 +34,13 @@
 #include <QRadialGradient>
 #include <QResizeEvent>
 #include <QScreen>
+#include <QShowEvent>
 #include <QSizePolicy>
 #include <QtMath>
 #include <QStyle>
 #include <QStyleOptionButton>
 #include <QVBoxLayout>
+#include <QWindow>
 
 #if defined(Q_OS_WIN)
 // Windows substitutes a different font for "ZacOS 9 Views" whose glyphs render
@@ -986,7 +988,10 @@ SlideChromeContainer::SlideChromeContainer(Edge edge, QWidget *parent)
     : QWidget(parent)
     , m_edge(edge)
 {
-    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    if (isHorizontal())
+        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+    else
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
     m_content = new QWidget(this);
     m_contentLayout = new QVBoxLayout(m_content);
@@ -999,13 +1004,21 @@ SlideChromeContainer::SlideChromeContainer(Edge edge, QWidget *parent)
         m_animating = false;
         if (m_targetVisible) {
             m_progress = 1.0;
-            setMinimumHeight(0);
-            setMaximumHeight(QWIDGETSIZE_MAX);
+            if (isHorizontal()) {
+                setMinimumWidth(0);
+                setMaximumWidth(QWIDGETSIZE_MAX);
+            } else {
+                setMinimumHeight(0);
+                setMaximumHeight(QWIDGETSIZE_MAX);
+            }
             updateGeometry();
             updateContentGeometry();
         } else {
             m_progress = 0.0;
-            setFixedHeight(0);
+            if (isHorizontal())
+                setFixedWidth(0);
+            else
+                setFixedHeight(0);
             hide();
         }
     });
@@ -1021,7 +1034,16 @@ void SlideChromeContainer::addWidget(QWidget *widget)
     updateContentGeometry();
 }
 
-int SlideChromeContainer::naturalContentHeight() const
+void SlideChromeContainer::removeWidget(QWidget *widget)
+{
+    if (!widget || !m_contentLayout || m_contentLayout->indexOf(widget) < 0)
+        return;
+    m_contentLayout->removeWidget(widget);
+    updateGeometry();
+    updateContentGeometry();
+}
+
+int SlideChromeContainer::naturalContentExtent() const
 {
     if (!m_contentLayout)
         return 0;
@@ -1037,15 +1059,28 @@ int SlideChromeContainer::naturalContentHeight() const
     if (!hasShownChild)
         return 0;
     m_contentLayout->activate();
-    return qMax(0, m_contentLayout->sizeHint().height());
+    const QSize sh = m_contentLayout->sizeHint().expandedTo(m_contentLayout->minimumSize());
+    return qMax(0, isHorizontal() ? sh.width() : sh.height());
 }
 
 void SlideChromeContainer::updateContentGeometry()
 {
     if (!m_content)
         return;
+    if (isHorizontal()) {
+        const int h = height();
+        const int naturalW = m_animating ? m_capturedExtent : naturalContentExtent();
+        if (naturalW <= 0) {
+            m_content->setGeometry(0, 0, 0, h);
+            return;
+        }
+        // Slide left off the left edge as container width shrinks toward 0.
+        m_content->setGeometry(width() - naturalW, 0, naturalW, h);
+        return;
+    }
+
     const int w = width();
-    const int naturalH = m_animating ? m_capturedHeight : naturalContentHeight();
+    const int naturalH = m_animating ? m_capturedExtent : naturalContentExtent();
     if (naturalH <= 0) {
         m_content->setGeometry(0, 0, w, 0);
         return;
@@ -1071,15 +1106,18 @@ void SlideChromeContainer::slideTo(bool visible, int durationMs)
 
     m_anim->stop();
     m_targetVisible = visible;
-    m_capturedHeight = naturalContentHeight();
-    if (m_capturedHeight <= 0) {
+    m_capturedExtent = naturalContentExtent();
+    if (m_capturedExtent <= 0) {
         resetImmediate(visible);
         return;
     }
 
     if (visible && !isVisible()) {
         m_progress = 0.0;
-        setFixedHeight(0);
+        if (isHorizontal())
+            setFixedWidth(0);
+        else
+            setFixedHeight(0);
         show();
     }
 
@@ -1099,11 +1137,19 @@ void SlideChromeContainer::resetImmediate(bool visible)
     m_targetVisible = visible;
     m_progress = visible ? 1.0 : 0.0;
     if (visible) {
-        setMinimumHeight(0);
-        setMaximumHeight(QWIDGETSIZE_MAX);
+        if (isHorizontal()) {
+            setMinimumWidth(0);
+            setMaximumWidth(QWIDGETSIZE_MAX);
+        } else {
+            setMinimumHeight(0);
+            setMaximumHeight(QWIDGETSIZE_MAX);
+        }
         setVisible(true);
     } else {
-        setFixedHeight(0);
+        if (isHorizontal())
+            setFixedWidth(0);
+        else
+            setFixedHeight(0);
         setVisible(false);
     }
     updateGeometry();
@@ -1120,18 +1166,28 @@ bool SlideChromeContainer::isHiddenOrHiding() const
 void SlideChromeContainer::setRevealProgress(qreal progress)
 {
     m_progress = qBound<qreal>(0.0, progress, 1.0);
-    const int baseH = m_animating ? m_capturedHeight : naturalContentHeight();
-    const int targetH = qMax(0, qRound(baseH * m_progress));
-    setFixedHeight(targetH);
+    const int baseExtent = m_animating ? m_capturedExtent : naturalContentExtent();
+    const int targetExtent = qMax(0, qRound(baseExtent * m_progress));
+    if (isHorizontal())
+        setFixedWidth(targetExtent);
+    else
+        setFixedHeight(targetExtent);
     updateContentGeometry();
 }
 
 QSize SlideChromeContainer::sizeHint() const
 {
+    if (isHorizontal()) {
+        const int w = m_animating
+            ? qRound(m_capturedExtent * m_progress)
+            : qRound(naturalContentExtent() * m_progress);
+        const int h = m_content ? m_content->sizeHint().height() : 0;
+        return QSize(qMax(0, w), qMax(0, h));
+    }
     const int w = m_content ? m_content->sizeHint().width() : 0;
     const int h = m_animating
-        ? qRound(m_capturedHeight * m_progress)
-        : qRound(naturalContentHeight() * m_progress);
+        ? qRound(m_capturedExtent * m_progress)
+        : qRound(naturalContentExtent() * m_progress);
     return QSize(w, qMax(0, h));
 }
 
@@ -1139,7 +1195,9 @@ QSize SlideChromeContainer::minimumSizeHint() const
 {
     if (m_animating || m_progress < 0.999 || !isVisible())
         return QSize(0, 0);
-    return QSize(0, naturalContentHeight());
+    if (isHorizontal())
+        return QSize(naturalContentExtent(), 0);
+    return QSize(0, naturalContentExtent());
 }
 
 void SlideChromeContainer::resizeEvent(QResizeEvent *event)
@@ -2107,18 +2165,54 @@ void PlatinumTabBar::paintEvent(QPaintEvent * /*event*/)
     }
 }
 
-NetzacSplashScreen::NetzacSplashScreen(QWidget *parent)
+static constexpr int kSplashWidth = 276;
+static constexpr int kSplashHeight = 412;
+
+NetzacSplashScreen::NetzacSplashScreen(QScreen *targetScreen, QWidget *parent)
     : QWidget(parent, Qt::SplashScreen | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint)
+    , m_targetScreen(targetScreen)
 {
-    setFixedSize(276, 412);
+    resize(kSplashWidth, kSplashHeight);
+    setFixedSize(kSplashWidth, kSplashHeight);
     setAttribute(Qt::WA_OpaquePaintEvent, true);
-    if (QScreen *scr = QGuiApplication::primaryScreen()) {
-        const QRect avail = scr->availableGeometry();
-        move(avail.center() - rect().center());
-    }
+    centerOnScreen(m_targetScreen.data());
     m_timer.setInterval(50);
     connect(&m_timer, &QTimer::timeout, this, &NetzacSplashScreen::advanceFrame);
     m_timer.start();
+}
+
+void NetzacSplashScreen::centerOnScreen(QScreen *targetScreen)
+{
+    QScreen *scr = targetScreen ? targetScreen : m_targetScreen.data();
+    if (!scr)
+        scr = QGuiApplication::screenAt(QCursor::pos());
+    if (!scr)
+        scr = QGuiApplication::primaryScreen();
+    if (!scr)
+        return;
+
+    m_targetScreen = scr;
+    if (QWindow *wh = windowHandle()) {
+        if (wh->screen() != scr)
+            wh->setScreen(scr);
+    }
+
+    const QRect avail = scr->availableGeometry();
+    const QSize sz(
+        width() > 0 ? width() : kSplashWidth,
+        height() > 0 ? height() : kSplashHeight);
+    const QPoint topLeft(
+        avail.x() + (avail.width() - sz.width()) / 2,
+        avail.y() + (avail.height() - sz.height()) / 2);
+    move(topLeft);
+}
+
+void NetzacSplashScreen::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    centerOnScreen(m_targetScreen.data());
+    if (!m_timer.isActive())
+        m_timer.start();
 }
 
 void NetzacSplashScreen::hideEvent(QHideEvent *event)

@@ -10,14 +10,19 @@
 #include <QByteArray>
 #include <QByteArrayList>
 #include <QCoreApplication>
+#include <QCursor>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QIcon>
+#include <QPointer>
+#include <QScreen>
 #include <QStringList>
 #include <QStyleHints>
 #include <QTimer>
 #include <QUrl>
 #include <QWebEngineDownloadRequest>
 #include <QWebEngineProfile>
+#include <QWindow>
 
 namespace {
 
@@ -52,6 +57,26 @@ void appendChromiumFlagsIfMissing(const QByteArrayList &flags)
         }
     }
     qputenv("QTWEBENGINE_CHROMIUM_FLAGS", current);
+}
+
+void centerTopLevelOnScreen(QWidget &widget, QScreen *screen)
+{
+    if (!screen)
+        return;
+    if (QWindow *wh = widget.windowHandle()) {
+        if (wh->screen() != screen)
+            wh->setScreen(screen);
+    }
+    const QRect avail = screen->availableGeometry();
+    QSize sz = widget.isVisible()
+        ? widget.frameGeometry().size().expandedTo(widget.size())
+        : widget.size();
+    if (!sz.isValid() || sz.isEmpty())
+        sz = widget.sizeHint();
+    const QPoint topLeft(
+        avail.x() + qMax(0, (avail.width() - sz.width()) / 2),
+        avail.y() + qMax(0, (avail.height() - sz.height()) / 2));
+    widget.move(topLeft);
 }
 
 }  // namespace
@@ -112,7 +137,11 @@ int main(int argc, char *argv[])
         }
     }
 #endif
-    NetzacSplashScreen splash;
+    QPointer<QScreen> launchScreen(QGuiApplication::screenAt(QCursor::pos()));
+    if (!launchScreen)
+        launchScreen = QGuiApplication::primaryScreen();
+
+    NetzacSplashScreen splash(launchScreen.data());
     splash.show();
     app.processEvents();
 
@@ -129,6 +158,8 @@ int main(int argc, char *argv[])
         splash.hide();
         app.setQuitOnLastWindowClosed(false);
         WelcomeThemeDialog welcomeDlg(initialPrefs.uiTheme, systemPrefersDark);
+        welcomeDlg.adjustSize();
+        centerTopLevelOnScreen(welcomeDlg, launchScreen.data());
         if (welcomeDlg.exec() == QDialog::Accepted)
             initialPrefs.uiTheme = welcomeDlg.selectedTheme();
         app.setQuitOnLastWindowClosed(true);
@@ -171,7 +202,10 @@ int main(int argc, char *argv[])
     }
 
     NetzacWindow window(initialUrl);
+    QScreen *targetScreen = launchScreen ? launchScreen.data() : QGuiApplication::primaryScreen();
+    centerTopLevelOnScreen(window, targetScreen);
     window.show();
+    centerTopLevelOnScreen(window, targetScreen);
     window.raise();
     window.activateWindow();
     QTimer::singleShot(0, &splash, &QWidget::close);

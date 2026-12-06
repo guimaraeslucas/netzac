@@ -181,6 +181,7 @@ private:
     void syncUiToCurrentTab();
     void syncLocationBarIcon();
     void reloadCurrentTab();
+    bool hasActiveLeftTabBar() const;
     void updateTabBarPlacement();
     void applyPreferences(const NetzacPreferences &prefs, bool resetAll = false);
     void applyPopupRestrictions();
@@ -316,6 +317,7 @@ private:
     QMenuBar *m_menuBar = nullptr;
 #endif
     SlideChromeContainer *m_topChrome = nullptr;
+    SlideChromeContainer *m_leftChrome = nullptr;
     SlideChromeContainer *m_bottomChrome = nullptr;
 
     QWidget *m_findBar = nullptr;

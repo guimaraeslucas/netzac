@@ -160,78 +160,6 @@ QString navigatorStartHtmlPage(const QString &title, const QString &searchPlaceh
     return QString();
 }
 
-NetzacWindow::PopupOptions parsePopupFeatures(
-    const QString &features,
-    QWebEnginePage::WebWindowType type)
-{
-    NetzacWindow::PopupOptions opts;
-    opts.isPopup = (type == QWebEnginePage::WebDialog);
-
-    int w = -1;
-    int h = -1;
-    int x = -1;
-    int y = -1;
-    const QStringList parts = features.split(QRegularExpression(QStringLiteral("[,\\s]+")), Qt::SkipEmptyParts);
-    for (const QString &part : parts) {
-        const int eq = part.indexOf(QLatin1Char('='));
-        const QString key = (eq >= 0 ? part.left(eq) : part).trimmed().toLower();
-        const QString val = (eq >= 0 ? part.mid(eq + 1) : QStringLiteral("yes")).trimmed().toLower();
-        const bool isNo = (val == QLatin1String("no") || val == QLatin1String("0") || val == QLatin1String("false"));
-
-        if (key == QLatin1String("toolbar") || key == QLatin1String("menubar")) {
-            if (isNo) {
-                opts.hideToolbar = true;
-                opts.isPopup = true;
-            }
-        } else if (key == QLatin1String("scrollbars")) {
-            if (isNo) {
-                opts.hideScrollbars = true;
-                opts.isPopup = true;
-            }
-        } else if (key == QLatin1String("resizable")) {
-            if (isNo) {
-                opts.nonResizable = true;
-                opts.isPopup = true;
-            }
-        } else if (key == QLatin1String("location") || key == QLatin1String("status") || key == QLatin1String("directories")) {
-            if (isNo)
-                opts.isPopup = true;
-        } else if (key == QLatin1String("width") || key == QLatin1String("innerwidth")) {
-            bool ok = false;
-            const int parsed = val.toInt(&ok);
-            if (ok && parsed > 0) {
-                w = parsed;
-                opts.isPopup = true;
-            }
-        } else if (key == QLatin1String("height") || key == QLatin1String("innerheight")) {
-            bool ok = false;
-            const int parsed = val.toInt(&ok);
-            if (ok && parsed > 0) {
-                h = parsed;
-                opts.isPopup = true;
-            }
-        } else if (key == QLatin1String("left") || key == QLatin1String("screenx")) {
-            bool ok = false;
-            const int parsed = val.toInt(&ok);
-            if (ok)
-                x = parsed;
-        } else if (key == QLatin1String("top") || key == QLatin1String("screeny")) {
-            bool ok = false;
-            const int parsed = val.toInt(&ok);
-            if (ok)
-                y = parsed;
-        }
-    }
-
-    if (opts.isPopup && !opts.hideToolbar && type == QWebEnginePage::WebDialog)
-        opts.hideToolbar = true;
-
-    if (w > 0 || h > 0)
-        opts.geometry = QRect(x >= 0 ? x : 0, y >= 0 ? y : 0, w > 0 ? w : 780, h > 0 ? h : 560);
-
-    return opts;
-}
-
 QString stripNetzacInjectedHtml(QString html)
 {
     static const QRegularExpression kInjectedStylesRe(
@@ -1045,6 +973,13 @@ void NetzacWindow::buildCentralArea()
     m_workspaceLayout->setContentsMargins(0, 0, 0, 0);
     m_workspaceLayout->setSpacing(0);
 
+    m_leftChrome = new SlideChromeContainer(SlideChromeContainer::Edge::Left, workspace);
+    m_leftChrome->setAutoFillBackground(true);
+    if (QWidget *lc = m_leftChrome->contentWidget())
+        lc->setAutoFillBackground(true);
+    m_leftChrome->resetImmediate(false);
+    m_workspaceLayout->addWidget(m_leftChrome);
+
     m_findBar = new QWidget(central);
     m_findBar->setAutoFillBackground(true);
     auto *findLay = new QHBoxLayout(m_findBar);
@@ -1612,6 +1547,17 @@ void NetzacWindow::reloadCurrentTab()
     tab->view->reload();
 }
 
+bool NetzacWindow::hasActiveLeftTabBar() const
+{
+    return m_leftChrome
+        && m_tabBar
+        && !m_popupOpts.isPopup
+        && !m_popupOpts.hideToolbar
+        && m_prefs.linkOpenMode == NetzacPreferences::LinkOpenMode::Tabs
+        && m_prefs.tabBarStyle == NetzacPreferences::TabBarStyle::IE45Left
+        && !m_htmlFullScreenActive;
+}
+
 void NetzacWindow::updateTabBarPlacement()
 {
     if (!m_tabBar || !m_rootLayout || !m_workspaceLayout)
@@ -1647,22 +1593,36 @@ void NetzacWindow::updateTabBarPlacement()
 
     m_rootLayout->removeWidget(m_tabBar);
     m_workspaceLayout->removeWidget(m_tabBar);
+    if (m_leftChrome)
+        m_leftChrome->removeWidget(m_tabBar);
 
     if (!showTabs) {
         m_tabBar->hide();
+        if (m_leftChrome)
+            m_leftChrome->resetImmediate(false);
         syncLocationBarIcon();
         return;
     }
 
     if (m_prefs.tabBarStyle == NetzacPreferences::TabBarStyle::IE45Left) {
         m_tabBar->setTabStyle(PlatinumTabBar::TabStyle::IE45Left);
-        m_workspaceLayout->insertWidget(0, m_tabBar);
+        if (m_leftChrome) {
+            m_leftChrome->addWidget(m_tabBar);
+            m_tabBar->show();
+            const bool shouldBeVisible = !(isFullScreen() && m_fsChromeHidden);
+            m_leftChrome->resetImmediate(shouldBeVisible);
+        } else {
+            m_workspaceLayout->insertWidget(0, m_tabBar);
+            m_tabBar->show();
+        }
     } else {
+        if (m_leftChrome)
+            m_leftChrome->resetImmediate(false);
         m_tabBar->setTabStyle(PlatinumTabBar::TabStyle::ChromeTop);
         const int topIdx = m_topChrome ? m_rootLayout->indexOf(m_topChrome) : -1;
         m_rootLayout->insertWidget(topIdx >= 0 ? topIdx + 1 : 1, m_tabBar);
+        m_tabBar->show();
     }
-    m_tabBar->show();
     syncLocationBarIcon();
 }
 
@@ -1675,6 +1635,8 @@ void NetzacWindow::applyPopupRestrictions()
             m_persToolbar->hide();
         if (m_tabBar)
             m_tabBar->hide();
+        if (m_leftChrome)
+            m_leftChrome->resetImmediate(false);
         if (m_locToolbar)
             m_locToolbar->show();
         if (m_urlBar)
@@ -1756,11 +1718,17 @@ void NetzacWindow::enterFullScreenMode(bool fromHtmlApi)
         m_actShowNavText->setChecked(false);
     }
 
-    if (fromHtmlApi && m_tabBar)
-        m_tabBar->hide();
+    if (fromHtmlApi) {
+        if (m_tabBar)
+            m_tabBar->hide();
+        if (m_leftChrome)
+            m_leftChrome->resetImmediate(false);
+    }
 
     if (m_topChrome)
         m_topChrome->resetImmediate(true);
+    if (hasActiveLeftTabBar())
+        m_leftChrome->resetImmediate(true);
     if (m_bottomChrome)
         m_bottomChrome->resetImmediate(true);
     m_fsChromeHidden = false;
@@ -1802,6 +1770,8 @@ void NetzacWindow::exitFullScreenMode()
         m_viewportFrame->setBorderless(false);
     if (m_topChrome)
         m_topChrome->resetImmediate(true);
+    if (hasActiveLeftTabBar())
+        m_leftChrome->resetImmediate(true);
     if (m_bottomChrome)
         m_bottomChrome->resetImmediate(true);
 
@@ -1834,6 +1804,8 @@ void NetzacWindow::slideFullScreenChrome(bool visible)
     m_fsChromeHidden = !visible;
     if (m_topChrome)
         m_topChrome->slideTo(visible, 260);
+    if (hasActiveLeftTabBar())
+        m_leftChrome->slideTo(visible, 260);
     if (m_bottomChrome)
         m_bottomChrome->slideTo(visible, 260);
     if (m_viewportFrame)
@@ -1858,7 +1830,9 @@ void NetzacWindow::updateFullScreenMouseState(const QPoint &localPos)
 
     if (m_fsChromeHidden) {
         const bool inUpperHotZone = insideWindow && isActiveWindow() && localPos.y() <= 14;
-        if (inUpperHotZone) {
+        const bool inLeftHotZone = insideWindow && isActiveWindow() && hasActiveLeftTabBar()
+            && localPos.x() <= 14;
+        if (inUpperHotZone || inLeftHotZone) {
             if (!m_fsRevealTimer.isActive())
                 m_fsRevealTimer.start();
         } else {
@@ -1868,15 +1842,18 @@ void NetzacWindow::updateFullScreenMouseState(const QPoint &localPos)
     }
 
     const int topH = (m_topChrome && m_topChrome->isVisible()) ? m_topChrome->height() : 0;
+    const int leftW = (m_leftChrome && m_leftChrome->isVisible()) ? m_leftChrome->width() : 0;
     const int botH = (m_bottomChrome && m_bottomChrome->isVisible()) ? m_bottomChrome->height() : 0;
     const bool overTop = insideWindow && localPos.y() <= topH + 8;
+    const bool overLeft = insideWindow && leftW > 0 && localPos.x() <= leftW + 8;
     const bool overBottom = insideWindow && botH > 0 && localPos.y() >= height() - botH - 8;
     const bool popupOpen = (QApplication::activePopupWidget() != nullptr);
     const QWidget *fw = QApplication::focusWidget();
     const bool editingChrome = fw && ((m_urlBar && m_urlBar->isAncestorOf(fw))
         || (m_findBar && m_findBar->isVisible() && m_findBar->isAncestorOf(fw)));
+    const bool draggingTab = (m_tabBar && PlatinumTabBar::activeDragSource() == m_tabBar);
 
-    if (overTop || overBottom || popupOpen || editingChrome) {
+    if (overTop || overLeft || overBottom || popupOpen || editingChrome || draggingTab) {
         m_fsHideTimer.stop();
     } else if (!m_fsHideTimer.isActive()) {
         m_fsHideTimer.start(2000);
@@ -1930,6 +1907,8 @@ void NetzacWindow::refreshChromeBackingStore()
         lay->activate();
     if (m_topChrome)
         m_topChrome->updateGeometry();
+    if (m_leftChrome)
+        m_leftChrome->updateGeometry();
     if (m_bottomChrome)
         m_bottomChrome->updateGeometry();
 
@@ -1939,6 +1918,8 @@ void NetzacWindow::refreshChromeBackingStore()
     }
     if (m_topChrome && m_topChrome->isVisible())
         m_topChrome->repaint();
+    if (m_leftChrome && m_leftChrome->isVisible())
+        m_leftChrome->repaint();
     if (m_tabBar && m_tabBar->isVisible())
         m_tabBar->repaint();
     if (m_bottomChrome && m_bottomChrome->isVisible())
@@ -2499,15 +2480,11 @@ void NetzacWindow::onTabLinkHovered(NetzacWebView *view, const QString &url)
                 : ztr("Document: Done"));
 }
 
-QWebEngineView *NetzacWindow::createBrowserWindow(NetzacWebView *opener, QWebEnginePage::WebWindowType type)
+QWebEngineView *NetzacWindow::createBrowserWindow(NetzacWebView * /*opener*/, QWebEnginePage::WebWindowType type)
 {
-    QString features;
-    if (opener) {
-        if (auto *openerPage = qobject_cast<NetzacWebPage *>(opener->page()))
-            features = openerPage->takePendingPopupFeatures();
-    }
-
-    const PopupOptions opts = parsePopupFeatures(features, type);
+    PopupOptions opts;
+    opts.isPopup = (type == QWebEnginePage::WebDialog);
+    opts.hideToolbar = opts.isPopup;
     if (opts.isPopup) {
         auto *win = new NetzacWindow(QString(), nullptr, false, opts, m_privateProfile);
         win->setAttribute(Qt::WA_DeleteOnClose);
@@ -3615,18 +3592,11 @@ void NetzacWindow::installPasswordHelpers(NetzacWebPage *page, const QUrl &url)
         "  state.lastAt = now;\n"
         "  console.debug('__NETZAC_CRED__:' + payload);\n"
         "}\n"
-        "function hookForms() {\n"
-        "  var forms = document.querySelectorAll('form');\n"
-        "  for (var i = 0; i < forms.length; i++) {\n"
-        "    var f = forms[i];\n"
-        "    if (f.dataset.netzacPwHooked) continue;\n"
-        "    if (!f.querySelector('input[type=\"password\"]')) continue;\n"
-        "    f.dataset.netzacPwHooked = '1';\n"
-        "    f.addEventListener('submit', function() { reportCredFromScope(this); }, true);\n"
-        "  }\n"
-        "}\n"
         "if (!state.hooked) {\n"
         "  state.hooked = true;\n"
+        "  document.addEventListener('submit', function(e) {\n"
+        "    if (e.target && e.target.tagName === 'FORM') reportCredFromScope(e.target);\n"
+        "  }, true);\n"
         "  document.addEventListener('focusin', function(e) {\n"
         "    var el = e.target;\n"
         "    if (isLoginOrPasswordField(el)) showPopup(el);\n"
@@ -3655,12 +3625,7 @@ void NetzacWindow::installPasswordHelpers(NetzacWebPage *page, const QUrl &url)
         "  }, true);\n"
         "  window.addEventListener('scroll', hidePopup, true);\n"
         "  window.addEventListener('resize', hidePopup);\n"
-        "  if (typeof MutationObserver !== 'undefined' && document.documentElement) {\n"
-        "    var obs = new MutationObserver(function() { hookForms(); });\n"
-        "    obs.observe(document.documentElement, { childList: true, subtree: true });\n"
-        "  }\n"
         "}\n"
-        "hookForms();\n"
         "if (document.activeElement && isLoginOrPasswordField(document.activeElement)) {\n"
         "  showPopup(document.activeElement);\n"
         "}\n"

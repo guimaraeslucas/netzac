@@ -531,7 +531,8 @@ void NetzacAdBlocker::interceptRequest(QWebEngineUrlRequestInfo &info)
     }
 
     if (!acceptLangHeader.isEmpty()
-        && (scheme == QLatin1String("http") || scheme == QLatin1String("https"))) {
+        && (scheme == QLatin1String("http") || scheme == QLatin1String("https"))
+        && info.requestMethod() != QByteArrayLiteral("OPTIONS")) {
         info.setHttpHeader(QByteArrayLiteral("Accept-Language"), acceptLangHeader);
     }
 

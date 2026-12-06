@@ -7,7 +7,9 @@
 #include <QLabel>
 #include <QPixmap>
 #include <QPoint>
+#include <QPointer>
 #include <QPushButton>
+#include <QScreen>
 #include <QStringList>
 #include <QTimer>
 #include <QVariant>
@@ -27,6 +29,7 @@ class QMouseEvent;
 class QPaintEvent;
 class QPropertyAnimation;
 class QResizeEvent;
+class QShowEvent;
 class QVBoxLayout;
 
 class PlatinumNavButton : public QPushButton {
@@ -127,10 +130,12 @@ class NetzacSplashScreen : public QWidget {
     Q_OBJECT
 
 public:
-    explicit NetzacSplashScreen(QWidget *parent = nullptr);
+    explicit NetzacSplashScreen(QScreen *targetScreen = nullptr, QWidget *parent = nullptr);
+    void centerOnScreen(QScreen *targetScreen = nullptr);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
 
 private slots:
@@ -138,6 +143,7 @@ private slots:
 
 private:
     int m_frame = 0;
+    QPointer<QScreen> m_targetScreen;
     QTimer m_timer;
 };
 
@@ -303,6 +309,7 @@ public:
     enum class Edge {
         Top,
         Bottom,
+        Left,
     };
 
     explicit SlideChromeContainer(Edge edge, QWidget *parent = nullptr);
@@ -310,6 +317,7 @@ public:
     QWidget *contentWidget() const { return m_content; }
     QVBoxLayout *contentLayout() const { return m_contentLayout; }
     void addWidget(QWidget *widget);
+    void removeWidget(QWidget *widget);
 
     void slideTo(bool visible, int durationMs = 260);
     void resetImmediate(bool visible = true);
@@ -326,7 +334,8 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    int naturalContentHeight() const;
+    bool isHorizontal() const { return m_edge == Edge::Left; }
+    int naturalContentExtent() const;
     void updateContentGeometry();
 
     Edge m_edge;
@@ -334,7 +343,7 @@ private:
     QVBoxLayout *m_contentLayout = nullptr;
     QPropertyAnimation *m_anim = nullptr;
     qreal m_progress = 1.0;
-    int m_capturedHeight = 0;
+    int m_capturedExtent = 0;
     bool m_animating = false;
     bool m_targetVisible = true;
 };

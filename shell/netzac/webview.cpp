@@ -20,13 +20,6 @@
 
 namespace {
 
-const QString &popupTokenPrefix()
-{
-    static const QString prefix = QStringLiteral("__NETZAC_POPUP_%1__:")
-        .arg(QUuid::createUuid().toString(QUuid::Id128));
-    return prefix;
-}
-
 const QString &contextMenuTokenPrefix()
 {
     static const QString prefix = QStringLiteral("__NETZAC_CTX_%1__:")
@@ -309,11 +302,8 @@ void installNetzacScripts(QWebEngineProfile *profile, const NetzacPreferences &p
     if (prefs.enablePlatinumScrollbars) {
         const QString css = escapeJsTemplateLiteral(platinumScrollbarCss(prefs.scrollbarAccent));
 
-        // Inject the Platinum scrollbar style at the earliest possible moment. At
-        // DocumentCreation the parser has usually not created <html>/<head> yet, so
-        // waiting for DOMContentLoaded would show native scrollbars until the page
-        // finishes parsing. A MutationObserver on the document plus a pre-paint
-        // requestAnimationFrame loop apply the style as soon as <html> exists.
+        // Prefer Constructable Stylesheets (document.adoptedStyleSheets) in ApplicationWorld
+        // so Platinum scrollbars apply without mutating <head> or tripping strict style-src CSPs.
         const QString js = QStringLiteral(
             "(function() {\n"
             "  if (location.protocol === 'chrome-extension:' || (document.contentType || '').toLowerCase() === 'application/pdf') return;\n"
@@ -323,6 +313,32 @@ void installNetzacScripts(QWebEngineProfile *profile, const NetzacPreferences &p
             "  var guard = null;\n"
             "  var waiter = null;\n"
             "  var stopped = false;\n"
+            "  window.__netzacScrollbarCleanup = function() {\n"
+            "    stopped = true;\n"
+            "    if (guard) { guard.disconnect(); guard = null; }\n"
+            "    if (waiter) { waiter.disconnect(); waiter = null; }\n"
+            "    if (window.__netzacScrollbarSheet) {\n"
+            "      try {\n"
+            "        if (Array.isArray(document.adoptedStyleSheets)) {\n"
+            "          document.adoptedStyleSheets = document.adoptedStyleSheets.filter(function(s) {\n"
+            "            return s !== window.__netzacScrollbarSheet;\n"
+            "          });\n"
+            "        }\n"
+            "      } catch (e) {}\n"
+            "      window.__netzacScrollbarSheet = null;\n"
+            "    }\n"
+            "    var el = document.getElementById(id);\n"
+            "    if (el && el.parentNode) el.parentNode.removeChild(el);\n"
+            "  };\n"
+            "  try {\n"
+            "    if (typeof CSSStyleSheet !== 'undefined' && Array.isArray(document.adoptedStyleSheets)) {\n"
+            "      var sheet = new CSSStyleSheet();\n"
+            "      sheet.replaceSync(css);\n"
+            "      document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sheet]);\n"
+            "      window.__netzacScrollbarSheet = sheet;\n"
+            "      return;\n"
+            "    }\n"
+            "  } catch (e) {}\n"
             "  function apply() {\n"
             "    if (stopped) return true;\n"
             "    if (document.getElementById(id)) return true;\n"
@@ -350,13 +366,6 @@ void installNetzacScripts(QWebEngineProfile *profile, const NetzacPreferences &p
             "    watch();\n"
             "    return true;\n"
             "  }\n"
-            "  window.__netzacScrollbarCleanup = function() {\n"
-            "    stopped = true;\n"
-            "    if (guard) { guard.disconnect(); guard = null; }\n"
-            "    if (waiter) { waiter.disconnect(); waiter = null; }\n"
-            "    var el = document.getElementById(id);\n"
-            "    if (el && el.parentNode) el.parentNode.removeChild(el);\n"
-            "  };\n"
             "  if (!attempt() && typeof MutationObserver !== 'undefined') {\n"
             "    waiter = new MutationObserver(function() { attempt(); });\n"
             "    waiter.observe(document, { childList: true, subtree: true });\n"
@@ -364,12 +373,6 @@ void installNetzacScripts(QWebEngineProfile *profile, const NetzacPreferences &p
             "  document.addEventListener('readystatechange', attempt);\n"
             "  document.addEventListener('DOMContentLoaded', attempt);\n"
             "  window.addEventListener('load', attempt);\n"
-            "  var frames = 0;\n"
-            "  (function raf() {\n"
-            "    if (stopped || document.getElementById(id)) return;\n"
-            "    attempt();\n"
-            "    if (!stopped && ++frames < 300) requestAnimationFrame(raf);\n"
-            "  })();\n"
             "})();\n").arg(css);
 
         QWebEngineScript script;
@@ -398,6 +401,32 @@ void installNetzacScripts(QWebEngineProfile *profile, const NetzacPreferences &p
             "  var guard = null;\n"
             "  var waiter = null;\n"
             "  var stopped = false;\n"
+            "  window.__netzacCustomFontsCleanup = function() {\n"
+            "    stopped = true;\n"
+            "    if (guard) { guard.disconnect(); guard = null; }\n"
+            "    if (waiter) { waiter.disconnect(); waiter = null; }\n"
+            "    if (window.__netzacCustomFontsSheet) {\n"
+            "      try {\n"
+            "        if (Array.isArray(document.adoptedStyleSheets)) {\n"
+            "          document.adoptedStyleSheets = document.adoptedStyleSheets.filter(function(s) {\n"
+            "            return s !== window.__netzacCustomFontsSheet;\n"
+            "          });\n"
+            "        }\n"
+            "      } catch (e) {}\n"
+            "      window.__netzacCustomFontsSheet = null;\n"
+            "    }\n"
+            "    var el = document.getElementById(id);\n"
+            "    if (el && el.parentNode) el.parentNode.removeChild(el);\n"
+            "  };\n"
+            "  try {\n"
+            "    if (typeof CSSStyleSheet !== 'undefined' && Array.isArray(document.adoptedStyleSheets)) {\n"
+            "      var sheet = new CSSStyleSheet();\n"
+            "      sheet.replaceSync(css);\n"
+            "      document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sheet]);\n"
+            "      window.__netzacCustomFontsSheet = sheet;\n"
+            "      return;\n"
+            "    }\n"
+            "  } catch (e) {}\n"
             "  function apply() {\n"
             "    if (stopped) return true;\n"
             "    if (document.getElementById(id)) return true;\n"
@@ -425,13 +454,6 @@ void installNetzacScripts(QWebEngineProfile *profile, const NetzacPreferences &p
             "    watch();\n"
             "    return true;\n"
             "  }\n"
-            "  window.__netzacCustomFontsCleanup = function() {\n"
-            "    stopped = true;\n"
-            "    if (guard) { guard.disconnect(); guard = null; }\n"
-            "    if (waiter) { waiter.disconnect(); waiter = null; }\n"
-            "    var el = document.getElementById(id);\n"
-            "    if (el && el.parentNode) el.parentNode.removeChild(el);\n"
-            "  };\n"
             "  if (!attempt() && typeof MutationObserver !== 'undefined') {\n"
             "    waiter = new MutationObserver(function() { attempt(); });\n"
             "    waiter.observe(document, { childList: true, subtree: true });\n"
@@ -439,12 +461,6 @@ void installNetzacScripts(QWebEngineProfile *profile, const NetzacPreferences &p
             "  document.addEventListener('readystatechange', attempt);\n"
             "  document.addEventListener('DOMContentLoaded', attempt);\n"
             "  window.addEventListener('load', attempt);\n"
-            "  var frames = 0;\n"
-            "  (function raf() {\n"
-            "    if (stopped || document.getElementById(id)) return;\n"
-            "    attempt();\n"
-            "    if (!stopped && ++frames < 300) requestAnimationFrame(raf);\n"
-            "  })();\n"
             "})();\n").arg(fontCss);
 
         QWebEngineScript script;
@@ -456,32 +472,9 @@ void installNetzacScripts(QWebEngineProfile *profile, const NetzacPreferences &p
         scripts->insert(script);
     }
 
-    const QString popupScriptName = QStringLiteral("netzac-window-open-hook");
-    if (scripts->find(popupScriptName).isEmpty()) {
-        QString prefix = popupTokenPrefix();
-        prefix.replace(QLatin1Char('\''), QStringLiteral("\\'"));
-        const QString js = QStringLiteral(
-            "(function() {\n"
-            "  if (window.__netzacOpenHooked) return;\n"
-            "  window.__netzacOpenHooked = true;\n"
-            "  var origOpen = window.open;\n"
-            "  var prefix = '%1';\n"
-            "  window.open = function(url, target, features) {\n"
-            "    if (typeof features === 'string' && features.length > 0) {\n"
-            "      console.debug(prefix + features);\n"
-            "    }\n"
-            "    return origOpen.apply(this, arguments);\n"
-            "  };\n"
-            "})();\n").arg(prefix);
-
-        QWebEngineScript script;
-        script.setName(popupScriptName);
-        script.setSourceCode(js);
-        script.setInjectionPoint(QWebEngineScript::DocumentCreation);
-        script.setRunsOnSubFrames(true);
-        script.setWorldId(QWebEngineScript::MainWorld);
-        scripts->insert(script);
-    }
+    // Remove legacy MainWorld window.open hook if present from older profile state.
+    for (const QWebEngineScript &old : scripts->find(QStringLiteral("netzac-window-open-hook")))
+        scripts->remove(old);
 
     const QString ctxGuardName = QStringLiteral("netzac-contextmenu-guard");
     if (scripts->find(ctxGuardName).isEmpty()) {
@@ -538,16 +531,32 @@ void applyAppearanceToPage(QWebEnginePage *page, const NetzacPreferences &prefs)
         "  var isInternalChrome = (location.protocol === 'chrome:');\n"
         "  var sbId = 'zacos9-platinum-scrollbars';\n"
         "  if (%1 && !isPdfOrExt) {\n"
-        "    var sbEl = document.getElementById(sbId);\n"
-        "    if (sbEl) {\n"
-        "      sbEl.textContent = `%2`;\n"
+        "    if (window.__netzacScrollbarSheet) {\n"
+        "      window.__netzacScrollbarSheet.replaceSync(`%2`);\n"
         "    } else {\n"
-        "      var p = document.head || document.documentElement;\n"
-        "      if (p) {\n"
-        "        sbEl = document.createElement('style');\n"
-        "        sbEl.id = sbId;\n"
-        "        sbEl.textContent = `%2`;\n"
-        "        p.appendChild(sbEl);\n"
+        "      var usedAdopted = false;\n"
+        "      try {\n"
+        "        if (typeof CSSStyleSheet !== 'undefined' && Array.isArray(document.adoptedStyleSheets)) {\n"
+        "          var s = new CSSStyleSheet();\n"
+        "          s.replaceSync(`%2`);\n"
+        "          document.adoptedStyleSheets = document.adoptedStyleSheets.concat([s]);\n"
+        "          window.__netzacScrollbarSheet = s;\n"
+        "          usedAdopted = true;\n"
+        "        }\n"
+        "      } catch (e) {}\n"
+        "      if (!usedAdopted) {\n"
+        "        var sbEl = document.getElementById(sbId);\n"
+        "        if (sbEl) {\n"
+        "          sbEl.textContent = `%2`;\n"
+        "        } else {\n"
+        "          var p = document.head || document.documentElement;\n"
+        "          if (p) {\n"
+        "            sbEl = document.createElement('style');\n"
+        "            sbEl.id = sbId;\n"
+        "            sbEl.textContent = `%2`;\n"
+        "            p.appendChild(sbEl);\n"
+        "          }\n"
+        "        }\n"
         "      }\n"
         "    }\n"
         "  } else {\n"
@@ -558,16 +567,32 @@ void applyAppearanceToPage(QWebEnginePage *page, const NetzacPreferences &prefs)
         "  var fontId = 'zacos9-custom-fonts';\n"
         "  var isStart = (location.origin === 'https://localhost' && location.pathname === '/');\n"
         "  if (%3 && !isStart && !isPdfOrExt && !isInternalChrome) {\n"
-        "    var fEl = document.getElementById(fontId);\n"
-        "    if (fEl) {\n"
-        "      fEl.textContent = `%4`;\n"
+        "    if (window.__netzacCustomFontsSheet) {\n"
+        "      window.__netzacCustomFontsSheet.replaceSync(`%4`);\n"
         "    } else {\n"
-        "      var p2 = document.head || document.documentElement;\n"
-        "      if (p2) {\n"
-        "        fEl = document.createElement('style');\n"
-        "        fEl.id = fontId;\n"
-        "        fEl.textContent = `%4`;\n"
-        "        p2.insertBefore(fEl, p2.firstChild);\n"
+        "      var usedAdoptedF = false;\n"
+        "      try {\n"
+        "        if (typeof CSSStyleSheet !== 'undefined' && Array.isArray(document.adoptedStyleSheets)) {\n"
+        "          var fs = new CSSStyleSheet();\n"
+        "          fs.replaceSync(`%4`);\n"
+        "          document.adoptedStyleSheets = document.adoptedStyleSheets.concat([fs]);\n"
+        "          window.__netzacCustomFontsSheet = fs;\n"
+        "          usedAdoptedF = true;\n"
+        "        }\n"
+        "      } catch (e) {}\n"
+        "      if (!usedAdoptedF) {\n"
+        "        var fEl = document.getElementById(fontId);\n"
+        "        if (fEl) {\n"
+        "          fEl.textContent = `%4`;\n"
+        "        } else {\n"
+        "          var p2 = document.head || document.documentElement;\n"
+        "          if (p2) {\n"
+        "            fEl = document.createElement('style');\n"
+        "            fEl.id = fontId;\n"
+        "            fEl.textContent = `%4`;\n"
+        "            p2.insertBefore(fEl, p2.firstChild);\n"
+        "          }\n"
+        "        }\n"
         "      }\n"
         "    }\n"
         "  } else {\n"
@@ -589,13 +614,6 @@ NetzacWebPage::NetzacWebPage(QWebEngineProfile *profile, QObject *parent)
 void NetzacWebPage::setBuiltInPage(bool isBuiltIn)
 {
     m_isBuiltInPage = isBuiltIn;
-}
-
-QString NetzacWebPage::takePendingPopupFeatures()
-{
-    QString out = m_pendingPopupFeatures;
-    m_pendingPopupFeatures.clear();
-    return out;
 }
 
 bool NetzacWebPage::wasContextMenuPreventedRecently() const
@@ -622,11 +640,6 @@ void NetzacWebPage::javaScriptConsoleMessage(
         const QString payload = message.mid(ctxPrefix.size()).trimmed();
         m_lastContextMenuPrevented = (payload == QLatin1String("1"));
         m_contextMenuPreventedTimer.restart();
-        return;
-    }
-    const QString &prefix = popupTokenPrefix();
-    if (message.startsWith(prefix)) {
-        m_pendingPopupFeatures = message.mid(prefix.size()).trimmed();
         return;
     }
     static constexpr const char *kCredPrefix = "__NETZAC_CRED__:";

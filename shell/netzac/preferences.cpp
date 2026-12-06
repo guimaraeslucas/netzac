@@ -16,10 +16,13 @@
 #include <QLocale>
 #include <QNetworkProxy>
 #include <QNetworkProxyFactory>
+#include <QOperatingSystemVersion>
 #include <QPointer>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QSysInfo>
 #include <QTextStream>
 #include <QTimer>
 #include <QUrl>
@@ -27,7 +30,9 @@
 #include <QWebEngineCookieStore>
 #include <QWebEngineProfile>
 #include <QWebEngineSettings>
+#include <QtWebEngineCore/qtwebenginecoreglobal.h>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+#include <QWebEngineClientHints>
 #include <QWebEnginePermission>
 #endif
 
@@ -44,16 +49,171 @@
 
 namespace {
 
-constexpr const char *kChromeLinuxUa =
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36 NetZac/1.0";
-constexpr const char *kChromeWindowsUa =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36 NetZac/1.0";
+QString realChromiumFullVersion()
+{
+    const char *raw = qWebEngineChromiumVersion();
+    if (raw && *raw) {
+        const QString s = QString::fromLatin1(raw).trimmed();
+        static const QRegularExpression kVerRe(QStringLiteral("^(\\d+(?:\\.\\d+){0,3})"));
+        const QRegularExpressionMatch m = kVerRe.match(s);
+        if (m.hasMatch())
+            return m.captured(1);
+    }
+    return QStringLiteral("134.0.0.0");
+}
+
+QString realChromiumMajorVersion()
+{
+    const QString full = realChromiumFullVersion();
+    const QString major = full.section(QLatin1Char('.'), 0, 0);
+    bool ok = false;
+    if (major.toInt(&ok) >= 90 && ok)
+        return major;
+    return QStringLiteral("134");
+}
+
+const QByteArray &chromeLinuxUaBytes()
+{
+    static const QByteArray ua = QStringLiteral(
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%1.0.0.0 Safari/537.36")
+        .arg(realChromiumMajorVersion())
+        .toLatin1();
+    return ua;
+}
+
+const QByteArray &chromeWindowsUaBytes()
+{
+    static const QByteArray ua = QStringLiteral(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%1.0.0.0 Safari/537.36")
+        .arg(realChromiumMajorVersion())
+        .toLatin1();
+    return ua;
+}
+
 constexpr const char *kFirefoxLinuxUa =
-    "Mozilla/5.0 (X11; Linux x86_64; rv:158.0) Gecko/20100101 Firefox/158.0 NetZac/1.0";
+    "Mozilla/5.0 (X11; Linux x86_64; rv:136.0) Gecko/20100101 Firefox/136.0";
 constexpr const char *kSafariMacUa =
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15 NetZac/1.0";
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15";
 constexpr const char *kNetzacMacUa =
     "Mozilla/4.08 (Macintosh; U; PPC) NetZacNavigator/1.0";
+
+bool isLegacyBuiltinUa(const QString &ua, QString *detectedPreset)
+{
+    const QString trimmed = ua.trimmed();
+    if (trimmed.isEmpty())
+        return false;
+
+    const bool hasLegacyTag = trimmed.endsWith(QLatin1String(" NetZac/1.0"))
+        && (trimmed.contains(QLatin1String("Chrome/"))
+            || trimmed.contains(QLatin1String("Firefox/"))
+            || trimmed.contains(QLatin1String("Safari/")));
+    const bool hasLegacyHardcodedVer = trimmed.contains(QLatin1String("Chrome/155.0.0.0"))
+        || trimmed.contains(QLatin1String("Firefox/158.0"))
+        || trimmed.contains(QLatin1String("Version/27.0 Safari/605.1.15"));
+
+    if (!hasLegacyTag && !hasLegacyHardcodedVer)
+        return false;
+
+    if (detectedPreset) {
+        if (trimmed.contains(QLatin1String("Firefox/")))
+            *detectedPreset = QStringLiteral("firefox_linux");
+        else if (trimmed.contains(QLatin1String("Macintosh")) && !trimmed.contains(QLatin1String("Chrome/")))
+            *detectedPreset = QStringLiteral("safari_macos");
+        else if (trimmed.contains(QLatin1String("Windows NT")))
+            *detectedPreset = QStringLiteral("chrome_windows");
+        else
+            *detectedPreset = QStringLiteral("chrome_linux");
+    }
+    return true;
+}
+
+void applyBrowserIdentity(
+    QWebEngineProfile *profile,
+    const QString &ua,
+    const QString &acceptLangHeader)
+{
+    if (!profile)
+        return;
+
+    profile->setHttpUserAgent(ua);
+    profile->setHttpAcceptLanguage(acceptLangHeader);
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    QWebEngineClientHints *ch = profile->clientHints();
+    if (!ch)
+        return;
+
+    const bool isChromiumUa = ua.contains(QLatin1String("Chrome/"))
+        && !ua.contains(QLatin1String("Firefox/"))
+        && !ua.contains(QLatin1String("NetZacNavigator/"));
+    if (!isChromiumUa) {
+        ch->setAllClientHintsEnabled(false);
+        return;
+    }
+
+    ch->setAllClientHintsEnabled(true);
+
+    static const QRegularExpression kChromeMajorRe(QStringLiteral("Chrome/(\\d+)"));
+    const QRegularExpressionMatch match = kChromeMajorRe.match(ua);
+    const QString uaMajor = match.hasMatch() ? match.captured(1) : realChromiumMajorVersion();
+    const QString fullVer = (uaMajor == realChromiumMajorVersion())
+        ? realChromiumFullVersion()
+        : QStringLiteral("%1.0.0.0").arg(uaMajor);
+
+    ch->setFullVersion(fullVer);
+    QVariantMap brands;
+    brands.insert(QStringLiteral("Chromium"), fullVer);
+    brands.insert(QStringLiteral("Google Chrome"), fullVer);
+    brands.insert(QStringLiteral("Not:A-Brand"), QStringLiteral("99.0.0.0"));
+    ch->setFullVersionList(brands);
+
+    ch->setIsMobile(ua.contains(QLatin1String("Mobile")));
+    ch->setModel(QString());
+    ch->setIsWow64(false);
+
+    if (ua.contains(QLatin1String("Windows"))) {
+        ch->setPlatform(QStringLiteral("Windows"));
+#if defined(Q_OS_WIN)
+        const bool win11 = (QOperatingSystemVersion::current().microVersion() >= 22000);
+        ch->setPlatformVersion(win11 ? QStringLiteral("15.0.0") : QStringLiteral("10.0.0"));
+#else
+        ch->setPlatformVersion(QStringLiteral("10.0.0"));
+#endif
+    } else if (ua.contains(QLatin1String("Macintosh")) || ua.contains(QLatin1String("Mac OS X"))) {
+        ch->setPlatform(QStringLiteral("macOS"));
+        ch->setPlatformVersion(QStringLiteral("14.0.0"));
+    } else {
+        ch->setPlatform(QStringLiteral("Linux"));
+        QString kver = QStringLiteral("6.6.0");
+#if defined(Q_OS_LINUX)
+        static const QRegularExpression kKernelRe(QStringLiteral("^(\\d+\\.\\d+(?:\\.\\d+)?)"));
+        const QRegularExpressionMatch km = kKernelRe.match(QSysInfo::kernelVersion());
+        if (km.hasMatch())
+            kver = km.captured(1);
+#endif
+        ch->setPlatformVersion(kver);
+    }
+
+    const QString cpu = QSysInfo::currentCpuArchitecture().toLower();
+    if (cpu == QLatin1String("arm64") || cpu == QLatin1String("aarch64")) {
+        ch->setArch(QStringLiteral("arm"));
+        ch->setBitness(QStringLiteral("64"));
+    } else if (cpu.startsWith(QLatin1String("arm"))) {
+        ch->setArch(QStringLiteral("arm"));
+        ch->setBitness(QStringLiteral("32"));
+    } else if (cpu == QLatin1String("x86_64") || cpu == QLatin1String("amd64")) {
+        ch->setArch(QStringLiteral("x86"));
+        ch->setBitness(QStringLiteral("64"));
+    } else {
+        ch->setArch(QStringLiteral("x86"));
+        ch->setBitness(QStringLiteral("32"));
+    }
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    ch->setFormFactors({QStringLiteral("Desktop")});
+#endif
+#endif
+}
 
 QString normalizeBcp47Tag(const QString &raw)
 {
@@ -155,9 +315,9 @@ QString NetzacPreferences::defaultUserAgentPresetId()
 QString NetzacPreferences::defaultChromeUserAgent()
 {
 #if defined(Q_OS_WIN)
-    return QString::fromLatin1(kChromeWindowsUa);
+    return QString::fromLatin1(chromeWindowsUaBytes());
 #else
-    return QString::fromLatin1(kChromeLinuxUa);
+    return QString::fromLatin1(chromeLinuxUaBytes());
 #endif
 }
 
@@ -177,8 +337,8 @@ QVector<NetzacPreferences::PresetEntry> NetzacPreferences::userAgentPresets()
 {
 #if defined(Q_OS_WIN)
     return {
-        {"chrome_windows", ztr("Chrome (Windows) — Default"), kChromeWindowsUa},
-        {"chrome_linux", ztr("Chrome (Linux)"), kChromeLinuxUa},
+        {"chrome_windows", ztr("Chrome (Windows) — Default"), chromeWindowsUaBytes().constData()},
+        {"chrome_linux", ztr("Chrome (Linux)"), chromeLinuxUaBytes().constData()},
         {"firefox_linux", ztr("Firefox (Linux)"), kFirefoxLinuxUa},
         {"safari_macos", ztr("Safari (macOS)"), kSafariMacUa},
         {"netzac_mac", ztr("Netzac Navigator"), kNetzacMacUa},
@@ -186,8 +346,8 @@ QVector<NetzacPreferences::PresetEntry> NetzacPreferences::userAgentPresets()
     };
 #else
     return {
-        {"chrome_linux", ztr("Chrome (Linux) — Default"), kChromeLinuxUa},
-        {"chrome_windows", ztr("Chrome (Windows)"), kChromeWindowsUa},
+        {"chrome_linux", ztr("Chrome (Linux) — Default"), chromeLinuxUaBytes().constData()},
+        {"chrome_windows", ztr("Chrome (Windows)"), chromeWindowsUaBytes().constData()},
         {"firefox_linux", ztr("Firefox (Linux)"), kFirefoxLinuxUa},
         {"safari_macos", ztr("Safari (macOS)"), kSafariMacUa},
         {"netzac_mac", ztr("Netzac Navigator"), kNetzacMacUa},
@@ -604,23 +764,53 @@ NetzacPreferences NetzacPreferences::load()
     prefs.proxyPort = qBound(1, s.value(QStringLiteral("proxy/port"), prefs.proxyPort).toInt(), 65535);
 
     prefs.userAgentUserSelected = s.value(QStringLiteral("userAgent/userSelected"), false).toBool();
-    prefs.userAgentPreset = s.value(QStringLiteral("userAgent/preset"), prefs.userAgentPreset).toString();
-    prefs.userAgent = s.value(QStringLiteral("userAgent/value"), prefs.userAgent).toString().trimmed();
-    if (!prefs.userAgentUserSelected) {
-        const QString savedPreset = s.value(QStringLiteral("userAgent/preset")).toString();
-        const QString savedUa = s.value(QStringLiteral("userAgent/value")).toString().trimmed();
-        if (savedPreset.isEmpty() ||
-            (savedPreset == QLatin1String("chrome_linux") &&
-             (savedUa.isEmpty() || savedUa == QLatin1String(kChromeLinuxUa)))) {
+    const QString savedPreset = s.value(QStringLiteral("userAgent/preset")).toString().trimmed();
+    const QString savedUa = s.value(QStringLiteral("userAgent/value")).toString().trimmed();
+
+    QString migratedPreset;
+    if (savedPreset.isEmpty()) {
+        if (!savedUa.isEmpty() && !isLegacyBuiltinUa(savedUa, &migratedPreset)) {
+            prefs.userAgentPreset = QStringLiteral("custom");
+            prefs.userAgent = savedUa;
+            prefs.userAgentUserSelected = true;
+        } else {
+            prefs.userAgentPreset = prefs.userAgentUserSelected && !migratedPreset.isEmpty()
+                ? migratedPreset
+                : defaultUserAgentPresetId();
+            prefs.userAgent = userAgentForPreset(prefs.userAgentPreset);
+        }
+    } else if (savedPreset == QLatin1String("custom")) {
+        if (isLegacyBuiltinUa(savedUa, &migratedPreset)) {
+            prefs.userAgentPreset = prefs.userAgentUserSelected ? migratedPreset : defaultUserAgentPresetId();
+            prefs.userAgent = userAgentForPreset(prefs.userAgentPreset);
+        } else if (!savedUa.isEmpty()) {
+            prefs.userAgentPreset = QStringLiteral("custom");
+            prefs.userAgent = savedUa;
+            prefs.userAgentUserSelected = true;
+        } else {
             prefs.userAgentPreset = defaultUserAgentPresetId();
             prefs.userAgent = defaultChromeUserAgent();
+            prefs.userAgentUserSelected = false;
+        }
+    } else {
+        const QString presetUa = userAgentForPreset(savedPreset);
+        if (!presetUa.isEmpty()) {
+            if (!prefs.userAgentUserSelected && savedPreset == QLatin1String("chrome_linux")) {
+                prefs.userAgentPreset = defaultUserAgentPresetId();
+                prefs.userAgent = defaultChromeUserAgent();
+            } else {
+                prefs.userAgentPreset = savedPreset;
+                prefs.userAgent = presetUa;
+            }
         } else {
-            prefs.userAgentUserSelected = true;
+            prefs.userAgentPreset = defaultUserAgentPresetId();
+            prefs.userAgent = defaultChromeUserAgent();
+            prefs.userAgentUserSelected = false;
         }
     }
     if (prefs.userAgent.isEmpty()) {
-        const QString presetUa = userAgentForPreset(prefs.userAgentPreset);
-        prefs.userAgent = presetUa.isEmpty() ? defaultChromeUserAgent() : presetUa;
+        prefs.userAgentPreset = defaultUserAgentPresetId();
+        prefs.userAgent = defaultChromeUserAgent();
     }
 
     prefs.uiLanguage = s.value(QStringLiteral("i18n/uiLanguage"), QString()).toString().trimmed();
@@ -1196,9 +1386,9 @@ QWebEngineProfile *netzacProfile()
         const QString initialUa = initial.userAgent.trimmed().isEmpty()
             ? NetzacPreferences::defaultChromeUserAgent()
             : initial.userAgent.trimmed();
-        s_profile->setHttpUserAgent(initialUa);
-        s_profile->setHttpAcceptLanguage(
-            NetzacPreferences::formatAcceptLanguageHeader(initial.acceptLanguages, initial.uiLanguage));
+        const QString initialAcceptLang = NetzacPreferences::formatAcceptLanguageHeader(
+            initial.acceptLanguages, initial.uiLanguage);
+        applyBrowserIdentity(s_profile, initialUa, initialAcceptLang);
         installNetzacScripts(s_profile, initial);
     }
     return s_profile;
@@ -1303,11 +1493,10 @@ void NetzacPreferences::apply(QWebEngineProfile *profile) const
 #endif
     }
 
-    // User Agent & Accept-Language
+    // User Agent, Client Hints & Accept-Language
     const QString ua = userAgent.trimmed().isEmpty() ? defaultChromeUserAgent() : userAgent.trimmed();
     const QString acceptLangHeader = formatAcceptLanguageHeader(acceptLanguages, uiLanguage);
-    profile->setHttpUserAgent(ua);
-    profile->setHttpAcceptLanguage(acceptLangHeader);
+    applyBrowserIdentity(profile, ua, acceptLangHeader);
 
     // Cache & Cookies: never persist anything for off-the-record profiles
     if (profile->isOffTheRecord()) {

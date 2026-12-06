@@ -31,7 +31,6 @@ public:
 
     void setBuiltInPage(bool isBuiltIn);
     bool isBuiltInPage() const { return m_isBuiltInPage; }
-    QString takePendingPopupFeatures();
     bool wasContextMenuPreventedRecently() const;
     void resetContextMenuPrevented();
 
@@ -49,7 +48,6 @@ protected:
 
 private:
     bool m_isBuiltInPage = false;
-    QString m_pendingPopupFeatures;
     bool m_lastContextMenuPrevented = false;
     QElapsedTimer m_contextMenuPreventedTimer;
 };
