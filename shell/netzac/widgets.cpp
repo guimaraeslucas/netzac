@@ -219,7 +219,10 @@ void PlatinumCompactButton::paintEvent(QPaintEvent * /*event*/)
     x += m_iconPm.width() + 4;
 
     const QPalette::ColorGroup group = isEnabled() ? QPalette::Normal : QPalette::Disabled;
-    const QColor fg = (isDown() && isEnabled() && activeUiTheme() == NetzacPreferences::UiTheme::Zacos9)
+    const bool zacosPressed = isDown() && isEnabled()
+        && (activeUiTheme() == NetzacPreferences::UiTheme::Zacos9
+            || activeUiTheme() == NetzacPreferences::UiTheme::Platinum);
+    const QColor fg = zacosPressed
         ? QColor(Qt::white)
         : palette().color(group, QPalette::ButtonText);
 

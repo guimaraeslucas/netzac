@@ -3642,13 +3642,13 @@ WelcomeThemeDialog::WelcomeThemeDialog(
     root->setSpacing(12);
 
     auto *titleLbl = new QLabel(ztr("Welcome to Netzac"), this);
-    titleLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 14, true));
+    titleLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11,true));
     root->addWidget(titleLbl);
 
     auto *msgLbl = new QLabel(
         ztr("It looks like it's your first time here. Would you like to customize your browsing style? You can always change this later in Preferences."),
         this);
-    msgLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
+    msgLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11));
     msgLbl->setWordWrap(true);
     root->addWidget(msgLbl);
 
@@ -3682,7 +3682,7 @@ WelcomeThemeDialog::WelcomeThemeDialog(
     zacosLay->addWidget(zacosIconLbl, 0, Qt::AlignHCenter);
 
     m_zacos9Radio = new QRadioButton(ztr("ZacOS 9 Style"), zacosPanel);
-    m_zacos9Radio->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12, true));
+    m_zacos9Radio->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
     styleGroup->addButton(m_zacos9Radio);
     zacosLay->addWidget(m_zacos9Radio, 0, Qt::AlignHCenter);
 
@@ -3722,12 +3722,12 @@ WelcomeThemeDialog::WelcomeThemeDialog(
     systemLay->addWidget(systemIconLbl, 0, Qt::AlignHCenter);
 
     m_systemRadio = new QRadioButton(ztr("System Style"), systemPanel);
-    m_systemRadio->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12, true));
+    m_systemRadio->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
     styleGroup->addButton(m_systemRadio);
     systemLay->addWidget(m_systemRadio, 0, Qt::AlignHCenter);
 
     auto *systemHintLbl = new QLabel(
-        ztr("Use your operating system's native interface style."),
+        ztr("Use your operating system's native interface QT style."),
         systemPanel);
     systemHintLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 10));
     systemHintLbl->setAlignment(Qt::AlignCenter);

@@ -152,6 +152,24 @@ QPalette makePlatinumDarkPalette()
 
 NetzacPreferences::UiTheme s_activeTheme = NetzacPreferences::UiTheme::Platinum;
 
+bool isInsideWebEngineView(const QWidget *widget)
+{
+    for (const QWidget *w = widget; w; w = w->parentWidget()) {
+        if (w->inherits("QWebEngineView"))
+            return true;
+    }
+    return false;
+}
+
+QColor blendColor(const QColor &a, const QColor &b, qreal t)
+{
+    const qreal u = qBound<qreal>(0.0, t, 1.0);
+    return QColor(
+        qRound(a.red() + (b.red() - a.red()) * u),
+        qRound(a.green() + (b.green() - a.green()) * u),
+        qRound(a.blue() + (b.blue() - a.blue()) * u));
+}
+
 }  // namespace
 
 bool hasZacos9Style()
@@ -245,6 +263,8 @@ void applyZacos9Theme(QApplication &app, NetzacPreferences::UiTheme theme)
         w->setPalette(targetPal);
         w->update();
         for (QWidget *child : w->findChildren<QWidget *>()) {
+            if (isInsideWebEngineView(child))
+                continue;
             if (isPrivate)
                 child->setPalette(targetPal);
             child->update();
@@ -1626,7 +1646,10 @@ void drawPlatinumBevelButton(
     bool hovered,
     const QWidget *widget)
 {
-    if (s_activeTheme != NetzacPreferences::UiTheme::Zacos9) {
+    const bool usePlatinumBevel =
+        (s_activeTheme == NetzacPreferences::UiTheme::Zacos9
+         || s_activeTheme == NetzacPreferences::UiTheme::Platinum);
+    if (!usePlatinumBevel) {
         QStyle *st = widget ? widget->style() : QApplication::style();
         if (!st)
             return;
@@ -1661,9 +1684,15 @@ void drawPlatinumBevelButton(
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, false);
 
+    const QColor win = palette.color(QPalette::Window);
+    const QColor btn = palette.color(QPalette::Button);
+    const QColor light = palette.color(QPalette::Light);
+    const QColor dark = palette.color(QPalette::Dark);
+    const bool isDark = btn.lightness() < 128;
+
     if (!enabled) {
-        painter.fillRect(rect, QColor(QStringLiteral("#dddddd")));
-        painter.setPen(QColor(QStringLiteral("#aaaaaa")));
+        painter.fillRect(rect, win);
+        painter.setPen(blendColor(win, dark, 0.60));
         painter.drawRect(x1, y1, x2 - x1, y2 - y1);
         painter.restore();
         return;
@@ -1671,21 +1700,42 @@ void drawPlatinumBevelButton(
 
     QColor fill, outerTl, outerBr, outerMix, innerTl, innerBr, innerMix;
     if (down) {
-        fill = QColor(QStringLiteral("#888888"));
-        outerTl = QColor(QStringLiteral("#222222"));
-        outerBr = QColor(QStringLiteral("#666666"));
-        outerMix = QColor(QStringLiteral("#555555"));
-        innerTl = QColor(QStringLiteral("#555555"));
-        innerBr = QColor(QStringLiteral("#aaaaaa"));
-        innerMix = QColor(QStringLiteral("#888888"));
+        if (isDark) {
+            fill = btn.darker(140);
+            outerTl = btn.darker(220);
+            outerBr = btn.lighter(120);
+            outerMix = btn.darker(150);
+            innerTl = btn.darker(170);
+            innerBr = btn.lighter(110);
+            innerMix = fill;
+        } else {
+            fill = dark;
+            outerTl = dark.darker(400);
+            outerBr = dark.darker(133);
+            outerMix = dark.darker(160);
+            innerTl = dark.darker(160);
+            innerBr = blendColor(dark, light, 0.28);
+            innerMix = fill;
+        }
     } else {
-        fill = hovered ? QColor(QStringLiteral("#d8d8d8")) : QColor(QStringLiteral("#cccccc"));
-        outerTl = QColor(QStringLiteral("#888888"));
-        outerBr = QColor(QStringLiteral("#444444"));
-        outerMix = QColor(QStringLiteral("#777777"));
-        innerTl = QColor(QStringLiteral("#ffffff"));
-        innerBr = QColor(QStringLiteral("#999999"));
-        innerMix = QColor(QStringLiteral("#cccccc"));
+        if (isDark) {
+            fill = hovered ? btn.lighter(112) : btn;
+            outerTl = btn.lighter(135);
+            outerBr = btn.darker(190);
+            outerMix = btn.darker(120);
+            innerTl = light;
+            innerBr = btn.darker(145);
+            innerMix = btn;
+        } else {
+            const QColor face = (btn == win) ? btn.darker(108) : btn;
+            fill = hovered ? face.lighter(106) : face;
+            outerTl = dark;
+            outerBr = dark.darker(200);
+            outerMix = blendColor(outerTl, outerBr, 0.25);
+            innerTl = light;
+            innerBr = blendColor(face, dark, 0.75);
+            innerMix = face;
+        }
     }
 
     painter.fillRect(QRect(x1 + 2, y1 + 2, x2 - x1 - 3, y2 - y1 - 3), fill);

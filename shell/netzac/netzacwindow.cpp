@@ -44,6 +44,7 @@
 #include <QPrinter>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QShowEvent>
 #include <QSignalBlocker>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -64,6 +65,15 @@
 #include <utility>
 
 namespace {
+
+bool isInsideWebEngineView(const QWidget *widget)
+{
+    for (const QWidget *w = widget; w; w = w->parentWidget()) {
+        if (qobject_cast<const QWebEngineView *>(w) != nullptr)
+            return true;
+    }
+    return false;
+}
 
 QStringList candidateHtmlLangs()
 {
@@ -346,8 +356,10 @@ NetzacWindow::NetzacWindow(
     if (isPrivateWindow()) {
         const QPalette privPal = makePrivateWindowPalette(qApp->palette());
         setPalette(privPal);
-        for (QWidget *child : findChildren<QWidget *>())
-            child->setPalette(privPal);
+        for (QWidget *child : findChildren<QWidget *>()) {
+            if (!isInsideWebEngineView(child))
+                child->setPalette(privPal);
+        }
     }
     if (!m_popupOpts.isPopup && !m_popupOpts.hideToolbar && loadInitial && initialUrl.isEmpty())
         QTimer::singleShot(0, this, &NetzacWindow::focusLocationBar);
@@ -1009,13 +1021,15 @@ void NetzacWindow::rebuildPersonalToolbar()
 void NetzacWindow::buildCentralArea()
 {
     auto *central = new QWidget(this);
-    if (isPrivateWindow())
-        central->setAutoFillBackground(true);
+    central->setAutoFillBackground(true);
     m_rootLayout = new QVBoxLayout(central);
     m_rootLayout->setContentsMargins(0, 0, 0, 0);
     m_rootLayout->setSpacing(0);
 
     m_topChrome = new SlideChromeContainer(SlideChromeContainer::Edge::Top, central);
+    m_topChrome->setAutoFillBackground(true);
+    if (QWidget *tc = m_topChrome->contentWidget())
+        tc->setAutoFillBackground(true);
 #if defined(Q_OS_WIN)
     if (m_menuBar)
         m_topChrome->addWidget(m_menuBar);
@@ -1026,11 +1040,13 @@ void NetzacWindow::buildCentralArea()
     m_rootLayout->addWidget(m_topChrome);
 
     auto *workspace = new QWidget(central);
+    workspace->setAutoFillBackground(true);
     m_workspaceLayout = new QHBoxLayout(workspace);
     m_workspaceLayout->setContentsMargins(0, 0, 0, 0);
     m_workspaceLayout->setSpacing(0);
 
     m_findBar = new QWidget(central);
+    m_findBar->setAutoFillBackground(true);
     auto *findLay = new QHBoxLayout(m_findBar);
     findLay->setContentsMargins(6, 3, 6, 3);
     findLay->setSpacing(6);
@@ -1083,6 +1099,9 @@ void NetzacWindow::buildCentralArea()
     m_rootLayout->addWidget(m_findBar);
 
     m_bottomChrome = new SlideChromeContainer(SlideChromeContainer::Edge::Bottom, central);
+    m_bottomChrome->setAutoFillBackground(true);
+    if (QWidget *bc = m_bottomChrome->contentWidget())
+        bc->setAutoFillBackground(true);
     m_rootLayout->addWidget(m_bottomChrome);
 
     setCentralWidget(central);
@@ -1091,6 +1110,7 @@ void NetzacWindow::buildCentralArea()
 void NetzacWindow::buildStatusBar()
 {
     m_status = new QStatusBar(m_bottomChrome ? m_bottomChrome->contentWidget() : this);
+    m_status->setAutoFillBackground(true);
     m_status->setSizeGripEnabled(true);
     m_status->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9));
     if (m_bottomChrome)
@@ -1888,6 +1908,50 @@ void NetzacWindow::changeEvent(QEvent *event)
     }
 }
 
+void NetzacWindow::showEvent(QShowEvent *event)
+{
+    QMainWindow::showEvent(event);
+    if (event && !event->spontaneous()) {
+        // Under Qt 6's QOpenGLCompositorBackingStore on Linux/Wayland, newly shown
+        // windows embedding a QWebEngineView can attach the GL backing store slightly
+        // after initial paint; force rasterized chrome repaints once settled.
+        QTimer::singleShot(0, this, &NetzacWindow::refreshChromeBackingStore);
+        QTimer::singleShot(100, this, &NetzacWindow::refreshChromeBackingStore);
+        QTimer::singleShot(250, this, &NetzacWindow::refreshChromeBackingStore);
+    }
+}
+
+void NetzacWindow::refreshChromeBackingStore()
+{
+    if (!isVisible())
+        return;
+
+    if (QLayout *lay = layout())
+        lay->activate();
+    if (m_topChrome)
+        m_topChrome->updateGeometry();
+    if (m_bottomChrome)
+        m_bottomChrome->updateGeometry();
+
+    if (QMenuBar *mb = menuBar()) {
+        if (mb->isVisible())
+            mb->repaint();
+    }
+    if (m_topChrome && m_topChrome->isVisible())
+        m_topChrome->repaint();
+    if (m_tabBar && m_tabBar->isVisible())
+        m_tabBar->repaint();
+    if (m_bottomChrome && m_bottomChrome->isVisible())
+        m_bottomChrome->repaint();
+    if (m_findBar && m_findBar->isVisible())
+        m_findBar->repaint();
+    if (m_viewportFrame)
+        m_viewportFrame->update();
+    if (centralWidget())
+        centralWidget()->update();
+    update();
+}
+
 bool NetzacWindow::eventFilter(QObject *watched, QEvent *event)
 {
     if (isFullScreen() && event) {
@@ -2243,6 +2307,10 @@ void NetzacWindow::onTabIconChanged(NetzacWebView *view, const QIcon &icon)
 
 void NetzacWindow::onTabLoadStarted(NetzacWebView *view)
 {
+    if (!m_initialChromeFlushDone) {
+        m_initialChromeFlushDone = true;
+        QTimer::singleShot(0, this, &NetzacWindow::refreshChromeBackingStore);
+    }
     const int idx = indexOfView(view);
     if (idx < 0)
         return;
@@ -2903,7 +2971,7 @@ void NetzacWindow::newPrivateWindow()
             dlg->raise();
             dlg->activateWindow();
         });
-    auto *win = new NetzacWindow(m_prefs.homeUrl, nullptr, true, PopupOptions(), std::move(profile));
+    auto *win = new NetzacWindow(QString(), nullptr, true, PopupOptions(), std::move(profile));
     win->setAttribute(Qt::WA_DeleteOnClose);
     win->show();
     win->raise();

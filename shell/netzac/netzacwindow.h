@@ -101,6 +101,7 @@ public slots:
 
 protected:
     void changeEvent(QEvent *event) override;
+    void showEvent(QShowEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
@@ -183,6 +184,7 @@ private:
     void updateTabBarPlacement();
     void applyPreferences(const NetzacPreferences &prefs, bool resetAll = false);
     void applyPopupRestrictions();
+    void refreshChromeBackingStore();
     bool isHibernationEligible() const;
     bool canHibernateTab(const BrowserTab &tab) const;
     void freezeTab(BrowserTab &tab);
@@ -325,6 +327,7 @@ private:
     PlatinumViewportFrame *m_viewportFrame = nullptr;
 
     std::shared_ptr<QWebEngineProfile> m_privateProfile;
+    bool m_initialChromeFlushDone = false;
 
     QStatusBar *m_status = nullptr;
     PlatinumMiniIconButton *m_statusSecurity = nullptr;
