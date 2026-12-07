@@ -36,16 +36,6 @@ bool hasCliPlatformArg(int argc, char *argv[])
     return false;
 }
 
-bool hasNvidiaProprietaryDriver()
-{
-#if defined(Q_OS_LINUX)
-    return QFileInfo::exists(QStringLiteral("/proc/driver/nvidia/version"))
-        || QFileInfo::exists(QStringLiteral("/sys/module/nvidia"));
-#else
-    return false;
-#endif
-}
-
 void appendChromiumFlagsIfMissing(const QByteArrayList &flags)
 {
     QByteArray current = qgetenv("QTWEBENGINE_CHROMIUM_FLAGS").trimmed();
@@ -92,15 +82,21 @@ int main(int argc, char *argv[])
     const bool isPixman = (qEnvironmentVariable("WLR_RENDERER") == QLatin1String("pixman"));
     const bool disableGpu = NetzacPreferences::isGpuAccelerationDisabled();
 
-    // Under Wayland with the proprietary NVIDIA driver (GL/EGL path), embedding
-    // QWebEngineView promotes QMainWindow to QOpenGLCompositorBackingStore /
-    // QWaylandEglWindow, which hits egl-wayland/wlroots resize stride shearing.
-    // Prefer XWayland (xcb) when QT_QPA_PLATFORM permits it (e.g. "wayland;xcb")
-    // so full GPU web rendering stays active without resize corruption.
+    // Under Wayland (Mesa or proprietary NVIDIA on wlroots), embedding
+    // QWebEngineView promotes QMainWindow from QWaylandShmBackingStore to
+    // QOpenGLCompositorBackingStore / QWaylandEglWindow (rhiFlush). On wlroots,
+    // that hybrid GL/SHM path causes the raster QWidget chrome around
+    // QWebEngineView to turn black whenever Chromium submits new frames (e.g.
+    // animated SVG/CSS or mouse movement in the viewport) until a window resize
+    // reallocates the backing store, and on NVIDIA it also triggers resize
+    // stride shearing. Prefer XWayland (xcb) whenever an X11 DISPLAY is active
+    // and QT_QPA_PLATFORM permits xcb (e.g. unset or "wayland;xcb") so full GPU
+    // web rendering stays active without Wayland backing-store corruption.
+    // Passing "-platform wayland" or setting "QT_QPA_PLATFORM=wayland" still
+    // preserves native Wayland.
     if (!isPixman && !disableGpu && !hasCliPlatformArg(argc, argv)
         && !qEnvironmentVariable("WAYLAND_DISPLAY").isEmpty()
-        && !qEnvironmentVariable("DISPLAY").isEmpty()
-        && hasNvidiaProprietaryDriver()) {
+        && !qEnvironmentVariable("DISPLAY").isEmpty()) {
         const QString qpa = qEnvironmentVariable("QT_QPA_PLATFORM").trimmed().toLower();
         if (qpa.isEmpty() || qpa.contains(QLatin1String("xcb")))
             qputenv("QT_QPA_PLATFORM", "xcb");
