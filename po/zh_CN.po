@@ -2220,3 +2220,155 @@ msgstr "在新标签页中打开"
 #: shell/netzac/netzacwindow.cpp
 msgid "Search with %1..."
 msgstr "使用 %1 搜索..."
+
+#: shell/netzac/dialogs.cpp
+msgid "The security key request for %1 timed out."
+msgstr "%1 的安全密钥请求已超时。"
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key is not registered with %1."
+msgstr "此安全密钥未在 %1 注册。"
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key is already registered with %1."
+msgstr "此安全密钥已在 %1 注册。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Too many incorrect PIN attempts. Unplug and reinsert your security key, then try again."
+msgstr "错误 PIN 码尝试次数过多。请拔下并重新插入安全密钥，然后再试。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Your security key PIN is blocked due to too many incorrect attempts."
+msgstr "由于错误次数过多，您的安全密钥 PIN 码已被锁定。"
+
+#: shell/netzac/dialogs.cpp
+msgid "The security key was removed before PIN verification completed."
+msgstr "在完成 PIN 码验证之前安全密钥已被移除。"
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key does not support resident passkeys required by %1."
+msgstr "此安全密钥不支持 %1 所需的常驻通行密钥。"
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key does not support user verification required by %1."
+msgstr "此安全密钥不支持 %1 所需的用户验证。"
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key does not support large blob storage required by %1."
+msgstr "此安全密钥不支持 %1 所需的大块数据存储。"
+
+#: shell/netzac/dialogs.cpp
+msgid "No compatible authentication algorithm was found for %1."
+msgstr "未找到与 %1 兼容的身份验证算法。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Your security key storage is full."
+msgstr "您的安全密钥存储空间已满。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Security key verification was denied."
+msgstr "安全密钥验证被拒绝。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Security key verification was cancelled."
+msgstr "安全密钥验证已取消。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Security key verification failed for %1."
+msgstr "%1 的安全密钥验证失败。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Security Key"
+msgstr "安全密钥"
+
+#: shell/netzac/dialogs.cpp
+msgid "PIN:"
+msgstr "PIN 码："
+
+#: shell/netzac/dialogs.cpp
+msgid "Confirm PIN:"
+msgstr "确认 PIN 码："
+
+#: shell/netzac/dialogs.cpp
+msgid "Retry"
+msgstr "重试"
+
+#: shell/netzac/dialogs.cpp
+msgid "PIN must be at least %1 characters."
+msgstr "PIN 码长度至少为 %1 个字符。"
+
+#: shell/netzac/dialogs.cpp
+msgid "PINs do not match."
+msgstr "两次输入的 PIN 码不匹配。"
+
+#: shell/netzac/dialogs.cpp
+msgid "this site"
+msgstr "此网站"
+
+#: shell/netzac/dialogs.cpp
+msgid "Insert and touch your security key to sign in to %1."
+msgstr "插入并轻触您的安全密钥以登录 %1。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Touch Security Key"
+msgstr "轻触安全密钥"
+
+#: shell/netzac/dialogs.cpp
+msgid "Touch your security key to complete verification for %1."
+msgstr "轻触您的安全密钥以完成 %1 的验证。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Choose Passkey Account"
+msgstr "选择通行密钥账户"
+
+#: shell/netzac/dialogs.cpp
+msgid "Select an account to sign in to %1:"
+msgstr "选择要登录 %1 的账户："
+
+#: shell/netzac/dialogs.cpp
+msgid "Create Security Key PIN"
+msgstr "创建安全密钥 PIN 码"
+
+#: shell/netzac/dialogs.cpp
+msgid "Set a new PIN for your security key on %1."
+msgstr "为 %1 上的安全密钥设置新的 PIN 码。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Change Security Key PIN"
+msgstr "更改安全密钥 PIN 码"
+
+#: shell/netzac/dialogs.cpp
+msgid "Enter a new PIN for your security key on %1."
+msgstr "为 %1 上的安全密钥输入新的 PIN 码。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Enter Security Key PIN"
+msgstr "输入安全密钥 PIN 码"
+
+#: shell/netzac/dialogs.cpp
+msgid "Enter the PIN for your security key to sign in to %1."
+msgstr "输入您的安全密钥 PIN 码以登录 %1。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Verification is locked on this device."
+msgstr "此设备上的验证已被锁定。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Incorrect PIN. Remaining attempts: %1"
+msgstr "PIN 码不正确。剩余尝试次数：%1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Incorrect PIN."
+msgstr "PIN 码不正确。"
+
+#: shell/netzac/dialogs.cpp
+msgid "The PIN contains invalid characters."
+msgstr "PIN 码包含无效字符。"
+
+#: shell/netzac/dialogs.cpp
+msgid "The new PIN must be different from the current PIN."
+msgstr "新 PIN 码必须与当前 PIN 码不同。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Security Key Error"
+msgstr "安全密钥错误"

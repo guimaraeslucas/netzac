@@ -2220,3 +2220,155 @@ msgstr "Открыть во вкладке"
 #: shell/netzac/netzacwindow.cpp
 msgid "Search with %1..."
 msgstr "Искать в %1..."
+
+#: shell/netzac/dialogs.cpp
+msgid "The security key request for %1 timed out."
+msgstr "Время ожидания запроса ключа безопасности для %1 истекло."
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key is not registered with %1."
+msgstr "Этот ключ безопасности не зарегистрирован на %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key is already registered with %1."
+msgstr "Этот ключ безопасности уже зарегистрирован на %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Too many incorrect PIN attempts. Unplug and reinsert your security key, then try again."
+msgstr "Слишком много неверных попыток ввода PIN-кода. Отключите и снова подключите ключ безопасности, затем повторите попытку."
+
+#: shell/netzac/dialogs.cpp
+msgid "Your security key PIN is blocked due to too many incorrect attempts."
+msgstr "PIN-код вашего ключа безопасности заблокирован из-за слишком большого числа неверных попыток."
+
+#: shell/netzac/dialogs.cpp
+msgid "The security key was removed before PIN verification completed."
+msgstr "Ключ безопасности был извлечён до завершения проверки PIN-кода."
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key does not support resident passkeys required by %1."
+msgstr "Этот ключ безопасности не поддерживает хранимые ключи доступа, требуемые %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key does not support user verification required by %1."
+msgstr "Этот ключ безопасности не поддерживает проверку пользователя, требуемую %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key does not support large blob storage required by %1."
+msgstr "Этот ключ безопасности не поддерживает хранение больших блоков данных, требуемое %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "No compatible authentication algorithm was found for %1."
+msgstr "Не найден совместимый алгоритм аутентификации для %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Your security key storage is full."
+msgstr "Память вашего ключа безопасности заполнена."
+
+#: shell/netzac/dialogs.cpp
+msgid "Security key verification was denied."
+msgstr "Проверка ключа безопасности была отклонена."
+
+#: shell/netzac/dialogs.cpp
+msgid "Security key verification was cancelled."
+msgstr "Проверка ключа безопасности была отменена."
+
+#: shell/netzac/dialogs.cpp
+msgid "Security key verification failed for %1."
+msgstr "Не удалось выполнить проверку ключа безопасности для %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Security Key"
+msgstr "Ключ безопасности"
+
+#: shell/netzac/dialogs.cpp
+msgid "PIN:"
+msgstr "PIN-код:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Confirm PIN:"
+msgstr "Подтвердите PIN-код:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Retry"
+msgstr "Повторить"
+
+#: shell/netzac/dialogs.cpp
+msgid "PIN must be at least %1 characters."
+msgstr "PIN-код должен содержать не менее %1 символов."
+
+#: shell/netzac/dialogs.cpp
+msgid "PINs do not match."
+msgstr "PIN-коды не совпадают."
+
+#: shell/netzac/dialogs.cpp
+msgid "this site"
+msgstr "этого сайта"
+
+#: shell/netzac/dialogs.cpp
+msgid "Insert and touch your security key to sign in to %1."
+msgstr "Вставьте и коснитесь ключа безопасности, чтобы войти на %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Touch Security Key"
+msgstr "Коснитесь ключа безопасности"
+
+#: shell/netzac/dialogs.cpp
+msgid "Touch your security key to complete verification for %1."
+msgstr "Коснитесь ключа безопасности, чтобы завершить проверку для %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Choose Passkey Account"
+msgstr "Выберите учётную запись ключа доступа"
+
+#: shell/netzac/dialogs.cpp
+msgid "Select an account to sign in to %1:"
+msgstr "Выберите учётную запись для входа на %1:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Create Security Key PIN"
+msgstr "Создать PIN-код ключа безопасности"
+
+#: shell/netzac/dialogs.cpp
+msgid "Set a new PIN for your security key on %1."
+msgstr "Установите новый PIN-код для ключа безопасности на %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Change Security Key PIN"
+msgstr "Изменить PIN-код ключа безопасности"
+
+#: shell/netzac/dialogs.cpp
+msgid "Enter a new PIN for your security key on %1."
+msgstr "Введите новый PIN-код для ключа безопасности на %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Enter Security Key PIN"
+msgstr "Введите PIN-код ключа безопасности"
+
+#: shell/netzac/dialogs.cpp
+msgid "Enter the PIN for your security key to sign in to %1."
+msgstr "Введите PIN-код ключа безопасности, чтобы войти на %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Verification is locked on this device."
+msgstr "Проверка заблокирована на этом устройстве."
+
+#: shell/netzac/dialogs.cpp
+msgid "Incorrect PIN. Remaining attempts: %1"
+msgstr "Неверный PIN-код. Осталось попыток: %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Incorrect PIN."
+msgstr "Неверный PIN-код."
+
+#: shell/netzac/dialogs.cpp
+msgid "The PIN contains invalid characters."
+msgstr "PIN-код содержит недопустимые символы."
+
+#: shell/netzac/dialogs.cpp
+msgid "The new PIN must be different from the current PIN."
+msgstr "Новый PIN-код должен отличаться от текущего."
+
+#: shell/netzac/dialogs.cpp
+msgid "Security Key Error"
+msgstr "Ошибка ключа безопасности"

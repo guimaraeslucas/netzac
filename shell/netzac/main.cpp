@@ -49,6 +49,50 @@ void appendChromiumFlagsIfMissing(const QByteArrayList &flags)
     qputenv("QTWEBENGINE_CHROMIUM_FLAGS", current);
 }
 
+void appendDisabledChromiumFeatures(const QByteArrayList &features)
+{
+    QList<QByteArray> tokens;
+    const QByteArray current = qgetenv("QTWEBENGINE_CHROMIUM_FLAGS").trimmed();
+    if (!current.isEmpty()) {
+        for (const QByteArray &part : current.split(' ')) {
+            if (!part.isEmpty())
+                tokens.append(part);
+        }
+    }
+
+    static const QByteArray prefix("--disable-features=");
+    int disableIdx = -1;
+    for (int i = 0; i < tokens.size(); ++i) {
+        if (tokens.at(i).startsWith(prefix)) {
+            disableIdx = i;
+            break;
+        }
+    }
+
+    QByteArrayList merged;
+    if (disableIdx >= 0) {
+        const QByteArray existing = tokens.at(disableIdx).mid(prefix.size());
+        for (const QByteArray &f : existing.split(',')) {
+            const QByteArray clean = f.trimmed();
+            if (!clean.isEmpty() && !merged.contains(clean))
+                merged.append(clean);
+        }
+    }
+    for (const QByteArray &f : features) {
+        const QByteArray clean = f.trimmed();
+        if (!clean.isEmpty() && !merged.contains(clean))
+            merged.append(clean);
+    }
+
+    const QByteArray newToken = prefix + merged.join(',');
+    if (disableIdx >= 0)
+        tokens[disableIdx] = newToken;
+    else
+        tokens.append(newToken);
+
+    qputenv("QTWEBENGINE_CHROMIUM_FLAGS", tokens.join(' '));
+}
+
 void centerTopLevelOnScreen(QWidget &widget, QScreen *screen)
 {
     if (!screen)
@@ -111,6 +155,17 @@ int main(int argc, char *argv[])
             qputenv("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu --disable-gpu-compositing");
         }
     }
+
+    // QtWebEngine lacks Chrome's autofill/ambient passkey UI, so disable WebAuthn
+    // auto-prompt mediation features while keeping modal WebAuthn (hardware keys /
+    // biometrics) enabled.
+    appendDisabledChromiumFeatures({
+        "WebAuthenticationImmediateGet",
+        "WebAuthenticationImmediateGetAutoselect",
+        "WebAuthenticationAmbient",
+        "WebAuthenticationAmbientSignin",
+        "WebAuthenticationConditionalCreate",
+    });
 
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("Netzac Navigator"));

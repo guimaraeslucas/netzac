@@ -204,6 +204,13 @@ void NetzacAdBlocker::setAcceptLanguageHeader(const QString &header)
     m_acceptLanguageHeader = bytes;
 }
 
+void NetzacAdBlocker::setGoogleLoginUserAgent(const QString &userAgent)
+{
+    const QByteArray bytes = userAgent.trimmed().toLatin1();
+    QMutexLocker locker(&m_mutex);
+    m_googleLoginUserAgent = bytes;
+}
+
 void NetzacAdBlocker::configure(bool enabled, const QStringList &subscriptionUrls)
 {
     QStringList cleaned;
@@ -515,12 +522,14 @@ void NetzacAdBlocker::interceptRequest(QWebEngineUrlRequestInfo &info)
 {
     std::shared_ptr<const RuleSnapshot> snapshot;
     QByteArray acceptLangHeader;
+    QByteArray googleLoginUa;
     bool enabled = false;
     {
         QMutexLocker locker(&m_mutex);
         enabled = m_enabled;
         snapshot = m_snapshot;
         acceptLangHeader = m_acceptLanguageHeader;
+        googleLoginUa = m_googleLoginUserAgent;
     }
 
     const QUrl url = info.requestUrl();
@@ -530,16 +539,17 @@ void NetzacAdBlocker::interceptRequest(QWebEngineUrlRequestInfo &info)
         return;
     }
 
-    if (!acceptLangHeader.isEmpty()
-        && (scheme == QLatin1String("http") || scheme == QLatin1String("https"))
-        && info.requestMethod() != QByteArrayLiteral("OPTIONS")) {
-        info.setHttpHeader(QByteArrayLiteral("Accept-Language"), acceptLangHeader);
+    const QString host = url.host().toLower();
+    if (scheme == QLatin1String("http") || scheme == QLatin1String("https")) {
+        if (!acceptLangHeader.isEmpty() && info.requestMethod() != QByteArrayLiteral("OPTIONS"))
+            info.setHttpHeader(QByteArrayLiteral("Accept-Language"), acceptLangHeader);
+        if (!googleLoginUa.isEmpty() && host == QLatin1String("accounts.google.com"))
+            info.setHttpHeader(QByteArrayLiteral("User-Agent"), googleLoginUa);
     }
 
     if (!enabled || !snapshot)
         return;
 
-    const QString host = url.host().toLower();
     if (host.isEmpty())
         return;
 

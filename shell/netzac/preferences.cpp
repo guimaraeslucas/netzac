@@ -16,13 +16,11 @@
 #include <QLocale>
 #include <QNetworkProxy>
 #include <QNetworkProxyFactory>
-#include <QOperatingSystemVersion>
 #include <QPointer>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
-#include <QSysInfo>
 #include <QTextStream>
 #include <QTimer>
 #include <QUrl>
@@ -151,68 +149,52 @@ void applyBrowserIdentity(
         return;
     }
 
+    // Use Chromium's genuine UserAgentMetadata ("Chromium" + GREASE brand)
+    // instead of falsely claiming "Google Chrome" in Sec-CH-UA.
+    ch->resetAll();
     ch->setAllClientHintsEnabled(true);
 
     static const QRegularExpression kChromeMajorRe(QStringLiteral("Chrome/(\\d+)"));
     const QRegularExpressionMatch match = kChromeMajorRe.match(ua);
     const QString uaMajor = match.hasMatch() ? match.captured(1) : realChromiumMajorVersion();
-    const QString fullVer = (uaMajor == realChromiumMajorVersion())
-        ? realChromiumFullVersion()
-        : QStringLiteral("%1.0.0.0").arg(uaMajor);
+    if (uaMajor != realChromiumMajorVersion())
+        ch->setFullVersion(QStringLiteral("%1.0.0.0").arg(uaMajor));
 
-    ch->setFullVersion(fullVer);
-    QVariantMap brands;
-    brands.insert(QStringLiteral("Chromium"), fullVer);
-    brands.insert(QStringLiteral("Google Chrome"), fullVer);
-    brands.insert(QStringLiteral("Not:A-Brand"), QStringLiteral("99.0.0.0"));
-    ch->setFullVersionList(brands);
-
-    ch->setIsMobile(ua.contains(QLatin1String("Mobile")));
-    ch->setModel(QString());
-    ch->setIsWow64(false);
+    if (ua.contains(QLatin1String("Mobile")))
+        ch->setIsMobile(true);
 
     if (ua.contains(QLatin1String("Windows"))) {
+#if !defined(Q_OS_WIN)
         ch->setPlatform(QStringLiteral("Windows"));
-#if defined(Q_OS_WIN)
-        const bool win11 = (QOperatingSystemVersion::current().microVersion() >= 22000);
-        ch->setPlatformVersion(win11 ? QStringLiteral("15.0.0") : QStringLiteral("10.0.0"));
-#else
         ch->setPlatformVersion(QStringLiteral("10.0.0"));
 #endif
     } else if (ua.contains(QLatin1String("Macintosh")) || ua.contains(QLatin1String("Mac OS X"))) {
+#if !defined(Q_OS_MACOS)
         ch->setPlatform(QStringLiteral("macOS"));
         ch->setPlatformVersion(QStringLiteral("14.0.0"));
+#endif
     } else {
+#if !defined(Q_OS_LINUX)
         ch->setPlatform(QStringLiteral("Linux"));
-        QString kver = QStringLiteral("6.6.0");
-#if defined(Q_OS_LINUX)
-        static const QRegularExpression kKernelRe(QStringLiteral("^(\\d+\\.\\d+(?:\\.\\d+)?)"));
-        const QRegularExpressionMatch km = kKernelRe.match(QSysInfo::kernelVersion());
-        if (km.hasMatch())
-            kver = km.captured(1);
+        ch->setPlatformVersion(QStringLiteral("6.6.0"));
 #endif
-        ch->setPlatformVersion(kver);
     }
-
-    const QString cpu = QSysInfo::currentCpuArchitecture().toLower();
-    if (cpu == QLatin1String("arm64") || cpu == QLatin1String("aarch64")) {
-        ch->setArch(QStringLiteral("arm"));
-        ch->setBitness(QStringLiteral("64"));
-    } else if (cpu.startsWith(QLatin1String("arm"))) {
-        ch->setArch(QStringLiteral("arm"));
-        ch->setBitness(QStringLiteral("32"));
-    } else if (cpu == QLatin1String("x86_64") || cpu == QLatin1String("amd64")) {
-        ch->setArch(QStringLiteral("x86"));
-        ch->setBitness(QStringLiteral("64"));
-    } else {
-        ch->setArch(QStringLiteral("x86"));
-        ch->setBitness(QStringLiteral("32"));
-    }
-
-#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
-    ch->setFormFactors({QStringLiteral("Desktop")});
 #endif
-#endif
+}
+
+QString googleLoginCompatUserAgentFor(const QString &configuredUa)
+{
+    const bool isChromiumUa = configuredUa.contains(QLatin1String("Chrome/"))
+        && !configuredUa.contains(QLatin1String("Firefox/"))
+        && !configuredUa.contains(QLatin1String("NetZacNavigator/"));
+    if (!isChromiumUa)
+        return QString();
+
+    if (configuredUa.contains(QLatin1String("Windows")))
+        return QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0");
+    if (configuredUa.contains(QLatin1String("Macintosh")) || configuredUa.contains(QLatin1String("Mac OS X")))
+        return QStringLiteral("Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0");
+    return QStringLiteral("Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0");
 }
 
 QString normalizeBcp47Tag(const QString &raw)
@@ -1607,6 +1589,7 @@ void NetzacPreferences::apply(QWebEngineProfile *profile) const
     NetzacAdBlocker *blocker = NetzacAdBlocker::instance();
     blocker->install(profile);
     blocker->setAcceptLanguageHeader(acceptLangHeader);
+    blocker->setGoogleLoginUserAgent(googleLoginCompatUserAgentFor(ua));
     blocker->configure(adBlockEnabled, adBlockSubscriptions);
 }
 

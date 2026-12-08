@@ -515,6 +515,109 @@ void installNetzacScripts(QWebEngineProfile *profile, const NetzacPreferences &p
         script.setWorldId(QWebEngineScript::ApplicationWorld);
         scripts->insert(script);
     }
+
+    const QString webAuthnCompatName = QStringLiteral("netzac-webauthn-compat");
+    for (const QWebEngineScript &old : scripts->find(webAuthnCompatName))
+        scripts->remove(old);
+    {
+        // QtWebEngine lacks autofill passkey UI, yet Chromium reports
+        // IsConditionalMediationAvailable() == true and dispatches conditional
+        // GetAssertion calls straight to OS authenticators on page load.
+        // Report conditional/ambient/immediate mediation as unavailable via bound
+        // functions (which preserve "[native code]" on Function.prototype.toString)
+        // while leaving CredentialsContainer.prototype.get/create 100% native.
+        const QString js = QStringLiteral(
+            "(function() {\n"
+            "  if (location.protocol !== 'https:' && location.protocol !== 'http:') return;\n"
+            "  if (typeof PublicKeyCredential === 'undefined') return;\n"
+            "  function defineMethod(target, key, fn, length) {\n"
+            "    if (!target) return;\n"
+            "    var desc = Object.getOwnPropertyDescriptor(target, key);\n"
+            "    if (desc && desc.configurable === false) return;\n"
+            "    try {\n"
+            "      Object.defineProperty(fn, 'name', { value: key, configurable: true });\n"
+            "      if (typeof length === 'number') {\n"
+            "        Object.defineProperty(fn, 'length', { value: length, configurable: true });\n"
+            "      }\n"
+            "    } catch (e) {}\n"
+            "    try {\n"
+            "      Object.defineProperty(target, key, {\n"
+            "        value: fn,\n"
+            "        writable: desc ? !!desc.writable : true,\n"
+            "        enumerable: desc ? !!desc.enumerable : true,\n"
+            "        configurable: desc ? !!desc.configurable : true\n"
+            "      });\n"
+            "    } catch (e) {}\n"
+            "  }\n"
+            "  if (typeof PublicKeyCredential.isConditionalMediationAvailable === 'function') {\n"
+            "    defineMethod(PublicKeyCredential, 'isConditionalMediationAvailable', (function() {\n"
+            "      return Promise.resolve(false);\n"
+            "    }).bind(PublicKeyCredential), 0);\n"
+            "  }\n"
+            "  if (typeof PublicKeyCredential.getClientCapabilities === 'function') {\n"
+            "    var origCaps = PublicKeyCredential.getClientCapabilities;\n"
+            "    defineMethod(PublicKeyCredential, 'getClientCapabilities', (function() {\n"
+            "      var settled = false;\n"
+            "      var self = this;\n"
+            "      return new Promise(function(resolve) {\n"
+            "        function fallback() {\n"
+            "          if (settled) return;\n"
+            "          settled = true;\n"
+            "          function finish(uvpaa) {\n"
+            "            resolve({\n"
+            "              conditionalCreate: false,\n"
+            "              conditionalGet: false,\n"
+            "              conditionalPassiveGet: false,\n"
+            "              hybridTransport: false,\n"
+            "              immediateGet: false,\n"
+            "              relatedOrigins: true,\n"
+            "              userVerifyingPlatformAuthenticator: !!uvpaa\n"
+            "            });\n"
+            "          }\n"
+            "          try {\n"
+            "            if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {\n"
+            "              PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()\n"
+            "                .then(finish, function() { finish(false); });\n"
+            "            } else {\n"
+            "              finish(false);\n"
+            "            }\n"
+            "          } catch (e) {\n"
+            "            finish(false);\n"
+            "          }\n"
+            "        }\n"
+            "        var timer = setTimeout(fallback, 1500);\n"
+            "        try {\n"
+            "          Promise.resolve(origCaps.call(self)).then(function(caps) {\n"
+            "            if (settled) return;\n"
+            "            settled = true;\n"
+            "            clearTimeout(timer);\n"
+            "            var out = (caps && typeof caps === 'object') ? Object.assign({}, caps) : {};\n"
+            "            out.conditionalGet = false;\n"
+            "            out.conditionalCreate = false;\n"
+            "            out.immediateGet = false;\n"
+            "            out.conditionalPassiveGet = false;\n"
+            "            resolve(out);\n"
+            "          }, function() {\n"
+            "            clearTimeout(timer);\n"
+            "            fallback();\n"
+            "          });\n"
+            "        } catch (e) {\n"
+            "          clearTimeout(timer);\n"
+            "          fallback();\n"
+            "        }\n"
+            "      });\n"
+            "    }).bind(PublicKeyCredential), 0);\n"
+            "  }\n"
+            "})();\n");
+
+        QWebEngineScript script;
+        script.setName(webAuthnCompatName);
+        script.setSourceCode(js);
+        script.setInjectionPoint(QWebEngineScript::DocumentCreation);
+        script.setRunsOnSubFrames(true);
+        script.setWorldId(QWebEngineScript::MainWorld);
+        scripts->insert(script);
+    }
 }
 
 void applyAppearanceToPage(QWebEnginePage *page, const NetzacPreferences &prefs)

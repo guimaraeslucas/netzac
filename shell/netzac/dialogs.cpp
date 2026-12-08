@@ -56,6 +56,9 @@
 #include <QWebEngineCookieStore>
 #include <QWebEngineDownloadRequest>
 #include <QWebEngineProfile>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+#include <QWebEngineWebAuthUxRequest>
+#endif
 
 #include <functional>
 
@@ -4014,3 +4017,368 @@ void WelcomeThemeDialog::updateSelectionUi(bool previewTheme)
             applyZacos9Theme(*app, selectedTheme());
     }
 }
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+namespace {
+
+QString webAuthFailureText(
+    QWebEngineWebAuthUxRequest::RequestFailureReason reason,
+    const QString &rpId)
+{
+    using Reason = QWebEngineWebAuthUxRequest::RequestFailureReason;
+    switch (reason) {
+    case Reason::Timeout:
+        return ztr("The security key request for %1 timed out.").arg(rpId);
+    case Reason::KeyNotRegistered:
+        return ztr("This security key is not registered with %1.").arg(rpId);
+    case Reason::KeyAlreadyRegistered:
+        return ztr("This security key is already registered with %1.").arg(rpId);
+    case Reason::SoftPinBlock:
+        return ztr("Too many incorrect PIN attempts. Unplug and reinsert your security key, then try again.");
+    case Reason::HardPinBlock:
+        return ztr("Your security key PIN is blocked due to too many incorrect attempts.");
+    case Reason::AuthenticatorRemovedDuringPinEntry:
+        return ztr("The security key was removed before PIN verification completed.");
+    case Reason::AuthenticatorMissingResidentKeys:
+        return ztr("This security key does not support resident passkeys required by %1.").arg(rpId);
+    case Reason::AuthenticatorMissingUserVerification:
+        return ztr("This security key does not support user verification required by %1.").arg(rpId);
+    case Reason::AuthenticatorMissingLargeBlob:
+        return ztr("This security key does not support large blob storage required by %1.").arg(rpId);
+    case Reason::NoCommonAlgorithms:
+        return ztr("No compatible authentication algorithm was found for %1.").arg(rpId);
+    case Reason::StorageFull:
+        return ztr("Your security key storage is full.");
+    case Reason::UserConsentDenied:
+        return ztr("Security key verification was denied.");
+    case Reason::WinUserCancelled:
+        return ztr("Security key verification was cancelled.");
+    }
+    return ztr("Security key verification failed for %1.").arg(rpId);
+}
+
+}  // namespace
+
+WebAuthDialog::WebAuthDialog(QWebEngineWebAuthUxRequest *request, QWidget *parent)
+    : PlatinumDialog(parent)
+    , m_request(request)
+{
+    setWindowTitle(ztr("Security Key"));
+    setModal(false);
+    setAttribute(Qt::WA_DeleteOnClose, true);
+    setMinimumWidth(380);
+    setMaximumWidth(460);
+
+    auto *lay = new QVBoxLayout(this);
+    lay->setContentsMargins(14, 14, 14, 12);
+    lay->setSpacing(10);
+
+    auto *top = new QHBoxLayout();
+    top->setSpacing(12);
+
+    m_iconLbl = new QLabel(this);
+    m_iconLbl->setPixmap(makeAlertIcon(QStringLiteral("info"), 32));
+    m_iconLbl->setFixedSize(32, 32);
+    top->addWidget(m_iconLbl, 0, Qt::AlignTop);
+
+    auto *textCol = new QVBoxLayout();
+    textCol->setSpacing(4);
+
+    m_headingLbl = new QLabel(this);
+    m_headingLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12, true));
+    m_headingLbl->setWordWrap(true);
+    textCol->addWidget(m_headingLbl);
+
+    m_descLbl = new QLabel(this);
+    m_descLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 10));
+    m_descLbl->setWordWrap(true);
+    textCol->addWidget(m_descLbl);
+
+    top->addLayout(textCol, 1);
+    lay->addLayout(top);
+
+    m_accountList = new QListWidget(this);
+    m_accountList->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 11));
+    m_accountList->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_accountList->setMinimumHeight(88);
+    m_accountList->setMaximumHeight(160);
+    connect(m_accountList, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *) {
+        onConfirmClicked();
+    });
+    lay->addWidget(m_accountList);
+
+    m_pinBox = new QWidget(this);
+    auto *pinLay = new QGridLayout(m_pinBox);
+    pinLay->setContentsMargins(0, 0, 0, 0);
+    pinLay->setHorizontalSpacing(8);
+    pinLay->setVerticalSpacing(6);
+
+    auto *pinLbl = new QLabel(ztr("PIN:"), m_pinBox);
+    pinLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 10));
+    m_pinEdit = new QLineEdit(m_pinBox);
+    m_pinEdit->setEchoMode(QLineEdit::Password);
+    m_pinEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 11));
+    connect(m_pinEdit, &QLineEdit::returnPressed, this, &WebAuthDialog::onConfirmClicked);
+    pinLay->addWidget(pinLbl, 0, 0);
+    pinLay->addWidget(m_pinEdit, 0, 1);
+
+    m_confirmPinLbl = new QLabel(ztr("Confirm PIN:"), m_pinBox);
+    m_confirmPinLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 10));
+    m_confirmPinEdit = new QLineEdit(m_pinBox);
+    m_confirmPinEdit->setEchoMode(QLineEdit::Password);
+    m_confirmPinEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 11));
+    connect(m_confirmPinEdit, &QLineEdit::returnPressed, this, &WebAuthDialog::onConfirmClicked);
+    pinLay->addWidget(m_confirmPinLbl, 1, 0);
+    pinLay->addWidget(m_confirmPinEdit, 1, 1);
+
+    m_pinErrorLbl = new QLabel(m_pinBox);
+    m_pinErrorLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9, true));
+    m_pinErrorLbl->setWordWrap(true);
+    {
+        QPalette errPal = m_pinErrorLbl->palette();
+        const bool dark = (palette().window().color().lightness() < 128);
+        errPal.setColor(QPalette::WindowText, dark ? QColor(QStringLiteral("#ff7766")) : QColor(QStringLiteral("#aa1111")));
+        m_pinErrorLbl->setPalette(errPal);
+    }
+    pinLay->addWidget(m_pinErrorLbl, 2, 0, 1, 2);
+    lay->addWidget(m_pinBox);
+
+    auto *btnRow = new QHBoxLayout();
+    btnRow->setSpacing(6);
+    btnRow->addStretch(1);
+
+    m_cancelBtn = makeDialogButton(ztr("Cancel"), false, this);
+    m_retryBtn = makeDialogButton(ztr("Retry"), true, this);
+    m_okBtn = makeDialogButton(ztr("OK"), true, this);
+
+    connect(m_cancelBtn, &QPushButton::clicked, this, &WebAuthDialog::reject);
+    connect(m_retryBtn, &QPushButton::clicked, this, &WebAuthDialog::onRetryClicked);
+    connect(m_okBtn, &QPushButton::clicked, this, &WebAuthDialog::onConfirmClicked);
+
+    btnRow->addWidget(m_cancelBtn);
+    btnRow->addWidget(m_retryBtn);
+    btnRow->addWidget(m_okBtn);
+    lay->addLayout(btnRow);
+
+    if (m_request) {
+        connect(
+            m_request,
+            &QWebEngineWebAuthUxRequest::stateChanged,
+            this,
+            &WebAuthDialog::updateForState);
+        connect(m_request, &QObject::destroyed, this, [this]() {
+            m_terminal = true;
+            close();
+        });
+        updateForState(m_request->state());
+    } else {
+        m_terminal = true;
+    }
+}
+
+void WebAuthDialog::reject()
+{
+    if (!m_terminal && m_request) {
+        m_terminal = true;
+        m_request->cancel();
+    }
+    PlatinumDialog::reject();
+}
+
+void WebAuthDialog::onConfirmClicked()
+{
+    if (!m_request || m_terminal)
+        return;
+
+    using State = QWebEngineWebAuthUxRequest::WebAuthUxState;
+    const State st = m_request->state();
+    if (st == State::SelectAccount) {
+        QListWidgetItem *item = m_accountList->currentItem();
+        if (!item && m_accountList->count() > 0)
+            item = m_accountList->item(0);
+        if (!item)
+            return;
+        m_request->setSelectedAccount(item->text());
+    } else if (st == State::CollectPin) {
+        const QWebEngineWebAuthPinRequest pin = m_request->pinRequest();
+        const QString pinText = m_pinEdit->text();
+        if (pinText.isEmpty() || (pin.minPinLength > 0 && pinText.size() < pin.minPinLength)) {
+            const int minLen = qMax(1, int(pin.minPinLength));
+            m_pinErrorLbl->setText(ztr("PIN must be at least %1 characters.").arg(minLen));
+            m_pinErrorLbl->show();
+            m_pinEdit->setFocus();
+            adjustSize();
+            return;
+        }
+        if (m_confirmPinEdit->isVisible() && pinText != m_confirmPinEdit->text()) {
+            m_pinErrorLbl->setText(ztr("PINs do not match."));
+            m_pinErrorLbl->show();
+            m_confirmPinEdit->setFocus();
+            m_confirmPinEdit->selectAll();
+            adjustSize();
+            return;
+        }
+        m_request->setPin(pinText);
+    }
+}
+
+void WebAuthDialog::onRetryClicked()
+{
+    if (!m_request || m_terminal)
+        return;
+    m_request->retry();
+}
+
+void WebAuthDialog::updateForState(QWebEngineWebAuthUxRequest::WebAuthUxState state)
+{
+    if (!m_request || m_terminal)
+        return;
+
+    using State = QWebEngineWebAuthUxRequest::WebAuthUxState;
+    using PinReason = QWebEngineWebAuthUxRequest::PinEntryReason;
+    using PinError = QWebEngineWebAuthUxRequest::PinEntryError;
+    using FailureReason = QWebEngineWebAuthUxRequest::RequestFailureReason;
+
+    const QString rpId = m_request->relyingPartyId().trimmed().isEmpty()
+        ? ztr("this site")
+        : m_request->relyingPartyId().trimmed();
+
+    m_showOnCurrentState = false;
+    m_iconLbl->setPixmap(makeAlertIcon(QStringLiteral("info"), 32));
+    m_accountList->hide();
+    m_pinBox->hide();
+    m_okBtn->hide();
+    m_retryBtn->hide();
+    m_cancelBtn->show();
+    m_okBtn->setDefault(false);
+    m_retryBtn->setDefault(false);
+    m_cancelBtn->setDefault(false);
+
+    switch (state) {
+    case State::NotStarted:
+        hide();
+        return;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+    case State::Discovery:
+#if defined(Q_OS_WIN)
+        // Windows presents its own native Windows Security / Windows Hello dialog.
+        hide();
+        return;
+#else
+        m_headingLbl->setText(ztr("Security Key"));
+        m_descLbl->setText(ztr("Insert and touch your security key to sign in to %1.").arg(rpId));
+        m_showOnCurrentState = true;
+        break;
+#endif
+#endif
+    case State::FinishTokenCollection:
+        m_headingLbl->setText(ztr("Touch Security Key"));
+        m_descLbl->setText(ztr("Touch your security key to complete verification for %1.").arg(rpId));
+        m_showOnCurrentState = true;
+        break;
+
+    case State::SelectAccount: {
+        m_headingLbl->setText(ztr("Choose Passkey Account"));
+        m_descLbl->setText(ztr("Select an account to sign in to %1:").arg(rpId));
+        m_accountList->clear();
+        const QStringList names = m_request->userNames();
+        for (const QString &name : names)
+            m_accountList->addItem(name);
+        if (m_accountList->count() > 0)
+            m_accountList->setCurrentRow(0);
+        m_accountList->show();
+        m_okBtn->show();
+        m_okBtn->setDefault(true);
+        m_showOnCurrentState = true;
+        break;
+    }
+
+    case State::CollectPin: {
+        const QWebEngineWebAuthPinRequest pin = m_request->pinRequest();
+        const bool needConfirm = (pin.reason == PinReason::Set || pin.reason == PinReason::Change);
+        if (pin.reason == PinReason::Set) {
+            m_headingLbl->setText(ztr("Create Security Key PIN"));
+            m_descLbl->setText(ztr("Set a new PIN for your security key on %1.").arg(rpId));
+        } else if (pin.reason == PinReason::Change) {
+            m_headingLbl->setText(ztr("Change Security Key PIN"));
+            m_descLbl->setText(ztr("Enter a new PIN for your security key on %1.").arg(rpId));
+        } else {
+            m_headingLbl->setText(ztr("Enter Security Key PIN"));
+            m_descLbl->setText(ztr("Enter the PIN for your security key to sign in to %1.").arg(rpId));
+        }
+
+        m_pinEdit->clear();
+        m_confirmPinEdit->clear();
+        m_confirmPinLbl->setVisible(needConfirm);
+        m_confirmPinEdit->setVisible(needConfirm);
+
+        QString errMsg;
+        switch (pin.error) {
+        case PinError::NoError:
+            break;
+        case PinError::InternalUvLocked:
+            errMsg = ztr("Verification is locked on this device.");
+            break;
+        case PinError::WrongPin:
+            errMsg = (pin.remainingAttempts > 0)
+                ? ztr("Incorrect PIN. Remaining attempts: %1").arg(pin.remainingAttempts)
+                : ztr("Incorrect PIN.");
+            break;
+        case PinError::TooShort:
+            errMsg = ztr("PIN must be at least %1 characters.").arg(qMax(1, int(pin.minPinLength)));
+            break;
+        case PinError::InvalidCharacters:
+            errMsg = ztr("The PIN contains invalid characters.");
+            break;
+        case PinError::SameAsCurrentPin:
+            errMsg = ztr("The new PIN must be different from the current PIN.");
+            break;
+        }
+        m_pinErrorLbl->setText(errMsg);
+        m_pinErrorLbl->setVisible(!errMsg.isEmpty());
+
+        m_pinBox->show();
+        m_okBtn->show();
+        m_okBtn->setDefault(true);
+        m_showOnCurrentState = true;
+        break;
+    }
+
+    case State::RequestFailed: {
+        const FailureReason reason = m_request->requestFailureReason();
+        if (reason == FailureReason::WinUserCancelled) {
+            m_terminal = true;
+            m_request->cancel();
+            close();
+            return;
+        }
+        m_iconLbl->setPixmap(makeAlertIcon(QStringLiteral("warning"), 32));
+        m_headingLbl->setText(ztr("Security Key Error"));
+        m_descLbl->setText(webAuthFailureText(reason, rpId));
+        m_retryBtn->show();
+        m_retryBtn->setDefault(true);
+        m_showOnCurrentState = true;
+        break;
+    }
+
+    case State::Completed:
+    case State::Cancelled:
+        m_terminal = true;
+        close();
+        return;
+    }
+
+    if (m_showOnCurrentState) {
+        adjustSize();
+        if (!isVisible()) {
+            show();
+            raise();
+            activateWindow();
+        }
+        if (state == State::CollectPin)
+            m_pinEdit->setFocus();
+        else if (state == State::SelectAccount)
+            m_accountList->setFocus();
+    }
+}
+#endif

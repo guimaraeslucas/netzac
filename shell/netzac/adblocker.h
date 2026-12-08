@@ -29,6 +29,7 @@ public:
 
     void install(QWebEngineProfile *profile);
     void setAcceptLanguageHeader(const QString &header);
+    void setGoogleLoginUserAgent(const QString &userAgent);
     void configure(bool enabled, const QStringList &subscriptionUrls);
 
     bool isEnabled() const;
@@ -83,6 +84,7 @@ private:
     mutable QMutex m_mutex;
     std::shared_ptr<const RuleSnapshot> m_snapshot;
     QByteArray m_acceptLanguageHeader;
+    QByteArray m_googleLoginUserAgent;
     bool m_enabled = false;
 
     QStringList m_subscriptionUrls;

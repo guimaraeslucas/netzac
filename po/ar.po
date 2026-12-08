@@ -2220,3 +2220,155 @@ msgstr "فتح في تبويب"
 #: shell/netzac/netzacwindow.cpp
 msgid "Search with %1..."
 msgstr "ابحث باستخدام %1..."
+
+#: shell/netzac/dialogs.cpp
+msgid "The security key request for %1 timed out."
+msgstr "انتهت مهلة طلب مفتاح الأمان لـ %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key is not registered with %1."
+msgstr "مفتاح الأمان هذا غير مسجل لدى %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key is already registered with %1."
+msgstr "مفتاح الأمان هذا مسجل بالفعل لدى %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Too many incorrect PIN attempts. Unplug and reinsert your security key, then try again."
+msgstr "محاولات إدخال رمز PIN خاطئة كثيرة جدًا. افصل مفتاح الأمان وأعد توصيله، ثم حاول مرة أخرى."
+
+#: shell/netzac/dialogs.cpp
+msgid "Your security key PIN is blocked due to too many incorrect attempts."
+msgstr "تم حظر رمز PIN الخاص بمفتاح الأمان بسبب كثرة المحاولات الخاطئة."
+
+#: shell/netzac/dialogs.cpp
+msgid "The security key was removed before PIN verification completed."
+msgstr "تمت إزالة مفتاح الأمان قبل اكتمال التحقق من رمز PIN."
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key does not support resident passkeys required by %1."
+msgstr "مفتاح الأمان هذا لا يدعم مفاتيح المرور المقيمة المطلوبة من %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key does not support user verification required by %1."
+msgstr "مفتاح الأمان هذا لا يدعم التحقق من المستخدم المطلوب من %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "This security key does not support large blob storage required by %1."
+msgstr "مفتاح الأمان هذا لا يدعم تخزين البيانات الكبير المطلوب من %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "No compatible authentication algorithm was found for %1."
+msgstr "لم يتم العثور على خوارزمية مصادقة متوافقة لـ %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Your security key storage is full."
+msgstr "مساحة تخزين مفتاح الأمان ممتلئة."
+
+#: shell/netzac/dialogs.cpp
+msgid "Security key verification was denied."
+msgstr "تم رفض التحقق من مفتاح الأمان."
+
+#: shell/netzac/dialogs.cpp
+msgid "Security key verification was cancelled."
+msgstr "تم إلغاء التحقق من مفتاح الأمان."
+
+#: shell/netzac/dialogs.cpp
+msgid "Security key verification failed for %1."
+msgstr "فشل التحقق من مفتاح الأمان لـ %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Security Key"
+msgstr "مفتاح الأمان"
+
+#: shell/netzac/dialogs.cpp
+msgid "PIN:"
+msgstr "رمز PIN:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Confirm PIN:"
+msgstr "تأكيد رمز PIN:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Retry"
+msgstr "إعادة المحاولة"
+
+#: shell/netzac/dialogs.cpp
+msgid "PIN must be at least %1 characters."
+msgstr "يجب أن يتكون رمز PIN من %1 أحرف على الأقل."
+
+#: shell/netzac/dialogs.cpp
+msgid "PINs do not match."
+msgstr "رمزا PIN غير متطابقين."
+
+#: shell/netzac/dialogs.cpp
+msgid "this site"
+msgstr "هذا الموقع"
+
+#: shell/netzac/dialogs.cpp
+msgid "Insert and touch your security key to sign in to %1."
+msgstr "أدخل مفتاح الأمان والمسه لتسجيل الدخول إلى %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Touch Security Key"
+msgstr "المس مفتاح الأمان"
+
+#: shell/netzac/dialogs.cpp
+msgid "Touch your security key to complete verification for %1."
+msgstr "المس مفتاح الأمان لإكمال التحقق لـ %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Choose Passkey Account"
+msgstr "اختر حساب مفتاح المرور"
+
+#: shell/netzac/dialogs.cpp
+msgid "Select an account to sign in to %1:"
+msgstr "حدد حسابًا لتسجيل الدخول إلى %1:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Create Security Key PIN"
+msgstr "إنشاء رمز PIN لمفتاح الأمان"
+
+#: shell/netzac/dialogs.cpp
+msgid "Set a new PIN for your security key on %1."
+msgstr "عيّن رمز PIN جديدًا لمفتاح الأمان الخاص بك على %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Change Security Key PIN"
+msgstr "تغيير رمز PIN لمفتاح الأمان"
+
+#: shell/netzac/dialogs.cpp
+msgid "Enter a new PIN for your security key on %1."
+msgstr "أدخل رمز PIN جديدًا لمفتاح الأمان الخاص بك على %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Enter Security Key PIN"
+msgstr "أدخل رمز PIN لمفتاح الأمان"
+
+#: shell/netzac/dialogs.cpp
+msgid "Enter the PIN for your security key to sign in to %1."
+msgstr "أدخل رمز PIN لمفتاح الأمان لتسجيل الدخول إلى %1."
+
+#: shell/netzac/dialogs.cpp
+msgid "Verification is locked on this device."
+msgstr "تم قفل التحقق على هذا الجهاز."
+
+#: shell/netzac/dialogs.cpp
+msgid "Incorrect PIN. Remaining attempts: %1"
+msgstr "رمز PIN غير صحيح. المحاولات المتبقية: %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Incorrect PIN."
+msgstr "رمز PIN غير صحيح."
+
+#: shell/netzac/dialogs.cpp
+msgid "The PIN contains invalid characters."
+msgstr "يحتوي رمز PIN على أحرف غير صالحة."
+
+#: shell/netzac/dialogs.cpp
+msgid "The new PIN must be different from the current PIN."
+msgstr "يجب أن يكون رمز PIN الجديد مختلفًا عن رمز PIN الحالي."
+
+#: shell/netzac/dialogs.cpp
+msgid "Security Key Error"
+msgstr "خطأ في مفتاح الأمان"

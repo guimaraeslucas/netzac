@@ -59,6 +59,9 @@
 #include <QWebEngineProfile>
 #include <QWebEngineScript>
 #include <QWebEngineSettings>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+#include <QWebEngineWebAuthUxRequest>
+#endif
 
 #include <functional>
 #include <memory>
@@ -1898,6 +1901,9 @@ void NetzacWindow::setSitesSidebarExpanded(bool expanded, int itemIndex)
         sbPage->settings()->setAttribute(QWebEngineSettings::ErrorPageEnabled, false);
         m_prefs.applyFontSettings(sbPage->settings());
         m_sitesSidebarView->setPage(sbPage);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+        connect(sbPage, &QWebEnginePage::webAuthUxRequested, this, &NetzacWindow::handleWebAuthUxRequested);
+#endif
         m_sitesSidebarView->setWindowCreator([this](QWebEnginePage::WebWindowType type) {
             return createBrowserWindow(m_sitesSidebarView, type);
         });
@@ -2525,6 +2531,9 @@ void NetzacWindow::connectTabSignals(NetzacWebView *view, NetzacWebPage *page, C
         [this, view, page](QWebEngineFullScreenRequest request) {
             handleFullScreenRequested(view, page, request);
         });
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+    connect(page, &QWebEnginePage::webAuthUxRequested, this, &NetzacWindow::handleWebAuthUxRequested);
+#endif
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     connect(page, &QWebEnginePage::permissionRequested, this, &NetzacWindow::handlePermissionRequested);
 #else
@@ -4514,6 +4523,27 @@ void NetzacWindow::handleWebPermissionRequest(
     dlg->raise();
     dlg->activateWindow();
 }
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+void NetzacWindow::handleWebAuthUxRequested(QWebEngineWebAuthUxRequest *request)
+{
+    if (!request)
+        return;
+
+    if (m_webAuthDialog) {
+        m_webAuthDialog->close();
+        m_webAuthDialog.clear();
+    }
+
+    if (request->state() == QWebEngineWebAuthUxRequest::WebAuthUxState::RequestFailed
+        && request->requestFailureReason() == QWebEngineWebAuthUxRequest::RequestFailureReason::WinUserCancelled) {
+        request->cancel();
+        return;
+    }
+
+    m_webAuthDialog = new WebAuthDialog(request, this);
+}
+#endif
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 void NetzacWindow::handlePermissionRequested(QWebEnginePermission permission)

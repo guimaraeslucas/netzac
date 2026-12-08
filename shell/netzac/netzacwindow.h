@@ -44,6 +44,10 @@ class QStatusBar;
 class QVBoxLayout;
 class QWebEngineProfile;
 class QWebEngineView;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+class QWebEngineWebAuthUxRequest;
+class WebAuthDialog;
+#endif
 struct WebContextMenuData;
 
 class CollapsibleToolbar;
@@ -236,6 +240,9 @@ private:
         const QUrl &origin,
         NetzacPreferences::PermissionType type,
         std::function<void(bool)> responder);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+    void handleWebAuthUxRequested(QWebEngineWebAuthUxRequest *request);
+#endif
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     void handlePermissionRequested(QWebEnginePermission permission);
 #else
@@ -289,6 +296,9 @@ private:
     QTimer m_discardTimer;
     QTimer m_bgTabSweepTimer;
     QMap<QPair<QString, int>, QVector<std::function<void(bool)>>> m_pendingPermissionCallbacks;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+    QPointer<WebAuthDialog> m_webAuthDialog;
+#endif
     QAction *m_actCalmMode = nullptr;
     QAction *m_actStopMenu = nullptr;
     QAction *m_actFullScreen = nullptr;

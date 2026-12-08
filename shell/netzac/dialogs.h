@@ -13,6 +13,10 @@
 #include <QUrl>
 #include <QVector>
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+#include <QWebEngineWebAuthUxRequest>
+#endif
+
 class QButtonGroup;
 class QCheckBox;
 class QComboBox;
@@ -411,3 +415,38 @@ private:
     QWidget *m_zacos9Panel = nullptr;
     QWidget *m_systemPanel = nullptr;
 };
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+class WebAuthDialog : public PlatinumDialog {
+    Q_OBJECT
+
+public:
+    explicit WebAuthDialog(QWebEngineWebAuthUxRequest *request, QWidget *parent = nullptr);
+
+    bool shouldShowInitially() const { return m_showOnCurrentState; }
+
+public slots:
+    void reject() override;
+
+private:
+    void updateForState(QWebEngineWebAuthUxRequest::WebAuthUxState state);
+    void onConfirmClicked();
+    void onRetryClicked();
+
+    QPointer<QWebEngineWebAuthUxRequest> m_request;
+    bool m_terminal = false;
+    bool m_showOnCurrentState = false;
+    QLabel *m_iconLbl = nullptr;
+    QLabel *m_headingLbl = nullptr;
+    QLabel *m_descLbl = nullptr;
+    QListWidget *m_accountList = nullptr;
+    QWidget *m_pinBox = nullptr;
+    QLineEdit *m_pinEdit = nullptr;
+    QLabel *m_confirmPinLbl = nullptr;
+    QLineEdit *m_confirmPinEdit = nullptr;
+    QLabel *m_pinErrorLbl = nullptr;
+    QPushButton *m_okBtn = nullptr;
+    QPushButton *m_retryBtn = nullptr;
+    QPushButton *m_cancelBtn = nullptr;
+};
+#endif
