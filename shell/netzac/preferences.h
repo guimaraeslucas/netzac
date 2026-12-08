@@ -1,6 +1,7 @@
 #pragma once
 
 #include "calmmode.h"
+#include "terminalconfig.h"
 
 #include <QMap>
 #include <QObject>
@@ -149,6 +150,7 @@ struct NetzacPreferences {
     QString fixedFont;
     int defaultFontSize = 16;
     CalmConfig calm;
+    TerminalSettings terminal;
 
     QVector<PersonalToolbarItem> personalToolbar;
     bool showSitesSidebar = true;

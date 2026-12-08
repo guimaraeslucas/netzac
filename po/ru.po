@@ -2372,3 +2372,63 @@ msgstr "Новый PIN-код должен отличаться от текущ�
 #: shell/netzac/dialogs.cpp
 msgid "Security Key Error"
 msgstr "Ошибка ключа безопасности"
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal"
+msgstr "Терминал"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Clear"
+msgstr "Очистить"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Restart Terminal"
+msgstr "Перезапустить терминал"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Terminal Settings..."
+msgstr "Настройки терминала..."
+
+#: shell/netzac/terminalbridge.cpp
+msgid "[Process exited with code %1 — press Enter to restart]"
+msgstr "[Процесс завершился с кодом %1 — нажмите Enter для перезапуска]"
+
+#: shell/netzac/terminalbridge.cpp
+msgid "Failed to start shell: %1"
+msgstr "Не удалось запустить оболочку: %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Command:"
+msgstr "Команда оболочки:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Executable (leave empty for OS default):"
+msgstr "Исполняемый файл оболочки (оставьте пустым для значения по умолчанию):"
+
+#: shell/netzac/dialogs.cpp
+msgid "Select Shell Executable"
+msgstr "Выбрать исполняемый файл оболочки"
+
+#: shell/netzac/dialogs.cpp
+msgid "Default on this system: %1"
+msgstr "По умолчанию в этой системе: %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Startup Flags:"
+msgstr "Флаги запуска:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Arguments passed to the shell on startup (e.g. -l). Parsed with shell quoting rules."
+msgstr "Аргументы, передаваемые оболочке при запуске (например, -l). Разбираются по правилам кавычек оболочки."
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal Font:"
+msgstr "Шрифт терминала:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Font Family:"
+msgstr "Семейство шрифтов:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Restart active terminal sessions when shell or flags change"
+msgstr "Перезапускать активные сеансы терминала при изменении оболочки или флагов"

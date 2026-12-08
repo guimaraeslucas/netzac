@@ -2372,3 +2372,63 @@ msgstr "Le nouveau code PIN doit être différent du code PIN actuel."
 #: shell/netzac/dialogs.cpp
 msgid "Security Key Error"
 msgstr "Erreur de clé de sécurité"
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal"
+msgstr "Terminal"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Clear"
+msgstr "Effacer"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Restart Terminal"
+msgstr "Redémarrer le terminal"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Terminal Settings..."
+msgstr "Paramètres du terminal..."
+
+#: shell/netzac/terminalbridge.cpp
+msgid "[Process exited with code %1 — press Enter to restart]"
+msgstr "[Le processus s'est terminé avec le code %1 — appuyez sur Entrée pour redémarrer]"
+
+#: shell/netzac/terminalbridge.cpp
+msgid "Failed to start shell: %1"
+msgstr "Impossible de démarrer le shell : %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Command:"
+msgstr "Commande du shell :"
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Executable (leave empty for OS default):"
+msgstr "Exécutable du shell (laisser vide pour celui du système) :"
+
+#: shell/netzac/dialogs.cpp
+msgid "Select Shell Executable"
+msgstr "Sélectionner l'exécutable du shell"
+
+#: shell/netzac/dialogs.cpp
+msgid "Default on this system: %1"
+msgstr "Par défaut sur ce système : %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Startup Flags:"
+msgstr "Options de démarrage :"
+
+#: shell/netzac/dialogs.cpp
+msgid "Arguments passed to the shell on startup (e.g. -l). Parsed with shell quoting rules."
+msgstr "Arguments passés au shell au démarrage (ex. -l). Analysés selon les règles de guillemets du shell."
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal Font:"
+msgstr "Police du terminal :"
+
+#: shell/netzac/dialogs.cpp
+msgid "Font Family:"
+msgstr "Famille de polices :"
+
+#: shell/netzac/dialogs.cpp
+msgid "Restart active terminal sessions when shell or flags change"
+msgstr "Redémarrer les sessions de terminal actives lorsque le shell ou les options changent"

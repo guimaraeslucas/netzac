@@ -5,9 +5,11 @@
 #include <QApplication>
 #include <QContextMenuEvent>
 #include <QDir>
+#include <QEvent>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QKeyEvent>
 #include <QPalette>
 #include <QPointer>
 #include <QTimer>
@@ -780,9 +782,16 @@ bool NetzacWebPage::acceptNavigationRequest(
         resetContextMenuPrevented();
         const QString urlStr = url.toString();
         const QString scheme = url.scheme().toLower();
+        if (urlStr.compare(QLatin1String("about:terminal"), Qt::CaseInsensitive) == 0
+            || (urlStr == QLatin1String("qrc:///terminal/terminal.html")
+                && type == NavigationTypeBackForward)) {
+            emit aboutTerminalRequested();
+            return false;
+        }
         if (m_isBuiltInPage) {
             const bool stillBuiltinDoc = (type != NavigationTypeLinkClicked)
                 && (urlStr == QLatin1String("https://localhost/")
+                    || urlStr == QLatin1String("qrc:///terminal/terminal.html")
                     || scheme == QLatin1String("data")
                     || scheme == QLatin1String("about"));
             if (!stillBuiltinDoc)
@@ -801,6 +810,30 @@ NetzacWebView::NetzacWebView(QWidget *parent)
 void NetzacWebView::setWindowCreator(WindowCreator creator)
 {
     m_windowCreator = std::move(creator);
+}
+
+void NetzacWebView::setTerminalMode(bool enabled)
+{
+    m_terminalMode = enabled;
+}
+
+bool NetzacWebView::event(QEvent *event)
+{
+    if (m_terminalMode && event && event->type() == QEvent::ShortcutOverride) {
+        auto *ke = static_cast<QKeyEvent *>(event);
+        const Qt::KeyboardModifiers mods = ke->modifiers();
+        const int key = ke->key();
+        const bool ctrlOnly = (mods == Qt::ControlModifier);
+        const bool ctrlShift = (mods == (Qt::ControlModifier | Qt::ShiftModifier));
+        const bool noMods = (mods == Qt::NoModifier);
+        if ((noMods && key == Qt::Key_Escape)
+            || (ctrlShift && (key == Qt::Key_C || key == Qt::Key_V))
+            || (ctrlOnly && key != Qt::Key_F11 && key != Qt::Key_F12)) {
+            ke->accept();
+            return true;
+        }
+    }
+    return QWebEngineView::event(event);
 }
 
 QWebEngineView *NetzacWebView::createWindow(QWebEnginePage::WebWindowType type)

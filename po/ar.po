@@ -2372,3 +2372,63 @@ msgstr "يجب أن يكون رمز PIN الجديد مختلفًا عن رمز 
 #: shell/netzac/dialogs.cpp
 msgid "Security Key Error"
 msgstr "خطأ في مفتاح الأمان"
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal"
+msgstr "الطرفية"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Clear"
+msgstr "مسح"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Restart Terminal"
+msgstr "إعادة تشغيل الطرفية"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Terminal Settings..."
+msgstr "إعدادات الطرفية..."
+
+#: shell/netzac/terminalbridge.cpp
+msgid "[Process exited with code %1 — press Enter to restart]"
+msgstr "[انتهت العملية بالرمز %1 — اضغط على Enter لإعادة التشغيل]"
+
+#: shell/netzac/terminalbridge.cpp
+msgid "Failed to start shell: %1"
+msgstr "تعذر بدء الصدفة: %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Command:"
+msgstr "أمر الصدفة:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Executable (leave empty for OS default):"
+msgstr "ملف الصدفة التنفيذي (اتركه فارغًا للافتراضي للنظام):"
+
+#: shell/netzac/dialogs.cpp
+msgid "Select Shell Executable"
+msgstr "اختر ملف الصدفة التنفيذي"
+
+#: shell/netzac/dialogs.cpp
+msgid "Default on this system: %1"
+msgstr "الافتراضي في هذا النظام: %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Startup Flags:"
+msgstr "رايات بدء التشغيل:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Arguments passed to the shell on startup (e.g. -l). Parsed with shell quoting rules."
+msgstr "المعاملات الممررة إلى الصدفة عند بدء التشغيل (مثل -l). تُحلل وفق قواعد الاقتباس."
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal Font:"
+msgstr "خط الطرفية:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Font Family:"
+msgstr "عائلة الخط:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Restart active terminal sessions when shell or flags change"
+msgstr "إعادة تشغيل جلسات الطرفية النشطة عند تغيير الصدفة أو الرايات"

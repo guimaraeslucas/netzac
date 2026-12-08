@@ -106,6 +106,7 @@ class PreferencesDialog : public PlatinumDialog {
 
 public:
     static constexpr int kCategorySitesSidebar = 5;
+    static constexpr int kCategoryTerminal = 13;
 
     PreferencesDialog(
         const NetzacPreferences &prefs,
@@ -114,6 +115,7 @@ public:
 
     NetzacPreferences preferences() const;
     bool didResetAll() const { return m_resetRequested; }
+    bool shouldRestartTerminals() const;
     void selectCategory(int index);
 
 private:
@@ -130,6 +132,7 @@ private:
     QWidget *buildProxiesPage();
     QWidget *buildUserAgentPage();
     QWidget *buildAdBlockerPage();
+    QWidget *buildTerminalPage();
     void updateProxyControlsEnabled();
     void refreshAdBlockList();
     void addAdBlockListUrl();
@@ -251,6 +254,13 @@ private:
     QPushButton *m_adBlockRemoveBtn = nullptr;
     QPushButton *m_adBlockDefaultsBtn = nullptr;
     QPushButton *m_adBlockUpdateBtn = nullptr;
+
+    // Terminal
+    QLineEdit *m_termExecEdit = nullptr;
+    QLineEdit *m_termFlagsEdit = nullptr;
+    QComboBox *m_termFontCombo = nullptr;
+    QSpinBox *m_termFontSizeSpin = nullptr;
+    QCheckBox *m_termRestartOnApplyChk = nullptr;
 };
 
 class DownloadDialog : public PlatinumDialog {

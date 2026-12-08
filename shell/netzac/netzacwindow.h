@@ -3,6 +3,7 @@
 #include "calmmode.h"
 #include "history.h"
 #include "preferences.h"
+#include "terminalbridge.h"
 
 #include <QMainWindow>
 #include <QIcon>
@@ -167,6 +168,8 @@ private:
         QString title;
         QIcon icon;
         bool showingBuiltin = false;
+        bool showingTerminal = false;
+        QPointer<TerminalBridge> terminalBridge;
         bool showingErrorPage = false;
         bool loadingErrorPage = false;
         bool isLoading = false;
@@ -217,6 +220,17 @@ private:
     void connectTabSignals(NetzacWebView *view, NetzacWebPage *page, CalmModeController *calm);
     void updateNavStates();
     void loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrl);
+    void attachTerminalToPage(
+        NetzacWebPage *page,
+        NetzacWebView *view,
+        QPointer<TerminalBridge> *outBridge);
+    void detachTerminalFromPage(
+        NetzacWebPage *page,
+        NetzacWebView *view,
+        QPointer<TerminalBridge> *bridgeSlot);
+    void loadTerminalInSitesSidebar();
+    void applyTerminalSettingsToAll(const TerminalSettings &settings, bool restartIfShellChanged);
+    void showTerminalContextMenu(NetzacWebView *view, const QPoint &globalPos, bool isSitesSidebar);
     void showErrorPage(BrowserTab *tab, const QUrl &failedUrl, int errorCode, const QString &errorString);
     void buildNavHistoryMenu(QMenu &menu, bool back);
     void buildCalmModeMenu(QMenu &menu);
@@ -355,12 +369,15 @@ private:
     QLabel *m_sitesSidebarTitle = nullptr;
     QWidget *m_sitesSidebarViewportHost = nullptr;
     NetzacWebView *m_sitesSidebarView = nullptr;
+    QPointer<TerminalBridge> m_sitesSidebarTerminalBridge;
+    bool m_sitesSidebarShowingTerminal = false;
     PlatinumSitesSidebarRail *m_sitesSidebarRail = nullptr;
     bool m_sitesSidebarExpanded = false;
     int m_sitesSidebarActiveIndex = -1;
 
     std::shared_ptr<QWebEngineProfile> m_privateProfile;
     bool m_initialChromeFlushDone = false;
+    bool m_pendingTerminalRestart = false;
 
     QStatusBar *m_status = nullptr;
     PlatinumMiniIconButton *m_statusSecurity = nullptr;

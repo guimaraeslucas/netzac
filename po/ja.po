@@ -2372,3 +2372,63 @@ msgstr "新しい PIN は現在の PIN と異なるものにする必要があ�
 #: shell/netzac/dialogs.cpp
 msgid "Security Key Error"
 msgstr "セキュリティキーエラー"
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal"
+msgstr "ターミナル"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Clear"
+msgstr "クリア"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Restart Terminal"
+msgstr "ターミナルを再起動"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Terminal Settings..."
+msgstr "ターミナル設定..."
+
+#: shell/netzac/terminalbridge.cpp
+msgid "[Process exited with code %1 — press Enter to restart]"
+msgstr "[プロセスがコード %1 で終了しました — Enter キーで再起動]"
+
+#: shell/netzac/terminalbridge.cpp
+msgid "Failed to start shell: %1"
+msgstr "シェルの起動に失敗しました: %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Command:"
+msgstr "シェルコマンド:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Executable (leave empty for OS default):"
+msgstr "シェル実行ファイル (空欄で OS の既定値):"
+
+#: shell/netzac/dialogs.cpp
+msgid "Select Shell Executable"
+msgstr "シェル実行ファイルを選択"
+
+#: shell/netzac/dialogs.cpp
+msgid "Default on this system: %1"
+msgstr "このシステムの既定値: %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Startup Flags:"
+msgstr "起動フラグ:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Arguments passed to the shell on startup (e.g. -l). Parsed with shell quoting rules."
+msgstr "起動時にシェルへ渡す引数 (例: -l)。シェルの引用規則に従って解析されます。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal Font:"
+msgstr "ターミナルフォント:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Font Family:"
+msgstr "フォントファミリー:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Restart active terminal sessions when shell or flags change"
+msgstr "シェルまたはフラグの変更時にアクティブなターミナルセッションを再起動する"

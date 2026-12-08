@@ -908,6 +908,26 @@ QPixmap makeMiniIcon(const QString &name, int size)
             p.setPen(plum);
             p.drawLine(3, 10, 7, 10);
         }
+    } else if (name == QLatin1String("terminal")) {
+        // Platinum terminal window in Netzac purple/pink ramp with crisp >_ prompt
+        p.setPen(black);
+        p.setBrush(QColor(QStringLiteral("#221833")));
+        p.drawRect(1, 1, 11, 11);
+        p.fillRect(2, 2, 10, 2, purple);
+        p.setPen(pinkLight);
+        p.drawLine(2, 2, 11, 2);
+        p.setPen(black);
+        p.drawLine(2, 4, 11, 4);
+        p.setPen(purpleDark);
+        p.drawLine(11, 5, 11, 11);
+        p.drawLine(2, 11, 11, 11);
+        p.setPen(pinkSoft);
+        p.drawPoint(3, 6);
+        p.drawPoint(4, 7);
+        p.drawPoint(5, 8);
+        p.drawPoint(4, 9);
+        p.drawPoint(3, 10);
+        p.drawLine(7, 10, 9, 10);
     }
 
     p.end();

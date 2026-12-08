@@ -441,6 +441,7 @@ PreferencesDialog::PreferencesDialog(
     m_categoryList->addItem(ztr("Proxies"));
     m_categoryList->addItem(ztr("User Agent"));
     m_categoryList->addItem(ztr("Ad Blocker"));
+    m_categoryList->addItem(ztr("Terminal"));
     leftCol->addWidget(m_categoryList, 1);
     mainRow->addLayout(leftCol);
 
@@ -471,6 +472,7 @@ PreferencesDialog::PreferencesDialog(
     m_stack->addWidget(buildProxiesPage());
     m_stack->addWidget(buildUserAgentPage());
     m_stack->addWidget(buildAdBlockerPage());
+    m_stack->addWidget(buildTerminalPage());
     rightCol->addWidget(m_stack, 1);
     mainRow->addLayout(rightCol, 1);
 
@@ -1603,7 +1605,8 @@ QWidget *PreferencesDialog::buildSitesSidebarPage(const QString &currentUrl)
     QPushButton *remBtn = makeDialogButton(ztr("Remove"), false, page);
     const QString trimmedCur = currentUrl.trimmed();
     const bool hasHttpCur = trimmedCur.startsWith(QLatin1String("http://"), Qt::CaseInsensitive)
-        || trimmedCur.startsWith(QLatin1String("https://"), Qt::CaseInsensitive);
+        || trimmedCur.startsWith(QLatin1String("https://"), Qt::CaseInsensitive)
+        || trimmedCur.startsWith(QLatin1String("about:"), Qt::CaseInsensitive);
     addCurBtn->setEnabled(hasHttpCur);
 
     connect(addBtn, &QPushButton::clicked, page, [this, refreshList]() {
@@ -2446,7 +2449,132 @@ NetzacPreferences PreferencesDialog::preferences() const
 
     out.adBlockEnabled = m_adBlockChk->isChecked();
     out.adBlockSubscriptions = m_adBlockUrls;
+
+    if (m_termExecEdit)
+        out.terminal.executable = m_termExecEdit->text().trimmed();
+    if (m_termFlagsEdit)
+        out.terminal.flags = m_termFlagsEdit->text();
+    if (m_termFontCombo)
+        out.terminal.fontFamily = m_termFontCombo->currentData().toString().trimmed();
+    if (m_termFontSizeSpin)
+        out.terminal.fontSize = qBound(8, m_termFontSizeSpin->value(), 32);
     return out;
+}
+
+bool PreferencesDialog::shouldRestartTerminals() const
+{
+    return m_termRestartOnApplyChk && m_termRestartOnApplyChk->isChecked();
+}
+
+QWidget *PreferencesDialog::buildTerminalPage()
+{
+    auto *page = new QWidget(this);
+    auto *lay = new QVBoxLayout(page);
+    lay->setContentsMargins(6, 4, 6, 4);
+    lay->setSpacing(8);
+
+    auto *shellHdr = new QLabel(ztr("Shell Command:"), page);
+    shellHdr->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12, true));
+    lay->addWidget(shellHdr);
+
+    lay->addWidget(new QLabel(ztr("Shell Executable (leave empty for OS default):"), page));
+    auto *execRow = new QHBoxLayout();
+    execRow->setSpacing(6);
+    m_termExecEdit = new QLineEdit(m_prefs.terminal.executable, page);
+    m_termExecEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
+    m_termExecEdit->setPlaceholderText(TerminalSettings::defaultExecutable());
+    execRow->addWidget(m_termExecEdit, 1);
+
+    QPushButton *browseBtn = makeDialogButton(ztr("Browse..."), false, page);
+    connect(browseBtn, &QPushButton::clicked, page, [this]() {
+        const QString startDir = m_termExecEdit->text().trimmed().isEmpty()
+            ? QDir::homePath()
+            : m_termExecEdit->text().trimmed();
+        const QString picked = platinumOpenFileName(
+            this,
+            ztr("Select Shell Executable"),
+            startDir);
+        if (!picked.isEmpty())
+            m_termExecEdit->setText(picked);
+    });
+    execRow->addWidget(browseBtn);
+    lay->addLayout(execRow);
+
+    auto *execHint = new QLabel(
+        ztr("Default on this system: %1").arg(TerminalSettings::defaultExecutable()),
+        page);
+    execHint->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9));
+    execHint->setWordWrap(true);
+    lay->addWidget(execHint);
+
+    lay->addWidget(new QLabel(ztr("Startup Flags:"), page));
+    m_termFlagsEdit = new QLineEdit(m_prefs.terminal.flags, page);
+    m_termFlagsEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
+    m_termFlagsEdit->setPlaceholderText(TerminalSettings::defaultFlags());
+    lay->addWidget(m_termFlagsEdit);
+
+    auto *flagsHint = new QLabel(
+        ztr("Arguments passed to the shell on startup (e.g. -l). Parsed with shell quoting rules."),
+        page);
+    flagsHint->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9));
+    flagsHint->setWordWrap(true);
+    lay->addWidget(flagsHint);
+
+    auto *sep1 = new QFrame(page);
+    sep1->setFrameShape(QFrame::HLine);
+    lay->addWidget(sep1);
+
+    auto *fontHdr = new QLabel(ztr("Terminal Font:"), page);
+    fontHdr->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12, true));
+    lay->addWidget(fontHdr);
+
+    auto *fontGrid = new QGridLayout();
+    fontGrid->setContentsMargins(0, 0, 0, 0);
+    fontGrid->setHorizontalSpacing(10);
+    fontGrid->setVerticalSpacing(6);
+    fontGrid->setColumnStretch(1, 1);
+
+    fontGrid->addWidget(new QLabel(ztr("Font Family:"), page), 0, 0);
+    m_termFontCombo = makeFontCombo(m_prefs.terminal.fontFamily, true, page);
+    fontGrid->addWidget(m_termFontCombo, 0, 1);
+
+    fontGrid->addWidget(new QLabel(ztr("Font Size (px):"), page), 1, 0);
+    auto *sizeRow = new QHBoxLayout();
+    sizeRow->setContentsMargins(0, 0, 0, 0);
+    m_termFontSizeSpin = new QSpinBox(page);
+    m_termFontSizeSpin->setRange(8, 32);
+    m_termFontSizeSpin->setValue(qBound(8, m_prefs.terminal.fontSize, 32));
+    m_termFontSizeSpin->setFixedWidth(90);
+    sizeRow->addWidget(m_termFontSizeSpin);
+    sizeRow->addStretch(1);
+    fontGrid->addLayout(sizeRow, 1, 1);
+    lay->addLayout(fontGrid);
+
+    auto *sep2 = new QFrame(page);
+    sep2->setFrameShape(QFrame::HLine);
+    lay->addWidget(sep2);
+
+    m_termRestartOnApplyChk = new QCheckBox(
+        ztr("Restart active terminal sessions when shell or flags change"),
+        page);
+    m_termRestartOnApplyChk->setChecked(true);
+    lay->addWidget(m_termRestartOnApplyChk);
+
+    auto *btnRow = new QHBoxLayout();
+    btnRow->addStretch(1);
+    QPushButton *resetBtn = makeDialogButton(ztr("Restore Defaults"), false, page);
+    connect(resetBtn, &QPushButton::clicked, page, [this]() {
+        const TerminalSettings def = TerminalSettings::defaults();
+        m_termExecEdit->setText(def.executable);
+        m_termFlagsEdit->setText(def.flags);
+        m_termFontCombo->setCurrentIndex(0);
+        m_termFontSizeSpin->setValue(def.fontSize);
+    });
+    btnRow->addWidget(resetBtn);
+    lay->addLayout(btnRow);
+
+    lay->addStretch(1);
+    return page;
 }
 
 namespace {

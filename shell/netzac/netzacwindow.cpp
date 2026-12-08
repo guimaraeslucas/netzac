@@ -52,6 +52,7 @@
 #include <QTextStream>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <QWebChannel>
 #include <QWebEngineContextMenuRequest>
 #include <QWebEngineHistory>
 #include <QWebEngineLoadingInfo>
@@ -426,6 +427,18 @@ NetzacWindow::NetzacWindow(
 
 NetzacWindow::~NetzacWindow()
 {
+    for (BrowserTab &tab : m_tabs) {
+        if (tab.showingTerminal || !tab.terminalBridge.isNull())
+            detachTerminalFromPage(tab.page, tab.view, &tab.terminalBridge);
+        tab.showingTerminal = false;
+    }
+    if (m_sitesSidebarView) {
+        detachTerminalFromPage(
+            qobject_cast<NetzacWebPage *>(m_sitesSidebarView->page()),
+            m_sitesSidebarView,
+            &m_sitesSidebarTerminalBridge);
+    }
+    m_sitesSidebarShowingTerminal = false;
     closeDevTools();
     delete m_devToolsWindow;
     m_devToolsWindow = nullptr;
@@ -797,6 +810,10 @@ void NetzacWindow::buildMenus()
     connect(addMenuAction(commMenu, ztr("Git"), QKeySequence(QStringLiteral("Ctrl+4"))),
             &QAction::triggered, this, [this]() {
                 navigateTo(m_prefs.gitUrl.isEmpty() ? QStringLiteral("about:git") : m_prefs.gitUrl);
+            });
+    connect(addMenuAction(commMenu, ztr("Terminal"), QKeySequence(QStringLiteral("Ctrl+5"))),
+            &QAction::triggered, this, [this]() {
+                navigateTo(QStringLiteral("about:terminal"));
             });
     commMenu->addSeparator();
     m_bookmarksMenu = commMenu->addMenu(ztr("Bookmarks"));
@@ -1173,7 +1190,9 @@ void NetzacWindow::buildCentralArea()
     sbReloadBtn->setFixedHeight(20);
     sbReloadBtn->setMinimumWidth(52);
     connect(sbReloadBtn, &QPushButton::clicked, this, [this]() {
-        if (m_sitesSidebarView)
+        if (m_sitesSidebarShowingTerminal)
+            loadTerminalInSitesSidebar();
+        else if (m_sitesSidebarView)
             m_sitesSidebarView->reload();
     });
     sbBarLay->addWidget(sbReloadBtn);
@@ -1183,7 +1202,9 @@ void NetzacWindow::buildCentralArea()
     sbTabBtn->setMinimumWidth(78);
     connect(sbTabBtn, &QPushButton::clicked, this, [this]() {
         QString target;
-        if (m_sitesSidebarView && m_sitesSidebarView->url().isValid()
+        if (m_sitesSidebarShowingTerminal) {
+            target = QStringLiteral("about:terminal");
+        } else if (m_sitesSidebarView && m_sitesSidebarView->url().isValid()
             && !m_sitesSidebarView->url().isEmpty()) {
             target = m_sitesSidebarView->url().toString();
         } else if (m_sitesSidebarActiveIndex >= 0
@@ -1622,6 +1643,9 @@ void NetzacWindow::clearTabsForAdoption()
 {
     while (!m_tabs.isEmpty()) {
         BrowserTab tab = m_tabs.takeLast();
+        if (tab.showingTerminal || !tab.terminalBridge.isNull())
+            detachTerminalFromPage(tab.page, tab.view, &tab.terminalBridge);
+        tab.showingTerminal = false;
         disconnect(tab.view, nullptr, this, nullptr);
         disconnect(tab.page, nullptr, this, nullptr);
         disconnect(tab.calm, nullptr, this, nullptr);
@@ -1651,6 +1675,9 @@ void NetzacWindow::closeTab(int index)
     }
 
     BrowserTab removed = m_tabs.takeAt(index);
+    if (removed.showingTerminal || !removed.terminalBridge.isNull())
+        detachTerminalFromPage(removed.page, removed.view, &removed.terminalBridge);
+    removed.showingTerminal = false;
     if (m_devToolsTargetPage == removed.page) {
         removed.page->setDevToolsPage(nullptr);
         m_devToolsTargetPage = nullptr;
@@ -1904,6 +1931,13 @@ void NetzacWindow::setSitesSidebarExpanded(bool expanded, int itemIndex)
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
         connect(sbPage, &QWebEnginePage::webAuthUxRequested, this, &NetzacWindow::handleWebAuthUxRequested);
 #endif
+        connect(sbPage, &NetzacWebPage::aboutTerminalRequested, this, [this]() {
+            QTimer::singleShot(0, this, &NetzacWindow::loadTerminalInSitesSidebar);
+        });
+        connect(m_sitesSidebarView, &NetzacWebView::contextMenuRequested, this, [this](const WebContextMenuData &data) {
+            if (m_sitesSidebarShowingTerminal && m_sitesSidebarView)
+                showTerminalContextMenu(m_sitesSidebarView, data.globalPos, true);
+        });
         m_sitesSidebarView->setWindowCreator([this](QWebEnginePage::WebWindowType type) {
             return createBrowserWindow(m_sitesSidebarView, type);
         });
@@ -1919,9 +1953,22 @@ void NetzacWindow::setSitesSidebarExpanded(bool expanded, int itemIndex)
 
     if (m_sitesSidebarView && (switchingItem || m_sitesSidebarView->url().isEmpty())) {
         QString rawUrl = item.url.trimmed();
-        if (!rawUrl.contains(QStringLiteral("://")) && !rawUrl.startsWith(QLatin1String("about:")))
-            rawUrl.prepend(QStringLiteral("https://"));
-        m_sitesSidebarView->setUrl(QUrl::fromUserInput(rawUrl));
+        if (rawUrl.compare(QLatin1String("about:terminal"), Qt::CaseInsensitive) == 0) {
+            loadTerminalInSitesSidebar();
+        } else {
+            if (m_sitesSidebarShowingTerminal) {
+                detachTerminalFromPage(
+                    qobject_cast<NetzacWebPage *>(m_sitesSidebarView->page()),
+                    m_sitesSidebarView,
+                    &m_sitesSidebarTerminalBridge);
+                m_sitesSidebarShowingTerminal = false;
+            }
+            if (auto *sbPage = qobject_cast<NetzacWebPage *>(m_sitesSidebarView->page()))
+                sbPage->setBuiltInPage(false);
+            if (!rawUrl.contains(QStringLiteral("://")) && !rawUrl.startsWith(QLatin1String("about:")))
+                rawUrl.prepend(QStringLiteral("https://"));
+            m_sitesSidebarView->setUrl(QUrl::fromUserInput(rawUrl));
+        }
     }
 
     const bool wasHidden = !m_sitesSidebarPane->isVisible();
@@ -2522,6 +2569,16 @@ void NetzacWindow::connectTabSignals(NetzacWebView *view, NetzacWebPage *page, C
         else
             resize(w, h);
     });
+    connect(page, &NetzacWebPage::aboutTerminalRequested, this, [this, view]() {
+        QPointer<NetzacWebView> viewPtr(view);
+        QTimer::singleShot(0, this, [this, viewPtr]() {
+            if (!viewPtr)
+                return;
+            const int idx = indexOfView(viewPtr.data());
+            if (idx >= 0)
+                loadBuiltinAbout(&m_tabs[idx], QStringLiteral("about:terminal"));
+        });
+    });
     connect(view, &NetzacWebView::contextMenuRequested, this, &NetzacWindow::showWebContextMenu);
     connect(page, &QWebEnginePage::printRequested, this, [this, view]() {
         if (view == webView())
@@ -2620,7 +2677,9 @@ void NetzacWindow::onTabUrlChanged(NetzacWebView *view, const QUrl &qurl)
 
     QString urlStr = qurl.toString();
     if ((tab.showingBuiltin || tab.loadingErrorPage)
-        && (urlStr == QLatin1String("https://localhost/") || urlStr == QLatin1String("about:blank")
+        && (urlStr == QLatin1String("https://localhost/")
+            || urlStr == QLatin1String("qrc:///terminal/terminal.html")
+            || urlStr == QLatin1String("about:blank")
             || urlStr.startsWith(QLatin1String("data:")))) {
         urlStr = tab.currentUrl;
     } else if (tab.loadingErrorPage && urlStr == tab.currentUrl) {
@@ -2632,6 +2691,10 @@ void NetzacWindow::onTabUrlChanged(NetzacWebView *view, const QUrl &qurl)
         const QString nextOrigin = NetzacPreferences::normalizePermissionOrigin(QUrl(urlStr));
         if (prevOrigin != nextOrigin)
             tab.oncePermissions.clear();
+        if (tab.showingTerminal) {
+            tab.showingTerminal = false;
+            detachTerminalFromPage(tab.page, tab.view, &tab.terminalBridge);
+        }
         tab.showingBuiltin = false;
         tab.showingErrorPage = false;
         tab.currentUrl = urlStr;
@@ -2677,21 +2740,26 @@ void NetzacWindow::onTabTitleChanged(NetzacWebView *view, const QString &title)
     const int idx = indexOfView(view);
     if (idx < 0)
         return;
-    m_tabs[idx].title = title;
-    m_tabBar->setTabTitle(idx, title.isEmpty() ? m_tabs[idx].currentUrl : title);
+    QString effectiveTitle = title;
+    if (m_tabs[idx].showingTerminal
+        && (effectiveTitle.isEmpty() || effectiveTitle == QLatin1String("Terminal"))) {
+        effectiveTitle = ztr("Terminal");
+    }
+    m_tabs[idx].title = effectiveTitle;
+    m_tabBar->setTabTitle(idx, effectiveTitle.isEmpty() ? m_tabs[idx].currentUrl : effectiveTitle);
 
-    if (!title.isEmpty() && !isPrivateWindow())
-        HistoryStorage::recordVisit(m_history, m_tabs[idx].currentUrl, title);
+    if (!effectiveTitle.isEmpty() && !isPrivateWindow())
+        HistoryStorage::recordVisit(m_history, m_tabs[idx].currentUrl, effectiveTitle);
 
     if (idx == m_currentTabIndex) {
         if (isPrivateWindow()) {
-            if (!title.isEmpty())
-                setWindowTitle(ztr("Netzac (Private): %1").arg(title));
+            if (!effectiveTitle.isEmpty())
+                setWindowTitle(ztr("Netzac (Private): %1").arg(effectiveTitle));
             else
                 setWindowTitle(ztr("Netzac (Private)"));
         } else {
-            if (!title.isEmpty())
-                setWindowTitle(ztr("Netzac: %1").arg(title));
+            if (!effectiveTitle.isEmpty())
+                setWindowTitle(ztr("Netzac: %1").arg(effectiveTitle));
             else
                 setWindowTitle(ztr("Netzac"));
         }
@@ -2704,7 +2772,10 @@ void NetzacWindow::onTabIconChanged(NetzacWebView *view, const QIcon &icon)
     if (idx < 0)
         return;
     BrowserTab &tab = m_tabs[idx];
-    tab.icon = (tab.showingBuiltin || tab.showingErrorPage) ? QIcon() : icon;
+    if (tab.showingTerminal)
+        tab.icon = QIcon(makeMiniIcon(QStringLiteral("terminal"), 14));
+    else
+        tab.icon = (tab.showingBuiltin || tab.showingErrorPage) ? QIcon() : icon;
     m_tabBar->setTabIcon(idx, tab.icon);
     if (idx == m_currentTabIndex)
         syncLocationBarIcon();
@@ -2812,6 +2883,7 @@ void NetzacWindow::onTabLoadingChanged(NetzacWebView *view, const QWebEngineLoad
     const QString scheme = targetUrl.scheme().toLower();
     if (!targetUrl.isValid() || scheme.isEmpty()
         || scheme == QLatin1String("data")
+        || scheme == QLatin1String("qrc")
         || scheme == QLatin1String("about")) {
         return;
     }
@@ -2974,6 +3046,12 @@ void NetzacWindow::showWebContextMenu(const WebContextMenuData &data)
     NetzacWebPage *page = webPage();
     if (!view || !page)
         return;
+
+    const BrowserTab *curTab = currentTab();
+    if (curTab && curTab->showingTerminal) {
+        showTerminalContextMenu(view, data.globalPos, false);
+        return;
+    }
 
     auto *menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose, true);
@@ -3158,6 +3236,10 @@ void NetzacWindow::navigateTo(const QString &url)
         }
     }
     const QUrl targetUrl(raw);
+    if (tab->showingTerminal) {
+        tab->showingTerminal = false;
+        detachTerminalFromPage(tab->page, tab->view, &tab->terminalBridge);
+    }
     tab->showingBuiltin = false;
     tab->showingErrorPage = false;
     tab->loadingErrorPage = false;
@@ -3239,6 +3321,11 @@ void NetzacWindow::loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrlInpu
     if (aboutUrl == QLatin1String("about:netscape"))
         aboutUrl = QStringLiteral("about:navigator");
 
+    if (tab->showingTerminal && aboutUrl != QLatin1String("about:terminal")) {
+        tab->showingTerminal = false;
+        detachTerminalFromPage(tab->page, tab->view, &tab->terminalBridge);
+    }
+
     tab->showingBuiltin = true;
     tab->showingErrorPage = false;
     tab->loadingErrorPage = false;
@@ -3253,6 +3340,29 @@ void NetzacWindow::loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrlInpu
         m_locationLabel->setText(ztr("Location:"));
         m_statusSecurity->setIconName(QStringLiteral("security_open"));
         syncLocationBarIcon();
+    }
+
+    if (aboutUrl == QLatin1String("about:terminal")) {
+        const QString title = ztr("Terminal");
+        tab->showingTerminal = true;
+        tab->title = title;
+        tab->icon = QIcon(makeMiniIcon(QStringLiteral("terminal"), 14));
+        attachTerminalToPage(tab->page, tab->view, &tab->terminalBridge);
+        const int idx = indexOfView(tab->view);
+        if (idx >= 0) {
+            m_tabBar->setTabTitle(idx, title);
+            m_tabBar->setTabUrl(idx, aboutUrl);
+            m_tabBar->setTabIcon(idx, tab->icon);
+        }
+        if (tab == currentTab()) {
+            setWindowTitle(
+                isPrivateWindow()
+                    ? ztr("Netzac (Private): %1").arg(title)
+                    : ztr("Netzac: %1").arg(title));
+            syncLocationBarIcon();
+        }
+        tab->view->setUrl(QUrl(QStringLiteral("qrc:///terminal/terminal.html")));
+        return;
     }
 
     if (aboutUrl == QLatin1String("about:navigator") || aboutUrl == QLatin1String("about:netzac")) {
@@ -3332,6 +3442,128 @@ void NetzacWindow::loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrlInpu
                 : ztr("Netzac: %1").arg(title));
     }
     tab->view->setHtml(retroHtmlPage(title, subtitle, body), QUrl(QStringLiteral("https://localhost/")));
+}
+
+void NetzacWindow::attachTerminalToPage(
+    NetzacWebPage *page,
+    NetzacWebView *view,
+    QPointer<TerminalBridge> *outBridge)
+{
+    if (!page || !view)
+        return;
+
+    detachTerminalFromPage(page, view, outBridge);
+
+    page->settings()->setAttribute(QWebEngineSettings::JavascriptEnabled, true);
+    page->settings()->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, true);
+    page->setBackgroundColor(QColor(QStringLiteral("#0c0c0c")));
+    view->setTerminalMode(true);
+
+    auto *channel = new QWebChannel(page);
+    auto *bridge = new TerminalBridge(m_prefs.terminal, channel);
+    channel->registerObject(QStringLiteral("terminalBackend"), bridge);
+    page->setWebChannel(channel);
+    if (outBridge)
+        *outBridge = bridge;
+}
+
+void NetzacWindow::detachTerminalFromPage(
+    NetzacWebPage *page,
+    NetzacWebView *view,
+    QPointer<TerminalBridge> *bridgeSlot)
+{
+    if (bridgeSlot && !bridgeSlot->isNull()) {
+        (*bridgeSlot)->stopSession();
+        (*bridgeSlot)->deleteLater();
+        bridgeSlot->clear();
+    }
+    if (page) {
+        if (QWebChannel *oldChannel = page->webChannel()) {
+            page->setWebChannel(nullptr);
+            oldChannel->deleteLater();
+        }
+        page->setBackgroundColor(Qt::white);
+        page->settings()->setAttribute(QWebEngineSettings::JavascriptEnabled, m_prefs.enableJavaScript);
+    }
+    if (view)
+        view->setTerminalMode(false);
+}
+
+void NetzacWindow::loadTerminalInSitesSidebar()
+{
+    if (!m_sitesSidebarView)
+        return;
+    auto *sbPage = qobject_cast<NetzacWebPage *>(m_sitesSidebarView->page());
+    if (!sbPage)
+        return;
+
+    m_sitesSidebarShowingTerminal = true;
+    sbPage->setBuiltInPage(true);
+    attachTerminalToPage(sbPage, m_sitesSidebarView, &m_sitesSidebarTerminalBridge);
+    m_sitesSidebarView->setUrl(QUrl(QStringLiteral("qrc:///terminal/terminal.html")));
+}
+
+void NetzacWindow::applyTerminalSettingsToAll(const TerminalSettings &settings, bool restartIfShellChanged)
+{
+    for (const BrowserTab &tab : m_tabs) {
+        if (!tab.terminalBridge.isNull())
+            tab.terminalBridge->applySettings(settings, restartIfShellChanged);
+    }
+    if (!m_sitesSidebarTerminalBridge.isNull())
+        m_sitesSidebarTerminalBridge->applySettings(settings, restartIfShellChanged);
+}
+
+void NetzacWindow::showTerminalContextMenu(NetzacWebView *view, const QPoint &globalPos, bool isSitesSidebar)
+{
+    if (!view)
+        return;
+    NetzacWebPage *page = qobject_cast<NetzacWebPage *>(view->page());
+    if (!page)
+        return;
+
+    auto *menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose, true);
+    menu->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
+
+    QAction *copyAct = menu->addAction(ztr("Copy"));
+    connect(copyAct, &QAction::triggered, this, [page]() {
+        page->runJavaScript(QStringLiteral("if (window.__netzacTerminalCopy) window.__netzacTerminalCopy();"));
+    });
+
+    QAction *pasteAct = menu->addAction(ztr("Paste"));
+    connect(pasteAct, &QAction::triggered, this, [page]() {
+        page->runJavaScript(QStringLiteral("if (window.__netzacTerminalPaste) window.__netzacTerminalPaste();"));
+    });
+
+    QAction *selAllAct = menu->addAction(ztr("Select All"));
+    connect(selAllAct, &QAction::triggered, this, [page]() {
+        page->runJavaScript(QStringLiteral("if (window.__netzacTerminalSelectAll) window.__netzacTerminalSelectAll();"));
+    });
+
+    QAction *clearAct = menu->addAction(ztr("Clear"));
+    connect(clearAct, &QAction::triggered, this, [page]() {
+        page->runJavaScript(QStringLiteral("if (window.__netzacTerminalClear) window.__netzacTerminalClear();"));
+    });
+
+    menu->addSeparator();
+
+    QAction *restartAct = menu->addAction(ztr("Restart Terminal"));
+    connect(restartAct, &QAction::triggered, this, [this, view, isSitesSidebar]() {
+        if (isSitesSidebar) {
+            loadTerminalInSitesSidebar();
+        } else {
+            const int idx = indexOfView(view);
+            if (idx >= 0)
+                loadBuiltinAbout(&m_tabs[idx], QStringLiteral("about:terminal"));
+        }
+    });
+
+    QAction *prefsAct = menu->addAction(ztr("Terminal Settings..."));
+    connect(prefsAct, &QAction::triggered, this, [this]() {
+        openPreferencesAtCategory(PreferencesDialog::kCategoryTerminal);
+    });
+
+    menu->popup(globalPos);
 }
 
 void NetzacWindow::showBookmarksPopup()
@@ -3850,7 +4082,9 @@ void NetzacWindow::openPreferencesAtCategory(int categoryIndex)
             if (auto *app = qobject_cast<QApplication *>(QApplication::instance()))
                 applyZacos9Theme(*app, updated.uiTheme);
         }
+        m_pendingTerminalRestart = dlg.shouldRestartTerminals();
         PreferencesBus::instance()->broadcast(updated, dlg.didResetAll());
+        m_pendingTerminalRestart = false;
         if (updated.disableGpuAcceleration != prevDisableGpu) {
             PlatinumAlertDialog alert(
                 ztr("Preferences"),
@@ -3941,7 +4175,9 @@ void NetzacWindow::applyPreferences(const NetzacPreferences &prefs, bool resetAl
     if (m_sitesSidebarView && m_sitesSidebarView->page()) {
         QWebEnginePage *sbPage = m_sitesSidebarView->page();
         sbPage->settings()->setAttribute(QWebEngineSettings::AutoLoadImages, m_prefs.autoloadImages);
-        sbPage->settings()->setAttribute(QWebEngineSettings::JavascriptEnabled, m_prefs.enableJavaScript);
+        sbPage->settings()->setAttribute(
+            QWebEngineSettings::JavascriptEnabled,
+            m_sitesSidebarShowingTerminal ? true : m_prefs.enableJavaScript);
         sbPage->settings()->setAttribute(QWebEngineSettings::PlaybackRequiresUserGesture, !m_prefs.autoplayMedia);
         applyAppearanceToPage(sbPage, m_prefs);
     }
@@ -3958,7 +4194,8 @@ void NetzacWindow::applyPreferences(const NetzacPreferences &prefs, bool resetAl
             tab.page->settings()->setAttribute(
                 QWebEngineSettings::AutoLoadImages, m_prefs.autoloadImages);
             tab.page->settings()->setAttribute(
-                QWebEngineSettings::JavascriptEnabled, m_prefs.enableJavaScript);
+                QWebEngineSettings::JavascriptEnabled,
+                tab.showingTerminal ? true : m_prefs.enableJavaScript);
             tab.page->settings()->setAttribute(
                 QWebEngineSettings::PlaybackRequiresUserGesture, !m_prefs.autoplayMedia);
             applyAppearanceToPage(tab.page, m_prefs);
@@ -3966,6 +4203,7 @@ void NetzacWindow::applyPreferences(const NetzacPreferences &prefs, bool resetAl
         if (tab.calm)
             tab.calm->setConfig(m_prefs.calm);
     }
+    applyTerminalSettingsToAll(m_prefs.terminal, resetAll || m_pendingTerminalRestart);
     rebuildPersonalToolbar();
     if (!m_windowFocused && isHibernationEligible()) {
         if (!m_freezeTimer.isActive())
@@ -4605,6 +4843,8 @@ bool NetzacWindow::isHibernationEligible() const
 bool NetzacWindow::canHibernateTab(const BrowserTab &tab) const
 {
     if (!tab.page)
+        return false;
+    if (tab.showingTerminal || !tab.terminalBridge.isNull())
         return false;
     if (tab.page->recentlyAudible() && !tab.page->isAudioMuted())
         return false;

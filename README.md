@@ -116,7 +116,7 @@ enforced; cosmetic element-hiding rules are not applied.
 ## Build Dependencies (Debian Trixie / ZacOS 9)
 
 ```sh
-sudo apt install meson ninja-build pkg-config gettext qt6-base-dev qt6-webengine-dev -y
+sudo apt install meson ninja-build pkg-config gettext qt6-base-dev qt6-webchannel-dev qt6-webengine-dev -y
 ```
 
 ## Building & Running Standalone

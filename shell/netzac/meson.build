@@ -1,5 +1,5 @@
 moc_files = qt6.compile_moc(
-  headers: ['adblocker.h', 'calmmode.h', 'hibernation.h', 'preferences.h', 'widgets.h', 'dialogs.h', 'webview.h', 'netzacwindow.h'],
+  headers: ['adblocker.h', 'calmmode.h', 'hibernation.h', 'preferences.h', 'ptyprocess.h', 'terminalbridge.h', 'widgets.h', 'dialogs.h', 'webview.h', 'netzacwindow.h'],
   dependencies: qt6_dep,
 )
 
@@ -21,6 +21,8 @@ if host_machine.system() == 'windows'
   netzac_link_args += ['/ENTRY:mainCRTStartup', 'advapi32.lib']
 endif
 
+netzac_deps = [qt6_dep]
+
 netzac_sources = [
   'main.cpp',
   'adblocker.cpp',
@@ -30,6 +32,7 @@ netzac_sources = [
   'history.cpp',
   'platinum.cpp',
   'preferences.cpp',
+  'terminalbridge.cpp',
   'widgets.cpp',
   'zacos9theme.cpp',
   'dialogs.cpp',
@@ -38,6 +41,17 @@ netzac_sources = [
   moc_files,
   res_files,
 ]
+
+if host_machine.system() == 'windows'
+  netzac_sources += ['ptyprocess_win.cpp']
+else
+  netzac_sources += ['ptyprocess_linux.cpp']
+  cpp = meson.get_compiler('cpp')
+  util_dep = cpp.find_library('util', required: false)
+  if util_dep.found()
+    netzac_deps += [util_dep]
+  endif
+endif
 
 if host_machine.system() == 'windows'
   netzac_icon_path = meson.project_source_root() / 'share' / 'icons' / 'netzac.ico'
@@ -104,7 +118,7 @@ endif
 
 executable('zacos9-netzac',
   netzac_sources,
-  dependencies: [qt6_dep],
+  dependencies: netzac_deps,
   cpp_args: netzac_cpp_args,
   link_args: netzac_link_args,
   win_subsystem: 'windows',

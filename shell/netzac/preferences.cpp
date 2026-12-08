@@ -546,6 +546,7 @@ QVector<NetzacPreferences::PersonalToolbarItem> NetzacPreferences::defaultPerson
 QVector<NetzacPreferences::SitesSidebarItem> NetzacPreferences::defaultSitesSidebarItems()
 {
     return {
+        {ztr("Terminal"), QStringLiteral("about:terminal")},
         {QStringLiteral("Wikipedia"), QStringLiteral("https://en.wikipedia.org")},
         {QStringLiteral("DuckDuckGo"), QStringLiteral("https://duckduckgo.com")},
         {QStringLiteral("Netzac"), QStringLiteral("https://github.com/guimaraeslucas/netzac")},
@@ -580,6 +581,7 @@ NetzacPreferences NetzacPreferences::defaults()
     prefs.fixedFont.clear();
     prefs.defaultFontSize = 16;
     prefs.calm = CalmConfig();
+    prefs.terminal = TerminalSettings::defaults();
     prefs.personalToolbar = defaultPersonalToolbar();
     prefs.showSitesSidebar = true;
     prefs.sitesSidebarItems = defaultSitesSidebarItems();
@@ -631,6 +633,7 @@ NetzacPreferences NetzacPreferences::load()
         if (!clean.isEmpty()
             && clean != QLatin1String("about:blank")
             && clean != QLatin1String("https://localhost/")
+            && !clean.startsWith(QLatin1String("qrc:"))
             && !clean.startsWith(QLatin1String("data:"))) {
             prefs.lastTabs.append(clean);
         }
@@ -751,16 +754,24 @@ NetzacPreferences NetzacPreferences::load()
                 prefs.sitesSidebarItems.append({title, url});
         }
         s.endArray();
-        // Migrate the old 4-item built-in default (which included Translate and Archive)
-        // to the updated defaults while preserving any user-customized list.
-        if (prefs.sitesSidebarItems.size() == 4
+        // Migrate older unmodified built-in defaults (the 4-item list with
+        // Translate/Archive, or the 3-item list prior to Terminal) to the
+        // updated defaults while preserving any user-customized list.
+        const bool isLegacy4 = (prefs.sitesSidebarItems.size() == 4
             && prefs.sitesSidebarItems[0].url == QLatin1String("https://en.wikipedia.org")
             && prefs.sitesSidebarItems[1].url == QLatin1String("https://duckduckgo.com")
             && prefs.sitesSidebarItems[2].url == QLatin1String("https://translate.google.com")
-            && prefs.sitesSidebarItems[3].url == QLatin1String("https://web.archive.org")) {
+            && prefs.sitesSidebarItems[3].url == QLatin1String("https://web.archive.org"));
+        const bool isLegacy3 = (prefs.sitesSidebarItems.size() == 3
+            && prefs.sitesSidebarItems[0].url == QLatin1String("https://en.wikipedia.org")
+            && prefs.sitesSidebarItems[1].url == QLatin1String("https://duckduckgo.com")
+            && prefs.sitesSidebarItems[2].url == QLatin1String("https://github.com/guimaraeslucas/netzac"));
+        if (isLegacy4 || isLegacy3) {
             prefs.sitesSidebarItems = defaultSitesSidebarItems();
         }
     }
+
+    prefs.terminal = TerminalSettings::load();
 
     prefs.mailUrl = s.value(QStringLiteral("quickLinks/mailUrl"), prefs.mailUrl).toString().trimmed();
     prefs.chatUrl = s.value(QStringLiteral("quickLinks/chatUrl"), prefs.chatUrl).toString().trimmed();
@@ -955,6 +966,11 @@ void NetzacPreferences::save() const
             const QString key = QStringLiteral("permissions/default/") + permissionTypeKey(type);
             s.setValue(key, int(defaultPolicyFor(type)));
         }
+
+        s.setValue(QStringLiteral("terminal/executable"), terminal.executable.trimmed());
+        s.setValue(QStringLiteral("terminal/flags"), terminal.flags);
+        s.setValue(QStringLiteral("terminal/fontFamily"), terminal.fontFamily.trimmed());
+        s.setValue(QStringLiteral("terminal/fontSize"), qBound(8, terminal.fontSize, 32));
     }
     saveSitePermissions(sitePermissions);
 }
@@ -997,6 +1013,7 @@ void NetzacPreferences::saveLastUrl(const QString &url)
     if (clean.isEmpty()
         || clean == QLatin1String("about:blank")
         || clean == QLatin1String("https://localhost/")
+        || clean.startsWith(QLatin1String("qrc:"))
         || clean.startsWith(QLatin1String("data:"))) {
         return;
     }
@@ -1013,6 +1030,7 @@ void NetzacPreferences::saveLastTabs(const QStringList &urls, int activeIndex)
         if (clean.isEmpty()
             || clean == QLatin1String("about:blank")
             || clean == QLatin1String("https://localhost/")
+            || clean.startsWith(QLatin1String("qrc:"))
             || clean.startsWith(QLatin1String("data:"))) {
             continue;
         }

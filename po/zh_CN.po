@@ -2372,3 +2372,63 @@ msgstr "新 PIN 码必须与当前 PIN 码不同。"
 #: shell/netzac/dialogs.cpp
 msgid "Security Key Error"
 msgstr "安全密钥错误"
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal"
+msgstr "终端"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Clear"
+msgstr "清除"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Restart Terminal"
+msgstr "重启终端"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Terminal Settings..."
+msgstr "终端设置..."
+
+#: shell/netzac/terminalbridge.cpp
+msgid "[Process exited with code %1 — press Enter to restart]"
+msgstr "[进程已退出，代码为 %1 — 按 Enter 键重新启动]"
+
+#: shell/netzac/terminalbridge.cpp
+msgid "Failed to start shell: %1"
+msgstr "无法启动 shell：%1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Command:"
+msgstr "Shell 命令："
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Executable (leave empty for OS default):"
+msgstr "Shell 可执行文件（留空则使用系统默认）："
+
+#: shell/netzac/dialogs.cpp
+msgid "Select Shell Executable"
+msgstr "选择 Shell 可执行文件"
+
+#: shell/netzac/dialogs.cpp
+msgid "Default on this system: %1"
+msgstr "此系统的默认值：%1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Startup Flags:"
+msgstr "启动参数："
+
+#: shell/netzac/dialogs.cpp
+msgid "Arguments passed to the shell on startup (e.g. -l). Parsed with shell quoting rules."
+msgstr "启动时传递给 shell 的参数（例如 -l）。按 shell 引号规则解析。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal Font:"
+msgstr "终端字体："
+
+#: shell/netzac/dialogs.cpp
+msgid "Font Family:"
+msgstr "字体系列："
+
+#: shell/netzac/dialogs.cpp
+msgid "Restart active terminal sessions when shell or flags change"
+msgstr "更改 shell 或参数时重启活动终端会话"

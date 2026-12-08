@@ -82,7 +82,7 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             build-essential ca-certificates dpkg-dev git gettext meson ninja-build \
-            pkg-config qt6-base-dev qt6-webengine-dev xz-utils
+            pkg-config qt6-base-dev qt6-webchannel-dev qt6-webengine-dev xz-utils
           git config --global --add safe.directory /src
           ./scripts/build-deb.sh "$VERSION"
           EOF

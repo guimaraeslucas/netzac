@@ -2376,3 +2376,63 @@ msgstr ""
 #: shell/netzac/dialogs.cpp
 msgid "Security Key Error"
 msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal"
+msgstr ""
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Clear"
+msgstr ""
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Restart Terminal"
+msgstr ""
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Terminal Settings..."
+msgstr ""
+
+#: shell/netzac/terminalbridge.cpp
+msgid "[Process exited with code %1 — press Enter to restart]"
+msgstr ""
+
+#: shell/netzac/terminalbridge.cpp
+msgid "Failed to start shell: %1"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Command:"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Shell Executable (leave empty for OS default):"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Select Shell Executable"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Default on this system: %1"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Startup Flags:"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Arguments passed to the shell on startup (e.g. -l). Parsed with shell quoting rules."
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Terminal Font:"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Font Family:"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Restart active terminal sessions when shell or flags change"
+msgstr ""

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html data-netzac-internal="1">
+<head>
+  <meta charset="utf-8" />
+  <title>Terminal</title>
+  <link rel="stylesheet" href="qrc:///terminal/xterm.css" />
+  <script src="qrc:///terminal/xterm.js"></script>
+  <script src="qrc:///terminal/xterm-addon-fit.js"></script>
+  <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: #0c0c0c;
+      overflow: hidden;
+    }
+    body {
+      box-sizing: border-box;
+      padding:2px 1px;
+    }
+    #term {
+      width: 100%;
+      height: 100%;
+      margin: 0px;
+      padding: 0px;
+      background: #0c0c0c;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div id="term"></div>
+  <script>
+    (function () {
+      const termEl = document.getElementById('term');
+      const term = new Terminal({
+        cursorBlink: true,
+        scrollback: 5000,
+        fontFamily: 'Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace',
+        fontSize: 13,
+        theme: {
+          background: '#0c0c0c',
+          foreground: '#e6e6e6',
+          cursor: '#e6e6e6',
+          cursorAccent: '#0c0c0c',
+          selectionBackground: 'rgba(139, 114, 186, 0.45)',
+          black: '#0c0c0c',
+          red: '#cc3333',
+          green: '#33aa55',
+          yellow: '#d6a828',
+          blue: '#4a7ec7',
+          magenta: '#9f78cc',
+          cyan: '#3ca3a3',
+          white: '#cccccc',
+          brightBlack: '#666666',
+          brightRed: '#ff6655',
+          brightGreen: '#55dd77',
+          brightYellow: '#f2c230',
+          brightBlue: '#77aaff',
+          brightMagenta: '#c9a6f0',
+          brightCyan: '#66d9d9',
+          brightWhite: '#ffffff'
+        }
+      });
+
+      const fit = new FitAddon.FitAddon();
+      term.loadAddon(fit);
+      term.open(termEl);
+
+      let backend = null;
+      let exited = false;
+      let exitMsg = '[Process exited with code %1 — press Enter to restart]';
+      let lastCols = 0;
+      let lastRows = 0;
+      let fitRaf = 0;
+
+      function safeFit(notifyBackend) {
+        if (termEl.clientWidth <= 0 || termEl.clientHeight <= 0) {
+          return false;
+        }
+        try {
+          fit.fit();
+        } catch (e) {
+          return false;
+        }
+        const cols = term.cols;
+        const rows = term.rows;
+        if (notifyBackend && backend && cols > 0 && rows > 0 && (cols !== lastCols || rows !== lastRows)) {
+          lastCols = cols;
+          lastRows = rows;
+          backend.resizePty(cols, rows);
+        }
+        return cols > 0 && rows > 0;
+      }
+
+      function scheduleFit() {
+        if (fitRaf) {
+          cancelAnimationFrame(fitRaf);
+        }
+        fitRaf = requestAnimationFrame(() => {
+          fitRaf = 0;
+          safeFit(true);
+        });
+      }
+
+      window.__netzacTerminalCopy = function () {
+        if (backend && term.hasSelection()) {
+          backend.copyToClipboard(term.getSelection());
+        }
+      };
+
+      window.__netzacTerminalPaste = function () {
+        if (!backend) return;
+        backend.pasteFromClipboard((txt) => {
+          if (txt) {
+            term.paste(txt);
+            term.focus();
+          }
+        });
+      };
+
+      window.__netzacTerminalSelectAll = function () {
+        term.selectAll();
+        term.focus();
+      };
+
+      window.__netzacTerminalClear = function () {
+        term.clear();
+        term.focus();
+      };
+
+      term.attachCustomKeyEventHandler((ev) => {
+        if (ev.type !== 'keydown') {
+          return true;
+        }
+        const key = (ev.key || '').toLowerCase();
+        if (ev.ctrlKey && ev.shiftKey && !ev.altKey && key === 'c') {
+          if (term.hasSelection() && backend) {
+            backend.copyToClipboard(term.getSelection());
+            return false;
+          }
+        }
+        if (ev.ctrlKey && ev.shiftKey && !ev.altKey && key === 'v') {
+          if (backend) {
+            backend.pasteFromClipboard((txt) => {
+              if (txt) term.paste(txt);
+            });
+            return false;
+          }
+        }
+        if (ev.ctrlKey && !ev.shiftKey && !ev.altKey && ev.key === 'Insert') {
+          if (term.hasSelection() && backend) {
+            backend.copyToClipboard(term.getSelection());
+            return false;
+          }
+        }
+        if (!ev.ctrlKey && ev.shiftKey && !ev.altKey && ev.key === 'Insert') {
+          if (backend) {
+            backend.pasteFromClipboard((txt) => {
+              if (txt) term.paste(txt);
+            });
+            return false;
+          }
+        }
+        return true;
+      });
+
+      term.onTitleChange((t) => {
+        document.title = (t && t.trim()) ? t.trim() : 'Terminal';
+      });
+
+      termEl.addEventListener('mousedown', () => {
+        term.focus();
+      });
+
+      new QWebChannel(qt.webChannelTransport, (channel) => {
+        backend = channel.objects.terminalBackend;
+        if (!backend) return;
+
+        backend.dataReceived.connect((d) => {
+          term.write(d);
+        });
+
+        backend.processExited.connect((code) => {
+          exited = true;
+          term.write('\r\n\x1b[90m' + exitMsg.replace('%1', String(code)) + '\x1b[0m\r\n');
+        });
+
+        backend.appearanceChanged.connect((fontFamily, fontSize) => {
+          if (fontFamily) {
+            term.options.fontFamily = fontFamily;
+          }
+          if (fontSize > 0) {
+            term.options.fontSize = fontSize;
+          }
+          safeFit(true);
+        });
+
+        backend.sessionRestarted.connect(() => {
+          exited = false;
+          term.reset();
+          safeFit(true);
+          term.focus();
+        });
+
+        term.onData((d) => {
+          if (exited) {
+            if (d === '\r' || d === '\n') {
+              exited = false;
+              term.clear();
+              safeFit(false);
+              backend.restartCurrent(term.cols > 0 ? term.cols : 80, term.rows > 0 ? term.rows : 24);
+            }
+            return;
+          }
+          backend.writeInput(d);
+        });
+
+        backend.initialConfig((cfg) => {
+          if (cfg) {
+            if (cfg.fontFamily) {
+              term.options.fontFamily = cfg.fontFamily;
+            }
+            if (cfg.fontSize > 0) {
+              term.options.fontSize = cfg.fontSize;
+            }
+            if (cfg.exitMessage) {
+              exitMsg = cfg.exitMessage;
+            }
+          }
+          safeFit(false);
+          const cols = term.cols > 0 ? term.cols : 80;
+          const rows = term.rows > 0 ? term.rows : 24;
+          lastCols = cols;
+          lastRows = rows;
+          backend.startSession(cols, rows);
+          term.focus();
+        });
+      });
+
+      const ro = new ResizeObserver(() => {
+        scheduleFit();
+      });
+      ro.observe(termEl);
+    })();
+  </script>
+</body>
+</html>
