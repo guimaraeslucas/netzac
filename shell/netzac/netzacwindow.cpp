@@ -24,6 +24,7 @@
 #include <QEvent>
 #include <QFile>
 #include <QFont>
+#include <QHostAddress>
 #include <QHBoxLayout>
 #include <QHoverEvent>
 #include <QIcon>
@@ -264,6 +265,42 @@ QString stripNetzacInjectedHtml(QString html)
     html.remove(kInjectedStylesRe);
     html.remove(kInjectedPopupRe);
     return html;
+}
+
+QString prependDefaultScheme(const QString &input)
+{
+    QString normalized = input;
+    int splitIdx = normalized.size();
+    for (const QChar delim : {QLatin1Char('/'), QLatin1Char('?'), QLatin1Char('#')}) {
+        const int idx = normalized.indexOf(delim);
+        if (idx >= 0 && idx < splitIdx)
+            splitIdx = idx;
+    }
+    const QString authority = normalized.left(splitIdx);
+    if (!authority.startsWith(QLatin1Char('[')) && authority.count(QLatin1Char(':')) >= 2) {
+        QHostAddress bareIpv6;
+        if (bareIpv6.setAddress(authority) && bareIpv6.protocol() == QAbstractSocket::IPv6Protocol) {
+            normalized = QLatin1Char('[') + authority + QLatin1Char(']') + normalized.mid(splitIdx);
+        }
+    }
+
+    const QUrl probe(QStringLiteral("http://") + normalized);
+    QString host = probe.host().trimmed().toLower();
+    if (host.startsWith(QLatin1Char('[')) && host.endsWith(QLatin1Char(']')) && host.size() > 2)
+        host = host.mid(1, host.size() - 2);
+
+    const bool isLocalhost = (host == QLatin1String("localhost"))
+        || host.endsWith(QLatin1String(".localhost"));
+
+    QHostAddress ipAddr;
+    const bool isIp = ipAddr.setAddress(host)
+        && ((ipAddr.protocol() == QAbstractSocket::IPv4Protocol && host.contains(QLatin1Char('.')))
+            || ipAddr.protocol() == QAbstractSocket::IPv6Protocol);
+
+    const QString scheme = ((isLocalhost || isIp) && probe.port() != 443)
+        ? QStringLiteral("http://")
+        : QStringLiteral("https://");
+    return scheme + normalized;
 }
 
 }  // namespace
@@ -1965,8 +2002,10 @@ void NetzacWindow::setSitesSidebarExpanded(bool expanded, int itemIndex)
             }
             if (auto *sbPage = qobject_cast<NetzacWebPage *>(m_sitesSidebarView->page()))
                 sbPage->setBuiltInPage(false);
-            if (!rawUrl.contains(QStringLiteral("://")) && !rawUrl.startsWith(QLatin1String("about:")))
-                rawUrl.prepend(QStringLiteral("https://"));
+            if (!rawUrl.contains(QStringLiteral("://"))
+                && !rawUrl.startsWith(QLatin1String("about:"), Qt::CaseInsensitive)) {
+                rawUrl = prependDefaultScheme(rawUrl);
+            }
             m_sitesSidebarView->setUrl(QUrl::fromUserInput(rawUrl));
         }
     }
@@ -3227,12 +3266,14 @@ void NetzacWindow::navigateTo(const QString &url)
     if (!hasKnownScheme) {
         const bool isLocalhost = raw.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0
             || raw.startsWith(QLatin1String("localhost/"), Qt::CaseInsensitive)
-            || raw.startsWith(QLatin1String("localhost:"), Qt::CaseInsensitive);
+            || raw.startsWith(QLatin1String("localhost:"), Qt::CaseInsensitive)
+            || raw.startsWith(QLatin1String("localhost?"), Qt::CaseInsensitive)
+            || raw.startsWith(QLatin1String("localhost#"), Qt::CaseInsensitive);
         if (raw.contains(QLatin1Char(' '))
             || (!raw.contains(QLatin1Char('.')) && !raw.contains(QLatin1Char(':')) && !isLocalhost)) {
             raw = m_prefs.searchUrlFor(raw);
         } else {
-            raw.prepend(QStringLiteral("https://"));
+            raw = prependDefaultScheme(raw);
         }
     }
     const QUrl targetUrl(raw);
