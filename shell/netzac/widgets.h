@@ -248,7 +248,7 @@ private:
     QLineEdit *m_edit = nullptr;
     QAction *m_pageIconAction = nullptr;
     PlatinumDropArrowButton *m_dropBtn = nullptr;
-    QFrame *m_completionFrame = nullptr;
+    QPointer<QFrame> m_completionFrame;
     QListWidget *m_completionList = nullptr;
     QPointer<QWidget> m_observedWindow;
     bool m_selectAllOnMouseUp = false;

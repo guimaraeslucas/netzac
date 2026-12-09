@@ -1,6 +1,9 @@
 Netzac Navigator 
 ======================
 
+Fixed Address Bar Suggestions - 12/09/2026
+Address suggestions now stay anchored directly below the web address bar while typing on all platforms.
+
 Tab Context Menu
 Right-click any browser tab to quickly reload it, open it in a new window, duplicate it, add the site to your right-hand Sites Sidebar, close it, or close all other tabs.
 

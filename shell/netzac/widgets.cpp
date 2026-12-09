@@ -804,6 +804,7 @@ PlatinumLocationBar::~PlatinumLocationBar()
     hideCompletions();
     if (m_observedWindow)
         m_observedWindow->removeEventFilter(this);
+    delete m_completionFrame;
 }
 
 void PlatinumLocationBar::setText(const QString &text)
@@ -885,11 +886,18 @@ bool PlatinumLocationBar::hasInputFocus() const
 
 void PlatinumLocationBar::ensureCompletionPopup()
 {
-    if (m_completionFrame)
+    QWidget *topWin = window();
+    if (!topWin)
         return;
 
-    m_completionFrame = new QFrame(this, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
-    m_completionFrame->setAttribute(Qt::WA_ShowWithoutActivating, true);
+    if (m_completionFrame) {
+        if (m_completionFrame->parentWidget() != topWin)
+            m_completionFrame->setParent(topWin);
+        return;
+    }
+
+    m_completionFrame = new QFrame(topWin);
+    m_completionFrame->setAutoFillBackground(true);
     m_completionFrame->setFocusPolicy(Qt::NoFocus);
     m_completionFrame->setFrameShape(QFrame::Box);
     m_completionFrame->setFrameShadow(QFrame::Plain);
@@ -1052,7 +1060,9 @@ void PlatinumLocationBar::updateCompletions(const QString &typed)
 
     ensureCompletionPopup();
     QWidget *topWin = window();
-    if (topWin && m_observedWindow != topWin) {
+    if (!topWin || !m_completionFrame)
+        return;
+    if (m_observedWindow != topWin) {
         if (m_observedWindow)
             m_observedWindow->removeEventFilter(this);
         m_observedWindow = topWin;
@@ -1074,11 +1084,15 @@ void PlatinumLocationBar::updateCompletions(const QString &typed)
     }
 
     const int rowH = qMax(20, m_completionList->sizeHintForRow(0));
-    const int visibleRows = qMin(8, int(matches.size()));
+    const QPoint localPos = mapTo(topWin, QPoint(0, height()));
+    const int availH = qMax(rowH + 4, topWin->height() - localPos.y() - 4);
+    const int maxRowsByHeight = qMax(1, (availH - 4) / rowH);
+    const int visibleRows = qMin(qMin(8, int(matches.size())), maxRowsByHeight);
     const int totalH = visibleRows * rowH + 4;
     m_completionList->setFixedHeight(visibleRows * rowH + 2);
     m_completionFrame->setFixedSize(popupW, totalH);
-    m_completionFrame->move(mapToGlobal(QPoint(0, height())));
+    const int popupX = qBound(0, localPos.x(), qMax(0, topWin->width() - popupW));
+    m_completionFrame->move(popupX, localPos.y());
     m_completionFrame->show();
     m_completionFrame->raise();
 }
