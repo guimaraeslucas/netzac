@@ -1,4 +1,4 @@
-Netzac Navigator 1.0.0
+Netzac Navigator 
 ======================
 
 Integrated Terminal
@@ -9,3 +9,6 @@ Netzac now registers itself with Windows Default Apps automatically and guides y
 
 What's New Window
 Stay informed about newly added features and improvements whenever you update Netzac to a newer version.
+
+Fixed Google Login
+Bug fixes and improvements to the Google login flow
