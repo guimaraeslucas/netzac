@@ -79,28 +79,10 @@ jobs:
           script=$(cat <<'EOF'
           set -eux
           trap 'chown -R "$HOST_UID:$HOST_GID" build 2>/dev/null || true' EXIT
-
-          # ZacOS 9 enables trixie-backports by default and the newest Qt 6
-          # WebEngine lives there. Mirror that in the build container.
-          echo 'deb http://deb.debian.org/debian trixie-backports main' \
-            > /etc/apt/sources.list.d/trixie-backports.list
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             build-essential ca-certificates dpkg-dev git gettext meson ninja-build \
-            pkg-config xz-utils
-
-          # Install the newest Qt 6 base and WebEngine from trixie-backports.
-          # Fall back to the trixie release only if the backport is not installable.
-          if ! DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-              -t trixie-backports qt6-base-dev qt6-webchannel-dev qt6-webengine-dev; then
-            echo "::warning::trixie-backports Qt 6 is not installable; using the trixie Qt 6 release."
-            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-              qt6-base-dev qt6-webchannel-dev qt6-webengine-dev
-          fi
-
-          echo "Qt 6 base: $(dpkg-query -W -f='${Package} ${Version}' qt6-base-dev)"
-          echo "Qt 6 WebEngine: $(dpkg-query -W -f='${Package} ${Version}' qt6-webengine-dev)"
-
+            pkg-config qt6-base-dev qt6-webchannel-dev qt6-webengine-dev xz-utils
           git config --global --add safe.directory /src
           ./scripts/build-deb.sh "$VERSION"
           EOF
