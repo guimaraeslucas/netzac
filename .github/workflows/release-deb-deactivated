@@ -1,0 +1,205 @@
+name: Release Debian package
+
+on:
+  push:
+    tags:
+      - 'v*'
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, without the leading "v" (for example 1.0.0)'
+        required: true
+        default: '1.0.0'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-deb-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-deb:
+    name: Build .deb (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    # A release published from a tag that already got both amd64 and arm64 .deb assets does not need a rebuild.
+    if: >-
+      github.event_name != 'release' ||
+      !contains(join(github.event.release.assets.*.name, ','), '_amd64.deb') ||
+      !contains(join(github.event.release.assets.*.name, ','), '_arm64.deb')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release version
+        id: release
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          if [ "$EVENT_NAME" = push ] || [ "$EVENT_NAME" = release ]; then
+            tag=$REF_NAME
+          else
+            tag=v${INPUT_VERSION#v}
+          fi
+          version=${tag#v}
+          case "$version" in
+            [0-9]*) ;;
+            *) echo "::error::Version '$version' must start with a digit."; exit 1 ;;
+          esac
+          case "$version" in
+            *[!A-Za-z0-9.+~]*) echo "::error::Version '$version' contains invalid characters."; exit 1 ;;
+          esac
+          printf 'tag=%s\nversion=%s\n' "$tag" "$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build Debian package
+        env:
+          ARCH: ${{ matrix.arch }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          script=$(cat <<'EOF'
+          set -eux
+          trap 'chown -R "$HOST_UID:$HOST_GID" build 2>/dev/null || true' EXIT
+
+          # ZacOS 9 enables trixie-backports by default and the newest Qt 6
+          # WebEngine lives there. Mirror that in the build container.
+          echo 'deb http://deb.debian.org/debian trixie-backports main' \
+            > /etc/apt/sources.list.d/trixie-backports.list
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential ca-certificates dpkg-dev git gettext meson ninja-build \
+            pkg-config xz-utils
+
+          # Install the newest Qt 6 base and WebEngine from trixie-backports.
+          # Fall back to the trixie release only if the backport is not installable.
+          if ! DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              -t trixie-backports qt6-base-dev qt6-webchannel-dev qt6-webengine-dev; then
+            echo "::warning::trixie-backports Qt 6 is not installable; using the trixie Qt 6 release."
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              qt6-base-dev qt6-webchannel-dev qt6-webengine-dev
+          fi
+
+          echo "Qt 6 base: $(dpkg-query -W -f='${Package} ${Version}' qt6-base-dev)"
+          echo "Qt 6 WebEngine: $(dpkg-query -W -f='${Package} ${Version}' qt6-webengine-dev)"
+
+          git config --global --add safe.directory /src
+          ./scripts/build-deb.sh "$VERSION"
+          EOF
+          )
+          docker run --rm \
+            --platform "linux/$ARCH" \
+            -e VERSION \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            debian:trixie \
+            bash -c "$script"
+
+      - name: Verify package and generate SHA-256
+        env:
+          ARCH: ${{ matrix.arch }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -eu
+          deb="build/packages/zacos9-extra-netzac_${VERSION}_${ARCH}.deb"
+          if [ ! -f "$deb" ]; then
+            echo "::error::Expected package '$deb' was not produced."
+            exit 1
+          fi
+          package_version=$(dpkg-deb -f "$deb" Version)
+          if [ "$package_version" != "$VERSION" ]; then
+            echo "::error::The package version is '$package_version', expected '$VERSION'."
+            exit 1
+          fi
+          package_arch=$(dpkg-deb -f "$deb" Architecture)
+          if [ "$package_arch" != "$ARCH" ]; then
+            echo "::error::The package architecture is '$package_arch', expected '$ARCH'."
+            exit 1
+          fi
+          if ! dpkg-deb -f "$deb" Depends | grep -q 'libqt6'; then
+            echo "::error::The package is missing its Qt 6 runtime dependencies."
+            exit 1
+          fi
+
+          deb_dir=$(dirname "$deb")
+          deb_name=$(basename "$deb")
+          (cd "$deb_dir" && sha256sum "$deb_name" > "$deb_name.sha256")
+
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: deb-${{ matrix.arch }}
+          path: |
+            build/packages/zacos9-extra-netzac_${{ steps.release.outputs.version }}_${{ matrix.arch }}.deb
+            build/packages/zacos9-extra-netzac_${{ steps.release.outputs.version }}_${{ matrix.arch }}.deb.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-release:
+    name: Publish release
+    needs: build-deb
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.build-deb.outputs.tag }}
+      VERSION: ${{ needs.build-deb.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Download package artifacts
+        uses: actions/download-artifact@v5
+        with:
+          pattern: deb-*
+          merge-multiple: true
+          path: dist
+
+      - name: Publish release
+        run: |
+          set -eu
+          (cd dist && sha256sum -c \
+            "zacos9-extra-netzac_${VERSION}_amd64.deb.sha256" \
+            "zacos9-extra-netzac_${VERSION}_arm64.deb.sha256")
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; uploading assets."
+          elif git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
+            gh release create "$TAG" \
+              --title "Netzac Navigator $VERSION" \
+              --generate-notes
+          else
+            gh release create "$TAG" \
+              --title "Netzac Navigator $VERSION" \
+              --generate-notes \
+              --target "$GITHUB_SHA"
+          fi
+
+          gh release upload "$TAG" \
+            "dist/zacos9-extra-netzac_${VERSION}_amd64.deb" \
+            "dist/zacos9-extra-netzac_${VERSION}_amd64.deb.sha256" \
+            "dist/zacos9-extra-netzac_${VERSION}_arm64.deb" \
+            "dist/zacos9-extra-netzac_${VERSION}_arm64.deb.sha256" \
+            --clobber
