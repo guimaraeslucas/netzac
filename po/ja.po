@@ -49,10 +49,6 @@ msgid "<p>Unknown built-in Navigator location.</p>"
 msgstr "<p>不明な Navigator 内蔵ページです。</p>"
 
 #: shell/netzac/netzacwindow.cpp
-msgid "<p>Welcome aboard <b>Netzac Navigator 1.0</b> running on <b>ZacOS 9</b>.</p><p>Quick links to explore the classic &amp; text-friendly Web:</p><div class=\"cards\"><a class=\"card\" href=\"https://frogfind.com\"><strong>FrogFind!</strong><span>Classic search engine for retro browsers</span></a><a class=\"card\" href=\"https://wiby.me\"><strong>Wiby</strong><span>Search engine for classic web pages</span></a><a class=\"card\" href=\"http://68k.news\"><strong>68k.news</strong><span>Fast headlines formatted for classic Macs</span></a><a class=\"card\" href=\"https://theoldnet.com\"><strong>The Old Net</strong><span>Browse snapshots of the 1990s web</span></a></div><div class=\"credits-box\"><h2>Credits &amp; Community</h2><p>Netzac started as an initial idea by <b>Lucas Guimarães</b>. We hope to count on the full support of the <b>ZacOS 9</b> community for contributions, ideas, and pull requests at <a href=\"https://github.com/guimaraeslucas/netzac\">github.com/guimaraeslucas/netzac</a>.</p><p style=\"margin-bottom:0;\">Special thanks to <b>Adam Lawson (@chromasystemprofessional)</b> for creating this incredible ZacOS 9 project.</p></div>"
-msgstr "<p><b>ZacOS 9</b> 上の <b>Netzac Navigator 1.0</b> へようこそ。</p><p>クラシックで軽量なウェブを探索するためのクイックリンク：</p><div class=\"cards\"><a class=\"card\" href=\"https://frogfind.com\"><strong>FrogFind!</strong><span>レトロブラウザ向けのクラシック検索エンジン</span></a><a class=\"card\" href=\"https://wiby.me\"><strong>Wiby</strong><span>クラシックなウェブページ向け検索エンジン</span></a><a class=\"card\" href=\"http://68k.news\"><strong>68k.news</strong><span>クラシックMac向けの高速ニュースヘッドライン</span></a><a class=\"card\" href=\"https://theoldnet.com\"><strong>The Old Net</strong><span>1990年代のウェブアーカイブを閲覧</span></a></div><div class=\"credits-box\"><h2>クレジット &amp; コミュニティ</h2><p>Netzac は <b>Lucas Guimarães</b> の初期アイデアから始まりました。<b>ZacOS 9</b> コミュニティの皆さまからの貢献・アイデア・プルリクエストを <a href=\"https://github.com/guimaraeslucas/netzac\">github.com/guimaraeslucas/netzac</a> にてお待ちしております。</p><p style=\"margin-bottom:0;\">素晴らしい ZacOS 9 プロジェクトを作成した <b>Adam Lawson (@chromasystemprofessional)</b> に心より感謝いたします。</p></div>"
-
-#: shell/netzac/netzacwindow.cpp
 msgid "<ul class=\"shortcut-list\"><li><span><b>Collapse Toolbars</b></span><span>Click the ribbed grip on the left of any toolbar</span></li><li><span><b>Open Page</b></span><span><code>Ctrl+O</code></span></li><li><span><b>New / Close Tab</b></span><span><code>Ctrl+T</code> / <code>Ctrl+W</code></span></li><li><span><b>Find in Page / Find Again</b></span><span><code>Ctrl+F</code> or <code>F4</code> / <code>Ctrl+G</code></span></li><li><span><b>Zoom In / Out / Reset</b></span><span><code>Ctrl++</code> / <code>Ctrl+-</code> / <code>Ctrl+0</code></span></li><li><span><b>Add / Manage Bookmarks</b></span><span><code>Ctrl+D</code> / <code>Ctrl+B</code></span></li><li><span><b>Reload / Stop</b></span><span><code>Ctrl+R</code> or <code>F5</code> / <code>Esc</code></span></li><li><span><b>Full Screen</b></span><span><code>F11</code></span></li><li><span><b>Calm Mode</b></span><span><code>Ctrl+Shift+C</code></span></li><li><span><b>Page Source / Info</b></span><span><code>Ctrl+U</code> / <code>Ctrl+I</code></span></li></ul>"
 msgstr "<ul class=\"shortcut-list\"><li><span><b>ツールバーを折りたたむ</b></span><span>各ツールバー左端の溝付きグリップをクリック</span></li><li><span><b>ページを開く</b></span><span><code>Ctrl+O</code></span></li><li><span><b>新しいタブ / タブを閉じる</b></span><span><code>Ctrl+T</code> / <code>Ctrl+W</code></span></li><li><span><b>ページ内検索 / 次を検索</b></span><span><code>Ctrl+F</code> または <code>F4</code> / <code>Ctrl+G</code></span></li><li><span><b>拡大 / 縮小 / リセット</b></span><span><code>Ctrl++</code> / <code>Ctrl+-</code> / <code>Ctrl+0</code></span></li><li><span><b>ブックマーク追加 / 管理</b></span><span><code>Ctrl+D</code> / <code>Ctrl+B</code></span></li><li><span><b>再読み込み / 中止</b></span><span><code>Ctrl+R</code> または <code>F5</code> / <code>Esc</code></span></li><li><span><b>全画面表示</b></span><span><code>F11</code></span></li><li><span><b>カームモード</b></span><span><code>Ctrl+Shift+C</code></span></li><li><span><b>ページのソース / 情報</b></span><span><code>Ctrl+U</code> / <code>Ctrl+I</code></span></li></ul>"
 
@@ -452,22 +448,6 @@ msgstr "フォルダ"
 msgid "Forward"
 msgstr "進む"
 
-#: shell/netzac/preferences.cpp
-msgid "FrogFind"
-msgstr "FrogFind"
-
-#: shell/netzac/preferences.cpp
-msgid "FrogFind!"
-msgstr "FrogFind!"
-
-#: shell/netzac/preferences.cpp
-msgid "FrogFind! (Classic Web)"
-msgstr "FrogFind! (クラシックウェブ)"
-
-#: shell/netzac/bookmarks.cpp
-msgid "FrogFind! Search"
-msgstr "FrogFind! 検索"
-
 #: shell/netzac/netzacwindow.cpp
 msgid "Full Screen"
 msgstr "全画面表示"
@@ -681,8 +661,8 @@ msgid "Netzac - Mail"
 msgstr "Netzac - Mail"
 
 #: shell/netzac/netzacwindow.cpp
-msgid "Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition"
-msgstr "Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition"
+msgid "Netzac Navigator 1.0"
+msgstr "Netzac Navigator 1.0"
 
 #: shell/netzac/widgets.cpp
 msgid "Netzac Home"
@@ -1934,12 +1914,12 @@ msgid "Wrap lines"
 msgstr "行を折り返す"
 
 #: shell/netzac/dialogs.cpp
-msgid "Enable Energy Saver mode (freeze and discard inactive windows)"
-msgstr "省エネルギーモードを有効にする（非アクティブなウィンドウをフリーズ・破棄）"
+msgid "Enable Energy Saver mode (freeze and discard inactive tabs)"
+msgstr "省電力モードを有効にする (非アクティブなタブを凍結および破棄)"
 
 #: shell/netzac/dialogs.cpp
-msgid "Freezes unfocused windows after 5 minutes and discards them after 2 hours (or when available memory drops below 15%). Also activates automatically when system energy saving mode is on."
-msgstr "フォーカスを失ったウィンドウを 5 分後にフリーズし、2 時間後（または利用可能メモリが 15% 未満になった場合）に破棄します。システムの省エネルギーモードが有効な場合も自動的に動作します。"
+msgid "Freezes inactive background tabs after 30 minutes and discards them after 4 hours (or under critical memory pressure below 8% and 1 GB available). Active visible tabs are not put to sleep. Also activates automatically when system energy saving mode is on."
+msgstr "非アクティブなバックグラウンドタブを 30 分後に凍結し、4 時間後 (または利用可能メモリが 8% 未満かつ 1 GB 未満の逼迫時) に破棄します。表示中のアクティブなタブはスリープされません。システムの省電力モードが有効な場合も自動的に有効になります。"
 
 #: shell/netzac/dialogs.cpp
 msgid "It looks like it's your first time here. Would you like to customize your browsing style? You can always change this later in Preferences."
@@ -2160,10 +2140,6 @@ msgstr "切り離す"
 #: shell/netzac/netzacwindow.cpp
 msgid "Dock"
 msgstr "ドックに戻す"
-
-#: shell/netzac/netzacwindow.cpp
-msgid "Inspect in Separate Window"
-msgstr "別ウィンドウで検証"
 
 #: shell/netzac/widgets.cpp
 msgid "Collapse Tabs Sidebar"
@@ -2432,3 +2408,47 @@ msgstr "フォントファミリー:"
 #: shell/netzac/dialogs.cpp
 msgid "Restart active terminal sessions when shell or flags change"
 msgstr "シェルまたはフラグの変更時にアクティブなターミナルセッションを再起動する"
+
+#: shell/netzac/netzacwindow.cpp
+msgid ""
+"Netzac Navigator is not currently set as your default web browser.\n"
+"\n"
+"Windows requires you to choose your default browser in Settings:\n"
+"1. Click \"Open Default Apps\" below.\n"
+"2. Find and select \"Netzac Navigator\" in the list.\n"
+"3. Click \"Set default\" (or assign HTTP, HTTPS, and .html links to Netzac)."
+msgstr ""
+"Netzac Navigator は現在、既定の Web ブラウザーに設定されていません。\n"
+"\n"
+"Windows では、[設定] から既定のブラウザーを選択する必要があります:\n"
+"1. 下の「既定のアプリを開く」をクリックします。\n"
+"2. 一覧から「Netzac Navigator」を見つけて選択します。\n"
+"3. 「既定値に設定」をクリックします（または HTTP、HTTPS、.html リンクを Netzac に割り当てます）。"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open Default Apps"
+msgstr "既定のアプリを開く"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Opened Windows Default Apps settings"
+msgstr "Windows の既定のアプリ設定を開きました"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clicking this button opens Windows Default Apps settings. Select \"Netzac Navigator\" from the list and click \"Set default\"."
+msgstr "このボタンをクリックすると、Windows の「既定のアプリ」設定が開きます。一覧から「Netzac Navigator」を選択し、「既定値に設定」をクリックしてください。"
+
+#: shell/netzac/dialogs.cpp
+msgid "What's New"
+msgstr "新着情報"
+
+#: shell/netzac/dialogs.cpp
+msgid "What's New in Netzac"
+msgstr "Netzac の新着情報"
+
+#: shell/netzac/dialogs.cpp
+msgid "What's New in Netzac %1"
+msgstr "Netzac %1 の新着情報"
+
+#: shell/netzac/dialogs.cpp
+msgid "Do not show this window on future updates"
+msgstr "今後のアップデートでこのウィンドウを表示しない"

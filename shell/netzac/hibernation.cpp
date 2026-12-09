@@ -30,6 +30,47 @@ bool isDownloadActive(const QWebEngineDownloadRequest *req)
         || st == QWebEngineDownloadRequest::DownloadInProgress;
 }
 
+#if !defined(Q_OS_WIN)
+bool readLinuxMemInfoKb(qint64 *outTotalKb, qint64 *outAvailKb)
+{
+    QFile f(QStringLiteral("/proc/meminfo"));
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return false;
+
+    qint64 memTotal = 0;
+    qint64 memAvailable = -1;
+    qint64 memFree = 0;
+    qint64 buffers = 0;
+    qint64 cached = 0;
+
+    static const QRegularExpression re(QStringLiteral("^(\\w+):\\s+(\\d+)"));
+    while (!f.atEnd()) {
+        const QString line = QString::fromUtf8(f.readLine());
+        const QRegularExpressionMatch m = re.match(line);
+        if (!m.hasMatch())
+            continue;
+        const QString key = m.captured(1);
+        const qint64 kb = m.captured(2).toLongLong();
+        if (key == QLatin1String("MemTotal"))
+            memTotal = kb;
+        else if (key == QLatin1String("MemAvailable"))
+            memAvailable = kb;
+        else if (key == QLatin1String("MemFree"))
+            memFree = kb;
+        else if (key == QLatin1String("Buffers"))
+            buffers = kb;
+        else if (key == QLatin1String("Cached"))
+            cached = kb;
+    }
+
+    if (memTotal <= 0)
+        return false;
+    *outTotalKb = memTotal;
+    *outAvailKb = (memAvailable >= 0) ? memAvailable : (memFree + buffers + cached);
+    return true;
+}
+#endif
+
 }  // namespace
 
 HibernationManager *HibernationManager::instance()
@@ -132,46 +173,35 @@ double HibernationManager::availableMemoryRatio()
         return qBound(0.0, double(mem.ullAvailPhys) / double(mem.ullTotalPhys), 1.0);
     return 1.0;
 #else
-    QFile f(QStringLiteral("/proc/meminfo"));
-    if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+    qint64 totalKb = 0;
+    qint64 availKb = 0;
+    if (!readLinuxMemInfoKb(&totalKb, &availKb) || totalKb <= 0)
         return 1.0;
+    return qBound(0.0, double(availKb) / double(totalKb), 1.0);
+#endif
+}
 
-    qint64 memTotal = 0;
-    qint64 memAvailable = -1;
-    qint64 memFree = 0;
-    qint64 buffers = 0;
-    qint64 cached = 0;
-
-    static const QRegularExpression re(QStringLiteral("^(\\w+):\\s+(\\d+)"));
-    while (!f.atEnd()) {
-        const QString line = QString::fromUtf8(f.readLine());
-        const QRegularExpressionMatch m = re.match(line);
-        if (!m.hasMatch())
-            continue;
-        const QString key = m.captured(1);
-        const qint64 kb = m.captured(2).toLongLong();
-        if (key == QLatin1String("MemTotal"))
-            memTotal = kb;
-        else if (key == QLatin1String("MemAvailable"))
-            memAvailable = kb;
-        else if (key == QLatin1String("MemFree"))
-            memFree = kb;
-        else if (key == QLatin1String("Buffers"))
-            buffers = kb;
-        else if (key == QLatin1String("Cached"))
-            cached = kb;
-    }
-
-    if (memTotal <= 0)
-        return 1.0;
-    const qint64 avail = (memAvailable >= 0) ? memAvailable : (memFree + buffers + cached);
-    return qBound(0.0, double(avail) / double(memTotal), 1.0);
+quint64 HibernationManager::availableMemoryBytes()
+{
+#if defined(Q_OS_WIN)
+    MEMORYSTATUSEX mem{};
+    mem.dwLength = sizeof(mem);
+    if (GlobalMemoryStatusEx(&mem))
+        return static_cast<quint64>(mem.ullAvailPhys);
+    return ~0ULL;
+#else
+    qint64 totalKb = 0;
+    qint64 availKb = 0;
+    if (!readLinuxMemInfoKb(&totalKb, &availKb))
+        return ~0ULL;
+    return availKb > 0 ? static_cast<quint64>(availKb) * 1024ULL : 0ULL;
 #endif
 }
 
 bool HibernationManager::isLowMemoryCondition(double threshold)
 {
-    return availableMemoryRatio() < threshold;
+    return availableMemoryRatio() < threshold
+        && availableMemoryBytes() < kLowMemoryMinAvailBytes;
 }
 
 void HibernationManager::registerDownload(QWebEngineDownloadRequest *download)

@@ -129,6 +129,9 @@ struct NetzacPreferences {
     TabBarStyle tabBarStyle = TabBarStyle::IE45Left;
     bool leftTabsCollapsed = false;
     bool defaultBrowserPrompted = false;
+    bool welcomeShown = false;
+    QString lastSeenWhatsNewVersion;
+    bool whatsNewSuppressed = false;
     QString lastUrl;
     QStringList lastTabs;
     int lastActiveTab = 0;
@@ -139,6 +142,7 @@ struct NetzacPreferences {
     bool showNavButtonText = true;
     bool disableGpuAcceleration = false;
     bool energySaverMode = false;
+    bool devToolsDetached = false;
     bool enablePlatinumScrollbars = true;
     QString scrollbarAccent;
     UiTheme uiTheme = UiTheme::Platinum;
@@ -154,6 +158,7 @@ struct NetzacPreferences {
 
     QVector<PersonalToolbarItem> personalToolbar;
     bool showSitesSidebar = true;
+    bool sitesSidebarTerminalSeeded = false;
     QVector<SitesSidebarItem> sitesSidebarItems;
     QString mailUrl;
     QString chatUrl;

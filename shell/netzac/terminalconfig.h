@@ -81,10 +81,10 @@ struct TerminalSettings {
     {
         QString fam = fontFamily.trimmed();
         if (fam.isEmpty())
-            return QStringLiteral("Consolas, \"DejaVu Sans Mono\", \"Liberation Mono\", monospace");
+            return QStringLiteral("\"JetBrains Mono\", \"IBM Plex Mono Var\", \"IBM Plex Mono\", \"Cascadia Mono\", Consolas, \"Courier New\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace");
         fam.replace(QLatin1Char('\\'), QStringLiteral("\\\\"));
         fam.replace(QLatin1Char('"'), QStringLiteral("\\\""));
-        return QStringLiteral("\"%1\", Consolas, \"DejaVu Sans Mono\", \"Liberation Mono\", monospace").arg(fam);
+        return QStringLiteral("\"%1\", \"JetBrains Mono\", Consolas, \"DejaVu Sans Mono\", \"Liberation Mono\", monospace").arg(fam);
     }
 
     bool shellConfigEquals(const TerminalSettings &other) const

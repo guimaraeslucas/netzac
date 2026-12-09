@@ -508,6 +508,25 @@ void PreferencesDialog::selectCategory(int index)
         m_categoryList->setCurrentRow(index);
 }
 
+void PreferencesDialog::changeEvent(QEvent *event)
+{
+    PlatinumDialog::changeEvent(event);
+    if (event && event->type() == QEvent::ActivationChange && isActiveWindow())
+        refreshDefaultBrowserStatus();
+}
+
+void PreferencesDialog::refreshDefaultBrowserStatus()
+{
+    if (!m_defaultBrowserLbl || !m_setDefaultBrowserBtn)
+        return;
+    const bool isDef = NetzacPreferences::isDefaultBrowser();
+    m_defaultBrowserLbl->setText(
+        isDef
+            ? ztr("Netzac is currently your default browser.")
+            : ztr("Netzac is not your default browser."));
+    m_setDefaultBrowserBtn->setEnabled(!isDef);
+}
+
 QWidget *PreferencesDialog::buildNavigatorPage(const QString &currentUrl)
 {
     auto *page = new QWidget(this);
@@ -581,13 +600,13 @@ QWidget *PreferencesDialog::buildNavigatorPage(const QString &currentUrl)
     lay->addWidget(m_disableGpuChk);
 
     m_energySaverChk = new QCheckBox(
-        ztr("Enable Energy Saver mode (freeze and discard inactive windows)"),
+        ztr("Enable Energy Saver mode (freeze and discard inactive tabs)"),
         page);
     m_energySaverChk->setChecked(m_prefs.energySaverMode);
     m_energySaverChk->setToolTip(
-        ztr("Freezes unfocused windows after 5 minutes and discards them after 2 hours "
-            "(or when available memory drops below 15%). Also activates automatically "
-            "when system energy saving mode is on."));
+        ztr("Freezes inactive background tabs after 30 minutes and discards them after 4 hours "
+            "(or under critical memory pressure below 8% and 1 GB available). Active visible tabs are "
+            "not put to sleep. Also activates automatically when system energy saving mode is on."));
     lay->addWidget(m_energySaverChk);
 
     lay->addSpacing(8);
@@ -598,22 +617,22 @@ QWidget *PreferencesDialog::buildNavigatorPage(const QString &currentUrl)
     auto *defBtnRow = new QHBoxLayout();
     m_setDefaultBrowserBtn = makeDialogButton(ztr("Set as Default Browser"), false, page);
     m_setDefaultBrowserBtn->setMinimumWidth(240);
-    const auto refreshDefaultStatus = [this]() {
-        const bool isDef = NetzacPreferences::isDefaultBrowser();
-        m_defaultBrowserLbl->setText(
-            isDef
-                ? ztr("Netzac is currently your default browser.")
-                : ztr("Netzac is not your default browser."));
-        m_setDefaultBrowserBtn->setEnabled(!isDef);
-    };
-    refreshDefaultStatus();
-    connect(m_setDefaultBrowserBtn, &QPushButton::clicked, this, [refreshDefaultStatus]() {
+    refreshDefaultBrowserStatus();
+    connect(m_setDefaultBrowserBtn, &QPushButton::clicked, this, [this]() {
         NetzacPreferences::setAsDefaultBrowser();
-        refreshDefaultStatus();
+        refreshDefaultBrowserStatus();
     });
     defBtnRow->addWidget(m_setDefaultBrowserBtn);
     defBtnRow->addStretch(1);
     lay->addLayout(defBtnRow);
+
+#if defined(Q_OS_WIN)
+    auto *defHintLbl = new QLabel(
+        ztr("Clicking this button opens Windows Default Apps settings. Select \"Netzac Navigator\" from the list and click \"Set default\"."),
+        page);
+    defHintLbl->setWordWrap(true);
+    lay->addWidget(defHintLbl);
+#endif
 
     lay->addSpacing(10);
     auto *resetRow = new QHBoxLayout();
@@ -732,7 +751,7 @@ namespace {
 
 QComboBox *makeFontCombo(const QString &currentFamily, bool preferMonospace, QWidget *parent)
 {
-    auto *combo = new QComboBox(parent);
+    auto *combo = new PlatinumComboBox(parent);
     combo->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
     combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     combo->addItem(ztr("(Default)"), QString());
@@ -3928,6 +3947,55 @@ private:
 };
 
 }  // namespace
+
+WhatsNewDialog::WhatsNewDialog(
+    const QString &version,
+    const QString &notesText,
+    QWidget *parent)
+    : PlatinumDialog(parent)
+{
+    setWindowTitle(ztr("What's New"));
+    resize(520, 400);
+
+    auto *lay = new QVBoxLayout(this);
+    lay->setContentsMargins(14, 14, 14, 14);
+    lay->setSpacing(10);
+
+    auto *topRow = new QHBoxLayout();
+    auto *iconLbl = new QLabel(this);
+    iconLbl->setPixmap(makeAlertIcon(QStringLiteral("info"), 32));
+    iconLbl->setAlignment(Qt::AlignTop);
+    auto *titleLbl = new QLabel(
+        version.isEmpty()
+            ? ztr("What's New in Netzac")
+            : ztr("What's New in Netzac %1").arg(version),
+        this);
+    titleLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 13, true));
+    titleLbl->setWordWrap(true);
+    topRow->addWidget(iconLbl);
+    topRow->addWidget(titleLbl, 1);
+    lay->addLayout(topRow);
+
+    auto *notesEdit = new QPlainTextEdit(this);
+    notesEdit->setReadOnly(true);
+    notesEdit->setPlainText(notesText);
+    notesEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 12));
+    lay->addWidget(notesEdit, 1);
+
+    auto *bottomRow = new QHBoxLayout();
+    m_dontShowChk = new QCheckBox(ztr("Do not show this window on future updates"), this);
+    bottomRow->addWidget(m_dontShowChk);
+    bottomRow->addStretch(1);
+    QPushButton *closeBtn = makeDialogButton(ztr("Close"), true, this);
+    connect(closeBtn, &QPushButton::clicked, this, &QDialog::accept);
+    bottomRow->addWidget(closeBtn);
+    lay->addLayout(bottomRow);
+}
+
+bool WhatsNewDialog::dontShowAgain() const
+{
+    return m_dontShowChk && m_dontShowChk->isChecked();
+}
 
 WelcomeThemeDialog::WelcomeThemeDialog(
     NetzacPreferences::UiTheme initialTheme,

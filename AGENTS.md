@@ -16,6 +16,9 @@ Native **C++17 / Qt 6 WebEngine** recreation of classic Netscape Navigator 4.0 f
    - Use `zacosFont("ZacOS 9 System", ...)` / `zacosFont("ZacOS 9 Views", ...)` and existing Platinum widgets (`PlatinumNavButton`, `PlatinumLocationBar`, `PlatinumPopupButton`, `PlatinumProgressBar`, `PlatinumTabBar`, `NetzacThrobber`) in `widgets.h` / `widgets.cpp`.
    - Use `PlatinumPopupButton` instead of raw `QComboBox` for dropdown selectors in Preferences and dialogs (except font pickers that need scrollable family lists) so every choice control matches the ZacOS 9 Platinum popup button appearance.
    - Keep `QPainter` pixel-crisp (`Antialiasing` disabled for bevels/classic icons) and respect dark/light palettes via `platinumColors(palette())`.
+   - When thinking and coordinating agents, use the way of writing of ASD-STE100.
+   - **Release Notes (`WHATSNEW.txt`)**: Whenever you implement a user-facing feature or update, always add a short paragraph in English to `WHATSNEW.txt` summarizing the update for end users (do not include technical implementation details; describe what the feature does).
+
 
 ## Iconography & Pixel-Art Style Guide
 

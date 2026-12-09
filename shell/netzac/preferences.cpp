@@ -28,6 +28,8 @@
 #include <QWebEngineCookieStore>
 #include <QWebEngineProfile>
 #include <QWebEngineSettings>
+#include <QWebEngineUrlRequestJob>
+#include <QWebEngineUrlSchemeHandler>
 #include <QtWebEngineCore/qtwebenginecoreglobal.h>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 #include <QWebEngineClientHints>
@@ -42,10 +44,62 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <shellapi.h>
+#include <shlobj.h>
 #include <wincred.h>
 #endif
 
 namespace {
+
+class NetzacAssetSchemeHandler : public QWebEngineUrlSchemeHandler {
+public:
+    using QWebEngineUrlSchemeHandler::QWebEngineUrlSchemeHandler;
+
+    void requestStarted(QWebEngineUrlRequestJob *job) override
+    {
+        if (!job)
+            return;
+        const QUrl url = job->requestUrl();
+        if (url.host() != QLatin1String("global")) {
+            job->fail(QWebEngineUrlRequestJob::UrlNotFound);
+            return;
+        }
+        QString name = url.path();
+        while (name.startsWith(QLatin1Char('/')))
+            name.remove(0, 1);
+        if (name.isEmpty() || name.contains(QLatin1Char('/'))
+            || name.contains(QLatin1Char('\\')) || name.contains(QStringLiteral(".."))) {
+            job->fail(QWebEngineUrlRequestJob::UrlNotFound);
+            return;
+        }
+
+        auto *file = new QFile(QStringLiteral(":/netzac/html/global/") + name, job);
+        if (!file->open(QIODevice::ReadOnly)) {
+            delete file;
+            job->fail(QWebEngineUrlRequestJob::UrlNotFound);
+            return;
+        }
+
+        QByteArray mimeType = QByteArrayLiteral("application/octet-stream");
+        const QString lower = name.toLower();
+        if (lower.endsWith(QLatin1String(".woff2")))
+            mimeType = QByteArrayLiteral("font/woff2");
+        else if (lower.endsWith(QLatin1String(".css")))
+            mimeType = QByteArrayLiteral("text/css; charset=utf-8");
+        else if (lower.endsWith(QLatin1String(".ico")))
+            mimeType = QByteArrayLiteral("image/x-icon");
+        else if (lower.endsWith(QLatin1String(".svg")))
+            mimeType = QByteArrayLiteral("image/svg+xml");
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        job->setAdditionalResponseHeaders({
+            {QByteArrayLiteral("Access-Control-Allow-Origin"), QByteArrayLiteral("*")},
+            {QByteArrayLiteral("Cache-Control"), QByteArrayLiteral("public, max-age=31536000")},
+        });
+#endif
+        job->reply(mimeType, file);
+    }
+};
 
 QString realChromiumFullVersion()
 {
@@ -306,7 +360,6 @@ QString NetzacPreferences::defaultChromeUserAgent()
 QVector<NetzacPreferences::PresetEntry> NetzacPreferences::searchEnginePresets()
 {
     return {
-        {"frogfind", ztr("FrogFind! (Classic Web)"), "https://frogfind.com/?q=%1"},
         {"duckduckgo", ztr("DuckDuckGo"), "https://duckduckgo.com/?q=%1"},
         {"google", ztr("Google"), "https://www.google.com/search?q=%1"},
         {"wiby", ztr("Wiby (Old Web)"), "https://wiby.me/?q=%1"},
@@ -531,7 +584,6 @@ QVector<NetzacPreferences::PersonalToolbarItem> NetzacPreferences::defaultPerson
         {ztr("Macintosh Repository"), QStringLiteral("https://www.macintoshrepository.org/"), QStringLiteral("page"), false, {}},
         {ztr("The Old Net"), QStringLiteral("https://theoldnet.com"), QStringLiteral("page"), false, {}},
         {ztr("Internet"), QString(), QStringLiteral("folder"), true, {
-            {ztr("FrogFind!"), QStringLiteral("https://frogfind.com")},
             {ztr("Wiby"), QStringLiteral("https://wiby.me")},
             {ztr("Macintosh Repository"), QStringLiteral("https://www.macintoshrepository.org/")},
             {ztr("NPR Text"), QStringLiteral("https://text.npr.org")},
@@ -562,6 +614,9 @@ NetzacPreferences NetzacPreferences::defaults()
     prefs.tabBarStyle = TabBarStyle::IE45Left;
     prefs.leftTabsCollapsed = false;
     prefs.defaultBrowserPrompted = false;
+    prefs.welcomeShown = false;
+    prefs.lastSeenWhatsNewVersion.clear();
+    prefs.whatsNewSuppressed = false;
     prefs.lastUrl.clear();
     prefs.searchEngineId = QStringLiteral("duckduckgo");
     prefs.autoloadImages = true;
@@ -570,6 +625,7 @@ NetzacPreferences NetzacPreferences::defaults()
     prefs.showNavButtonText = true;
     prefs.disableGpuAcceleration = false;
     prefs.energySaverMode = false;
+    prefs.devToolsDetached = false;
     prefs.enablePlatinumScrollbars = true;
     prefs.scrollbarAccent = QStringLiteral("system");
     prefs.uiTheme = UiTheme::Platinum;
@@ -626,6 +682,9 @@ NetzacPreferences NetzacPreferences::load()
     prefs.tabBarStyle = static_cast<TabBarStyle>(tabStyleVal);
     prefs.leftTabsCollapsed = s.value(QStringLiteral("navigator/leftTabsCollapsed"), prefs.leftTabsCollapsed).toBool();
     prefs.defaultBrowserPrompted = s.value(QStringLiteral("navigator/defaultBrowserPrompted"), prefs.defaultBrowserPrompted).toBool();
+    prefs.welcomeShown = s.value(QStringLiteral("navigator/welcomeShown"), prefs.welcomeShown).toBool();
+    prefs.lastSeenWhatsNewVersion = s.value(QStringLiteral("navigator/lastSeenWhatsNewVersion"), prefs.lastSeenWhatsNewVersion).toString().trimmed();
+    prefs.whatsNewSuppressed = s.value(QStringLiteral("navigator/whatsNewSuppressed"), prefs.whatsNewSuppressed).toBool();
     prefs.lastUrl = s.value(QStringLiteral("navigator/lastUrl"), prefs.lastUrl).toString().trimmed();
     const QStringList rawTabs = s.value(QStringLiteral("navigator/lastTabs")).toStringList();
     for (const QString &t : rawTabs) {
@@ -640,12 +699,22 @@ NetzacPreferences NetzacPreferences::load()
     }
     prefs.lastActiveTab = qMax(0, s.value(QStringLiteral("navigator/lastActiveTab"), 0).toInt());
     prefs.searchEngineId = s.value(QStringLiteral("navigator/searchEngine"), prefs.searchEngineId).toString();
+    bool validSearchEngine = false;
+    for (const auto &entry : searchEnginePresets()) {
+        if (prefs.searchEngineId == QLatin1String(entry.id)) {
+            validSearchEngine = true;
+            break;
+        }
+    }
+    if (!validSearchEngine)
+        prefs.searchEngineId = QStringLiteral("duckduckgo");
     prefs.autoloadImages = s.value(QStringLiteral("navigator/autoloadImages"), prefs.autoloadImages).toBool();
     prefs.enableJavaScript = s.value(QStringLiteral("navigator/enableJavaScript"), prefs.enableJavaScript).toBool();
     prefs.rememberPasswords = s.value(QStringLiteral("navigator/rememberPasswords"), prefs.rememberPasswords).toBool();
     prefs.showNavButtonText = s.value(QStringLiteral("navigator/showNavButtonText"), prefs.showNavButtonText).toBool();
     prefs.disableGpuAcceleration = s.value(QStringLiteral("navigator/disableGpuAcceleration"), prefs.disableGpuAcceleration).toBool();
     prefs.energySaverMode = s.value(QStringLiteral("navigator/energySaverMode"), prefs.energySaverMode).toBool();
+    prefs.devToolsDetached = s.value(QStringLiteral("navigator/devToolsDetached"), prefs.devToolsDetached).toBool();
 
     prefs.enablePlatinumScrollbars = s.value(
         QStringLiteral("appearance/enablePlatinumScrollbars"),
@@ -743,7 +812,9 @@ NetzacPreferences NetzacPreferences::load()
     }
 
     prefs.showSitesSidebar = s.value(QStringLiteral("sitesSidebar/visible"), prefs.showSitesSidebar).toBool();
-    if (s.contains(QStringLiteral("sitesSidebar/items/size"))) {
+    prefs.sitesSidebarTerminalSeeded = s.value(QStringLiteral("sitesSidebar/terminalSeeded"), false).toBool();
+    const bool hadCustomSidebar = s.contains(QStringLiteral("sitesSidebar/items/size"));
+    if (hadCustomSidebar) {
         prefs.sitesSidebarItems.clear();
         const int count = s.beginReadArray(QStringLiteral("sitesSidebar/items"));
         for (int i = 0; i < count; ++i) {
@@ -769,6 +840,29 @@ NetzacPreferences NetzacPreferences::load()
         if (isLegacy4 || isLegacy3) {
             prefs.sitesSidebarItems = defaultSitesSidebarItems();
         }
+    }
+    if (!prefs.sitesSidebarTerminalSeeded) {
+        bool hasTerminal = false;
+        for (const SitesSidebarItem &item : prefs.sitesSidebarItems) {
+            if (item.url.compare(QLatin1String("about:terminal"), Qt::CaseInsensitive) == 0) {
+                hasTerminal = true;
+                break;
+            }
+        }
+        if (!hasTerminal) {
+            prefs.sitesSidebarItems.prepend({ztr("Terminal"), QStringLiteral("about:terminal")});
+            if (hadCustomSidebar) {
+                s.beginWriteArray(QStringLiteral("sitesSidebar/items"), int(prefs.sitesSidebarItems.size()));
+                for (int i = 0; i < prefs.sitesSidebarItems.size(); ++i) {
+                    s.setArrayIndex(i);
+                    s.setValue(QStringLiteral("title"), prefs.sitesSidebarItems.at(i).title);
+                    s.setValue(QStringLiteral("url"), prefs.sitesSidebarItems.at(i).url);
+                }
+                s.endArray();
+            }
+        }
+        prefs.sitesSidebarTerminalSeeded = true;
+        s.setValue(QStringLiteral("sitesSidebar/terminalSeeded"), true);
     }
 
     prefs.terminal = TerminalSettings::load();
@@ -876,6 +970,9 @@ void NetzacPreferences::save() const
         s.setValue(QStringLiteral("navigator/tabBarStyle"), int(tabBarStyle));
         s.setValue(QStringLiteral("navigator/leftTabsCollapsed"), leftTabsCollapsed);
         s.setValue(QStringLiteral("navigator/defaultBrowserPrompted"), defaultBrowserPrompted);
+        s.setValue(QStringLiteral("navigator/welcomeShown"), welcomeShown);
+        s.setValue(QStringLiteral("navigator/lastSeenWhatsNewVersion"), lastSeenWhatsNewVersion);
+        s.setValue(QStringLiteral("navigator/whatsNewSuppressed"), whatsNewSuppressed);
         if (!lastUrl.isEmpty())
             s.setValue(QStringLiteral("navigator/lastUrl"), lastUrl);
         s.setValue(QStringLiteral("navigator/searchEngine"), searchEngineId);
@@ -885,6 +982,7 @@ void NetzacPreferences::save() const
         s.setValue(QStringLiteral("navigator/showNavButtonText"), showNavButtonText);
         s.setValue(QStringLiteral("navigator/disableGpuAcceleration"), disableGpuAcceleration);
         s.setValue(QStringLiteral("navigator/energySaverMode"), energySaverMode);
+        s.setValue(QStringLiteral("navigator/devToolsDetached"), devToolsDetached);
 
         s.setValue(QStringLiteral("appearance/enablePlatinumScrollbars"), enablePlatinumScrollbars);
         s.setValue(QStringLiteral("appearance/scrollbarAccent"), scrollbarAccent);
@@ -928,6 +1026,7 @@ void NetzacPreferences::save() const
         s.endArray();
 
         s.setValue(QStringLiteral("sitesSidebar/visible"), showSitesSidebar);
+        s.setValue(QStringLiteral("sitesSidebar/terminalSeeded"), sitesSidebarTerminalSeeded);
         s.beginWriteArray(QStringLiteral("sitesSidebar/items"), int(sitesSidebarItems.size()));
         for (int i = 0; i < sitesSidebarItems.size(); ++i) {
             s.setArrayIndex(i);
@@ -1045,11 +1144,147 @@ void NetzacPreferences::saveLastTabs(const QStringList &urls, int activeIndex)
         s.setValue(QStringLiteral("navigator/lastUrl"), cleaned.at(mappedActive));
 }
 
+#if defined(Q_OS_WIN)
+namespace {
+
+QString readWinRegString(HKEY root, const wchar_t *subKey, const wchar_t *valueName)
+{
+    HKEY hKey = nullptr;
+    if (RegOpenKeyExW(root, subKey, 0, KEY_READ, &hKey) != ERROR_SUCCESS)
+        return {};
+
+    DWORD type = 0;
+    DWORD bytes = 0;
+    QString result;
+    if (RegQueryValueExW(hKey, valueName, nullptr, &type, nullptr, &bytes) == ERROR_SUCCESS
+        && (type == REG_SZ || type == REG_EXPAND_SZ)
+        && bytes >= sizeof(wchar_t)) {
+        std::wstring buf(bytes / sizeof(wchar_t), L'\0');
+        if (RegQueryValueExW(hKey, valueName, nullptr, &type, reinterpret_cast<LPBYTE>(&buf[0]), &bytes)
+            == ERROR_SUCCESS) {
+            while (!buf.empty() && buf.back() == L'\0')
+                buf.pop_back();
+            result = QString::fromStdWString(buf);
+        }
+    }
+    RegCloseKey(hKey);
+    return result;
+}
+
+bool writeWinRegString(HKEY root, const wchar_t *subKey, const wchar_t *valueName, const QString &value)
+{
+    HKEY hKey = nullptr;
+    if (RegCreateKeyExW(root, subKey, 0, nullptr, REG_OPTION_NON_VOLATILE, KEY_WRITE, nullptr, &hKey, nullptr)
+        != ERROR_SUCCESS) {
+        return false;
+    }
+    const std::wstring wval = value.toStdWString();
+    const DWORD bytes = static_cast<DWORD>((wval.size() + 1) * sizeof(wchar_t));
+    const LONG rc = RegSetValueExW(
+        hKey, valueName, 0, REG_SZ, reinterpret_cast<const BYTE *>(wval.c_str()), bytes);
+    RegCloseKey(hKey);
+    return rc == ERROR_SUCCESS;
+}
+
+} // namespace
+#endif
+
 void NetzacPreferences::ensureDesktopEntryRegistered()
 {
 #if defined(Q_OS_WIN)
-    // Windows uses its own shell/registry integration; there is nothing to
-    // register here and no xdg-* helpers to run.
+    const QString exePath = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
+    if (exePath.isEmpty())
+        return;
+
+    const QString openCmd = QStringLiteral("\"") + exePath + QStringLiteral("\" \"%1\"");
+    const QString capPath = QStringLiteral("Software\\Clients\\StartMenuInternet\\Netzac Navigator\\Capabilities");
+
+    const QString hklmReg = readWinRegString(
+        HKEY_LOCAL_MACHINE, L"Software\\RegisteredApplications", L"Netzac Navigator");
+    const QString hklmCmd = readWinRegString(
+        HKEY_LOCAL_MACHINE, L"Software\\Classes\\NetzacHTML\\shell\\open\\command", nullptr);
+    if (hklmReg.compare(capPath, Qt::CaseInsensitive) == 0
+        && hklmCmd.compare(openCmd, Qt::CaseInsensitive) == 0) {
+        return;
+    }
+
+    const QString hkcuReg = readWinRegString(
+        HKEY_CURRENT_USER, L"Software\\RegisteredApplications", L"Netzac Navigator");
+    const QString hkcuCmd = readWinRegString(
+        HKEY_CURRENT_USER, L"Software\\Classes\\NetzacHTML\\shell\\open\\command", nullptr);
+    if (hkcuReg.compare(capPath, Qt::CaseInsensitive) == 0
+        && hkcuCmd.compare(openCmd, Qt::CaseInsensitive) == 0) {
+        return;
+    }
+
+    const QString exeDir = QDir::toNativeSeparators(QFileInfo(exePath).absolutePath());
+    const QString iconRef = exePath + QStringLiteral(",0");
+    const QString appName = QStringLiteral("Netzac Navigator");
+    const QString appDesc = QStringLiteral("Netzac web browser");
+    const QString progId = QStringLiteral("NetzacHTML");
+
+    writeWinRegString(
+        HKEY_CURRENT_USER,
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\zacos9-netzac.exe",
+        nullptr,
+        exePath);
+    writeWinRegString(
+        HKEY_CURRENT_USER,
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\zacos9-netzac.exe",
+        L"Path",
+        exeDir);
+
+    writeWinRegString(HKEY_CURRENT_USER, L"Software\\Clients\\StartMenuInternet\\Netzac Navigator", nullptr, appName);
+    writeWinRegString(
+        HKEY_CURRENT_USER,
+        L"Software\\Clients\\StartMenuInternet\\Netzac Navigator\\DefaultIcon",
+        nullptr,
+        iconRef);
+    writeWinRegString(
+        HKEY_CURRENT_USER,
+        L"Software\\Clients\\StartMenuInternet\\Netzac Navigator\\shell\\open\\command",
+        nullptr,
+        QStringLiteral("\"") + exePath + QStringLiteral("\""));
+
+    const wchar_t *capKey = L"Software\\Clients\\StartMenuInternet\\Netzac Navigator\\Capabilities";
+    writeWinRegString(HKEY_CURRENT_USER, capKey, L"ApplicationName", appName);
+    writeWinRegString(HKEY_CURRENT_USER, capKey, L"ApplicationDescription", appDesc);
+    writeWinRegString(HKEY_CURRENT_USER, capKey, L"ApplicationIcon", iconRef);
+
+    writeWinRegString(
+        HKEY_CURRENT_USER,
+        L"Software\\Clients\\StartMenuInternet\\Netzac Navigator\\Capabilities\\Startmenu",
+        L"StartMenuInternet",
+        appName);
+
+    const wchar_t *fileAssocKey =
+        L"Software\\Clients\\StartMenuInternet\\Netzac Navigator\\Capabilities\\FileAssociations";
+    writeWinRegString(HKEY_CURRENT_USER, fileAssocKey, L".htm", progId);
+    writeWinRegString(HKEY_CURRENT_USER, fileAssocKey, L".html", progId);
+    writeWinRegString(HKEY_CURRENT_USER, fileAssocKey, L".shtml", progId);
+    writeWinRegString(HKEY_CURRENT_USER, fileAssocKey, L".xhtml", progId);
+
+    const wchar_t *urlAssocKey =
+        L"Software\\Clients\\StartMenuInternet\\Netzac Navigator\\Capabilities\\URLAssociations";
+    writeWinRegString(HKEY_CURRENT_USER, urlAssocKey, L"http", progId);
+    writeWinRegString(HKEY_CURRENT_USER, urlAssocKey, L"https", progId);
+
+    writeWinRegString(HKEY_CURRENT_USER, L"Software\\RegisteredApplications", L"Netzac Navigator", capPath);
+
+    writeWinRegString(HKEY_CURRENT_USER, L"Software\\Classes\\NetzacHTML", nullptr, QStringLiteral("Netzac HTML Document"));
+    writeWinRegString(HKEY_CURRENT_USER, L"Software\\Classes\\NetzacHTML\\Application", L"ApplicationName", appName);
+    writeWinRegString(HKEY_CURRENT_USER, L"Software\\Classes\\NetzacHTML\\Application", L"ApplicationDescription", appDesc);
+    writeWinRegString(HKEY_CURRENT_USER, L"Software\\Classes\\NetzacHTML\\Application", L"ApplicationIcon", iconRef);
+    writeWinRegString(HKEY_CURRENT_USER, L"Software\\Classes\\NetzacHTML\\DefaultIcon", nullptr, iconRef);
+    writeWinRegString(HKEY_CURRENT_USER, L"Software\\Classes\\NetzacHTML\\shell\\open\\command", nullptr, openCmd);
+
+    writeWinRegString(
+        HKEY_CURRENT_USER,
+        L"Software\\Classes\\Applications\\zacos9-netzac.exe\\shell\\open\\command",
+        nullptr,
+        openCmd);
+
+    SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
     return;
 #else
     QString userApps = QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation);
@@ -1098,7 +1333,18 @@ void NetzacPreferences::ensureDesktopEntryRegistered()
 bool NetzacPreferences::isDefaultBrowser()
 {
 #if defined(Q_OS_WIN)
-    return false;
+    const QString httpProgId = readWinRegString(
+        HKEY_CURRENT_USER,
+        L"Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\http\\UserChoice",
+        L"ProgId");
+    const QString httpsProgId = readWinRegString(
+        HKEY_CURRENT_USER,
+        L"Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\https\\UserChoice",
+        L"ProgId");
+    if (httpProgId.compare(QLatin1String("NetzacHTML"), Qt::CaseInsensitive) != 0)
+        return false;
+    return httpsProgId.isEmpty()
+        || httpsProgId.compare(QLatin1String("NetzacHTML"), Qt::CaseInsensitive) == 0;
 #else
     QProcess proc;
     proc.start(QStringLiteral("xdg-settings"), {QStringLiteral("get"), QStringLiteral("default-web-browser")});
@@ -1122,7 +1368,10 @@ bool NetzacPreferences::isDefaultBrowser()
 bool NetzacPreferences::setAsDefaultBrowser()
 {
 #if defined(Q_OS_WIN)
-    return false;
+    ensureDesktopEntryRegistered();
+    const HINSTANCE res = ShellExecuteW(
+        nullptr, L"open", L"ms-settings:defaultapps", nullptr, nullptr, SW_SHOWNORMAL);
+    return reinterpret_cast<INT_PTR>(res) > 32;
 #else
     ensureDesktopEntryRegistered();
 
@@ -1396,6 +1645,8 @@ QWebEngineProfile *netzacProfile()
     if (!s_profile) {
         s_profile = new QWebEngineProfile(
             QStringLiteral("netzac"), QCoreApplication::instance());
+        s_profile->installUrlSchemeHandler(
+            QByteArrayLiteral("netzac-asset"), new NetzacAssetSchemeHandler(s_profile));
         QString dataDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
         if (dataDir.isEmpty())
             dataDir = QDir::homePath() + QStringLiteral("/.local/share");
@@ -1636,9 +1887,7 @@ NetzacPreferences::SearchEngineForm NetzacPreferences::searchEngineForm() const
     }
 
     QString displayName = QStringLiteral("DuckDuckGo");
-    if (id == QLatin1String("frogfind"))
-        displayName = QStringLiteral("FrogFind!");
-    else if (id == QLatin1String("google"))
+    if (id == QLatin1String("google"))
         displayName = QStringLiteral("Google");
     else if (id == QLatin1String("wiby"))
         displayName = QStringLiteral("Wiby");
@@ -2004,6 +2253,8 @@ std::shared_ptr<QWebEngineProfile> createPrivateNetzacProfile()
             if (p)
                 p->deleteLater();
         });
+    profile->installUrlSchemeHandler(
+        QByteArrayLiteral("netzac-asset"), new NetzacAssetSchemeHandler(profile.get()));
     NetzacPreferences::load().apply(profile.get());
     return profile;
 }

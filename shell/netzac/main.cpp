@@ -22,6 +22,7 @@
 #include <QUrl>
 #include <QWebEngineDownloadRequest>
 #include <QWebEngineProfile>
+#include <QWebEngineUrlScheme>
 #include <QWindow>
 
 namespace {
@@ -123,6 +124,18 @@ int main(int argc, char *argv[])
     // Prevent WebEngine context-sharing and Wayland/pixman maximize/resize freezes.
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 
+    QWebEngineUrlScheme assetScheme(QByteArrayLiteral("netzac-asset"));
+    assetScheme.setSyntax(QWebEngineUrlScheme::Syntax::Host);
+    assetScheme.setFlags(
+        QWebEngineUrlScheme::SecureScheme
+        | QWebEngineUrlScheme::CorsEnabled
+        | QWebEngineUrlScheme::ContentSecurityPolicyIgnored
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        | QWebEngineUrlScheme::FetchApiAllowed
+#endif
+    );
+    QWebEngineUrlScheme::registerScheme(assetScheme);
+
     const bool isPixman = (qEnvironmentVariable("WLR_RENDERER") == QLatin1String("pixman"));
     const bool disableGpu = NetzacPreferences::isGpuAccelerationDisabled();
 
@@ -169,6 +182,7 @@ int main(int argc, char *argv[])
 
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("Netzac Navigator"));
+    app.setApplicationVersion(QStringLiteral(ZACOS9_APP_VERSION));
     app.setDesktopFileName(QStringLiteral("netzac"));
     installI18nTranslations(app, configuredLang);
 #if defined(Q_OS_WIN)
@@ -250,6 +264,12 @@ int main(int argc, char *argv[])
         else
             initialUrl = arg;
         break;
+    }
+
+    if (initialUrl.isEmpty() && !initialPrefs.welcomeShown) {
+        initialPrefs.welcomeShown = true;
+        initialPrefs.save();
+        initialUrl = QStringLiteral("about:welcome");
     }
 
     NetzacWindow window(initialUrl);

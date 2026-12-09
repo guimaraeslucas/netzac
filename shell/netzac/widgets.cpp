@@ -4,6 +4,7 @@
 #include "platinum.h"
 #include "zacos9theme.h"
 
+#include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
 #include <QCoreApplication>
@@ -23,6 +24,7 @@
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QLinearGradient>
+#include <QListWidget>
 #include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
@@ -35,6 +37,7 @@
 #include <QResizeEvent>
 #include <QScreen>
 #include <QShowEvent>
+#include <QSignalBlocker>
 #include <QSizePolicy>
 #include <QtMath>
 #include <QStyle>
@@ -605,59 +608,150 @@ void PlatinumPopupButton::showPopup()
     menu.exec(mapToGlobal(QPoint(0, height())));
 }
 
-void PlatinumPopupButton::paintEvent(QPaintEvent * /*event*/)
+namespace {
+
+void drawPopupButtonControl(
+    QPainter &painter,
+    const QWidget *widget,
+    const QRect &rect,
+    const QPalette &palette,
+    const QFont &font,
+    const QString &label,
+    bool enabled,
+    bool down)
 {
-    QPainter painter(this);
-    const QPalette::ColorGroup group = isEnabled() ? QPalette::Normal : QPalette::Disabled;
-    const QColor textColor = palette().color(group, QPalette::ButtonText);
-    const QString label = (m_currentIndex >= 0 && m_currentIndex < m_items.size())
-        ? m_items.at(m_currentIndex).label
-        : QString();
+    const QPalette::ColorGroup group = enabled ? QPalette::Normal : QPalette::Disabled;
+    const QColor textColor = palette.color(group, QPalette::ButtonText);
 
     if (activeUiTheme() == NetzacPreferences::UiTheme::Zacos9) {
-        drawZacos9PopupButton(painter, rect(), isEnabled(), isDown());
-        painter.setFont(font());
+        drawZacos9PopupButton(painter, rect, enabled, down);
+        painter.setFont(font);
         painter.setPen(textColor);
-        const int textW = qMax(10, width() - 29);
+        const int textW = qMax(10, rect.width() - 29);
         const QString elided = painter.fontMetrics().elidedText(label, Qt::ElideRight, textW);
         painter.drawText(
-            QRect(8, 0, textW, height()),
+            QRect(rect.left() + 8, rect.top(), textW, rect.height()),
             Qt::AlignVCenter | Qt::AlignLeft,
             elided);
         return;
     }
 
     QStyleOptionButton opt;
-    initStyleOption(&opt);
+    if (widget)
+        opt.initFrom(widget);
+    else
+        opt.palette = palette;
+    opt.rect = rect;
     opt.text.clear();
     opt.icon = QIcon();
-    style()->drawControl(QStyle::CE_PushButtonBevel, &opt, &painter, this);
+    if (enabled)
+        opt.state |= QStyle::State_Enabled;
+    else
+        opt.state &= ~QStyle::State_Enabled;
+    if (down)
+        opt.state |= QStyle::State_Sunken;
+    else
+        opt.state &= ~QStyle::State_Sunken;
 
-    const int offset = isDown() ? 1 : 0;
+    QStyle *st = widget ? widget->style() : QApplication::style();
+    st->drawControl(QStyle::CE_PushButtonBevel, &opt, &painter, widget);
 
-    painter.setFont(font());
+    const int offset = down ? 1 : 0;
+    const int textW = qMax(10, rect.width() - 32);
+
+    painter.setFont(font);
     painter.setPen(textColor);
-    const QString elided = painter.fontMetrics().elidedText(label, Qt::ElideRight, qMax(10, width() - 32));
+    const QString elided = painter.fontMetrics().elidedText(label, Qt::ElideRight, textW);
     painter.drawText(
-        QRect(10 + offset, offset, qMax(10, width() - 32), height()),
+        QRect(rect.left() + 10 + offset, rect.top() + offset, textW, rect.height()),
         Qt::AlignVCenter | Qt::AlignLeft,
         elided);
 
-    const PlatinumColors c = platinumColors(palette());
-    const int divX = width() - 20 + offset;
+    const PlatinumColors c = platinumColors(palette);
+    const int divX = rect.right() + 1 - 20 + offset;
     painter.setPen(c.dark);
-    painter.drawLine(divX, 4, divX, height() - 5);
+    painter.drawLine(divX, rect.top() + 4, divX, rect.bottom() + 1 - 5);
     painter.setPen(c.light);
-    painter.drawLine(divX + 1, 4, divX + 1, height() - 5);
+    painter.drawLine(divX + 1, rect.top() + 4, divX + 1, rect.bottom() + 1 - 5);
 
-    const int cx = width() - 10 + offset;
-    const int cy = height() / 2 + offset;
+    const int cx = rect.right() + 1 - 10 + offset;
+    const int cy = rect.top() + rect.height() / 2 + offset;
     painter.setBrush(textColor);
     painter.setPen(Qt::NoPen);
-    // Up triangle
     painter.drawPolygon(QPolygon({QPoint(cx - 3, cy - 2), QPoint(cx + 3, cy - 2), QPoint(cx, cy - 5)}));
-    // Down triangle
     painter.drawPolygon(QPolygon({QPoint(cx - 3, cy + 2), QPoint(cx + 3, cy + 2), QPoint(cx, cy + 5)}));
+}
+
+QStringList builtinAboutCompletionUrls()
+{
+    return {
+        QStringLiteral("about:netzac"),
+        QStringLiteral("about:terminal"),
+        QStringLiteral("about:welcome"),
+        QStringLiteral("about:help"),
+        QStringLiteral("about:mail"),
+        QStringLiteral("about:chat"),
+        QStringLiteral("about:git"),
+    };
+}
+
+}  // namespace
+
+void PlatinumPopupButton::paintEvent(QPaintEvent * /*event*/)
+{
+    QPainter painter(this);
+    const QString label = (m_currentIndex >= 0 && m_currentIndex < m_items.size())
+        ? m_items.at(m_currentIndex).label
+        : QString();
+    drawPopupButtonControl(
+        painter,
+        this,
+        rect(),
+        palette(),
+        font(),
+        label,
+        isEnabled(),
+        isDown());
+}
+
+PlatinumComboBox::PlatinumComboBox(QWidget *parent)
+    : QComboBox(parent)
+{
+    setFixedHeight(24);
+    setFocusPolicy(Qt::StrongFocus);
+    const QFont sysFont = zacosFont(QStringLiteral("ZacOS 9 System"), 12);
+    setFont(sysFont);
+    if (QAbstractItemView *v = view())
+        v->setFont(sysFont);
+}
+
+void PlatinumComboBox::showPopup()
+{
+    m_popupOpen = true;
+    update();
+    QComboBox::showPopup();
+}
+
+void PlatinumComboBox::hidePopup()
+{
+    QComboBox::hidePopup();
+    m_popupOpen = false;
+    update();
+}
+
+void PlatinumComboBox::paintEvent(QPaintEvent * /*event*/)
+{
+    QPainter painter(this);
+    const bool popupVisible = m_popupOpen || (view() && view()->isVisible());
+    drawPopupButtonControl(
+        painter,
+        this,
+        rect(),
+        palette(),
+        font(),
+        currentText(),
+        isEnabled(),
+        popupVisible);
 }
 
 PlatinumLocationBar::PlatinumLocationBar(const QStringList &initialUrls, QWidget *parent)
@@ -678,9 +772,25 @@ PlatinumLocationBar::PlatinumLocationBar(const QStringList &initialUrls, QWidget
     m_edit->installEventFilter(this);
     m_pageIconAction = m_edit->addAction(QIcon(), QLineEdit::TrailingPosition);
     m_pageIconAction->setVisible(false);
+    connect(m_edit, &QLineEdit::textEdited, this, &PlatinumLocationBar::updateCompletions);
     connect(m_edit, &QLineEdit::returnPressed, this, [this]() {
-        if (!m_edit->isReadOnly())
-            emit urlSubmitted(m_edit->text());
+        if (m_edit->isReadOnly())
+            return;
+        QString target;
+        if (m_completionFrame && m_completionFrame->isVisible() && m_completionList) {
+            if (QListWidgetItem *cur = m_completionList->currentItem())
+                target = cur->data(Qt::UserRole).toString();
+        }
+        if (target.isEmpty() && !m_inlineTargetUrl.isEmpty()
+            && m_edit->text() == m_inlineCompletedText) {
+            target = m_inlineTargetUrl;
+        }
+        if (target.isEmpty())
+            target = m_edit->text();
+        hideCompletions();
+        m_inlineTargetUrl.clear();
+        m_inlineCompletedText.clear();
+        emit urlSubmitted(target);
     });
     lay->addWidget(m_edit, 1);
 
@@ -689,8 +799,19 @@ PlatinumLocationBar::PlatinumLocationBar(const QStringList &initialUrls, QWidget
     lay->addWidget(m_dropBtn);
 }
 
+PlatinumLocationBar::~PlatinumLocationBar()
+{
+    hideCompletions();
+    if (m_observedWindow)
+        m_observedWindow->removeEventFilter(this);
+}
+
 void PlatinumLocationBar::setText(const QString &text)
 {
+    hideCompletions();
+    m_suppressInline = false;
+    m_inlineTargetUrl.clear();
+    m_inlineCompletedText.clear();
     m_edit->setText(text);
 }
 
@@ -720,14 +841,24 @@ void PlatinumLocationBar::setPageIcon(const QIcon &icon)
     m_pageIconAction->setVisible(true);
 }
 
+void PlatinumLocationBar::setUrls(const QStringList &urls)
+{
+    m_urls = urls;
+}
+
 void PlatinumLocationBar::recordUrl(const QString &url)
 {
-    if (!url.isEmpty() && !m_urls.contains(url))
-        m_urls.prepend(url);
+    const QString clean = url.trimmed();
+    if (clean.isEmpty())
+        return;
+    m_urls.removeAll(clean);
+    m_urls.prepend(clean);
 }
 
 void PlatinumLocationBar::setReadOnly(bool readOnly)
 {
+    if (readOnly)
+        hideCompletions();
     m_edit->setReadOnly(readOnly);
     m_dropBtn->setEnabled(!readOnly);
     m_dropBtn->setVisible(!readOnly);
@@ -752,8 +883,215 @@ bool PlatinumLocationBar::hasInputFocus() const
     return m_edit && m_edit->hasFocus();
 }
 
+void PlatinumLocationBar::ensureCompletionPopup()
+{
+    if (m_completionFrame)
+        return;
+
+    m_completionFrame = new QFrame(this, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
+    m_completionFrame->setAttribute(Qt::WA_ShowWithoutActivating, true);
+    m_completionFrame->setFocusPolicy(Qt::NoFocus);
+    m_completionFrame->setFrameShape(QFrame::Box);
+    m_completionFrame->setFrameShadow(QFrame::Plain);
+    m_completionFrame->setLineWidth(1);
+
+    auto *lay = new QVBoxLayout(m_completionFrame);
+    lay->setContentsMargins(1, 1, 1, 1);
+    lay->setSpacing(0);
+
+    m_completionList = new QListWidget(m_completionFrame);
+    m_completionList->setFocusPolicy(Qt::NoFocus);
+    m_completionList->setFrameShape(QFrame::NoFrame);
+    m_completionList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_completionList->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    m_completionList->setUniformItemSizes(true);
+    m_completionList->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
+    connect(m_completionList, &QListWidget::itemPressed, this, [this](QListWidgetItem *item) {
+        if (!item)
+            return;
+        const QString url = item->data(Qt::UserRole).toString();
+        hideCompletions();
+        if (!url.isEmpty())
+            pickUrl(url);
+    });
+    lay->addWidget(m_completionList);
+}
+
+void PlatinumLocationBar::hideCompletions()
+{
+    if (m_completionFrame && m_completionFrame->isVisible())
+        m_completionFrame->hide();
+    if (m_completionList)
+        m_completionList->clearSelection();
+}
+
+void PlatinumLocationBar::applyHighlightedCompletion(int row)
+{
+    if (!m_completionList || row < 0 || row >= m_completionList->count())
+        return;
+    m_completionList->setCurrentRow(row);
+    if (QListWidgetItem *item = m_completionList->item(row)) {
+        const QString url = item->data(Qt::UserRole).toString();
+        if (!url.isEmpty()) {
+            const QSignalBlocker blocker(m_edit);
+            m_edit->setText(url);
+            m_edit->setCursorPosition(url.size());
+            m_inlineTargetUrl.clear();
+            m_inlineCompletedText.clear();
+        }
+    }
+}
+
+void PlatinumLocationBar::updateCompletions(const QString &typed)
+{
+    if (!m_edit || m_edit->isReadOnly() || !m_edit->hasFocus()) {
+        hideCompletions();
+        return;
+    }
+
+    const bool suppressNow = m_suppressInline;
+    m_suppressInline = false;
+    m_inlineTargetUrl.clear();
+    m_inlineCompletedText.clear();
+
+    const QString query = typed.trimmed();
+    if (query.isEmpty()) {
+        hideCompletions();
+        return;
+    }
+
+    QStringList candidates;
+    candidates.reserve(m_urls.size() + 8);
+    auto appendUnique = [&candidates](const QString &u) {
+        if (!u.isEmpty() && !candidates.contains(u))
+            candidates.append(u);
+    };
+    for (const QString &u : m_urls)
+        appendUnique(u);
+    for (const QString &u : builtinAboutCompletionUrls())
+        appendUnique(u);
+
+    QStringList tier1;
+    QStringList tier2;
+    QStringList tier3;
+    QString inlineUrl;
+    QString inlineRemainder;
+
+    const auto stripScheme = [](const QString &u) -> QString {
+        if (u.startsWith(QLatin1String("https://"), Qt::CaseInsensitive))
+            return u.mid(8);
+        if (u.startsWith(QLatin1String("http://"), Qt::CaseInsensitive))
+            return u.mid(7);
+        return QString();
+    };
+
+    for (const QString &cand : candidates) {
+        if (cand.startsWith(query, Qt::CaseInsensitive)) {
+            tier1.append(cand);
+            if (inlineUrl.isEmpty() && cand.size() > query.size()) {
+                inlineUrl = cand;
+                inlineRemainder = cand.mid(query.size());
+            }
+            continue;
+        }
+        const QString noScheme = stripScheme(cand);
+        if (!noScheme.isEmpty()) {
+            if (noScheme.startsWith(query, Qt::CaseInsensitive)) {
+                tier2.append(cand);
+                if (inlineUrl.isEmpty() && noScheme.size() > query.size()) {
+                    inlineUrl = cand;
+                    inlineRemainder = noScheme.mid(query.size());
+                }
+                continue;
+            }
+            if (noScheme.startsWith(QLatin1String("www."), Qt::CaseInsensitive)) {
+                const QString noWww = noScheme.mid(4);
+                if (noWww.startsWith(query, Qt::CaseInsensitive)) {
+                    tier2.append(cand);
+                    if (inlineUrl.isEmpty() && noWww.size() > query.size()) {
+                        inlineUrl = cand;
+                        inlineRemainder = noWww.mid(query.size());
+                    }
+                    continue;
+                }
+            }
+        }
+        if (cand.contains(query, Qt::CaseInsensitive))
+            tier3.append(cand);
+    }
+
+    QStringList matches;
+    matches.reserve(8);
+    for (const QStringList *tier : {&tier1, &tier2, &tier3}) {
+        for (const QString &m : *tier) {
+            matches.append(m);
+            if (matches.size() >= 8)
+                break;
+        }
+        if (matches.size() >= 8)
+            break;
+    }
+
+    if (matches.isEmpty()) {
+        hideCompletions();
+        return;
+    }
+
+    if (!suppressNow
+        && !inlineUrl.isEmpty()
+        && !inlineRemainder.isEmpty()
+        && typed == query
+        && m_edit->cursorPosition() == typed.size()) {
+        const QString completed = typed + inlineRemainder;
+        const QSignalBlocker blocker(m_edit);
+        m_edit->setText(completed);
+        m_edit->setSelection(typed.size(), inlineRemainder.size());
+        m_inlineTargetUrl = inlineUrl;
+        m_inlineCompletedText = completed;
+    }
+
+    ensureCompletionPopup();
+    QWidget *topWin = window();
+    if (topWin && m_observedWindow != topWin) {
+        if (m_observedWindow)
+            m_observedWindow->removeEventFilter(this);
+        m_observedWindow = topWin;
+        m_observedWindow->installEventFilter(this);
+    }
+
+    const int popupW = qMax(width(), 240);
+    const QFont menuFont = zacosFont(QStringLiteral("ZacOS 9 System"), 12);
+    const QFontMetrics fm(menuFont);
+    const int maxTextW = qMax(80, popupW - 24);
+
+    m_completionList->clear();
+    for (const QString &url : matches) {
+        const QString label = fm.elidedText(url, Qt::ElideMiddle, maxTextW);
+        auto *item = new QListWidgetItem(label, m_completionList);
+        item->setData(Qt::UserRole, url);
+        if (label != url)
+            item->setToolTip(url);
+    }
+
+    const int rowH = qMax(20, m_completionList->sizeHintForRow(0));
+    const int visibleRows = qMin(8, int(matches.size()));
+    const int totalH = visibleRows * rowH + 4;
+    m_completionList->setFixedHeight(visibleRows * rowH + 2);
+    m_completionFrame->setFixedSize(popupW, totalH);
+    m_completionFrame->move(mapToGlobal(QPoint(0, height())));
+    m_completionFrame->show();
+    m_completionFrame->raise();
+}
+
 bool PlatinumLocationBar::eventFilter(QObject *watched, QEvent *event)
 {
+    if (watched == m_observedWindow && m_observedWindow) {
+        const auto t = event->type();
+        if (t == QEvent::Move || t == QEvent::Resize || t == QEvent::WindowDeactivate || t == QEvent::Hide)
+            hideCompletions();
+        return QWidget::eventFilter(watched, event);
+    }
+
     if (watched == m_edit) {
         if (event->type() == QEvent::FocusIn) {
             auto *fe = static_cast<QFocusEvent *>(event);
@@ -769,6 +1107,51 @@ bool PlatinumLocationBar::eventFilter(QObject *watched, QEvent *event)
             }
         } else if (event->type() == QEvent::FocusOut) {
             m_selectAllOnMouseUp = false;
+            hideCompletions();
+        } else if (event->type() == QEvent::KeyPress) {
+            auto *ke = static_cast<QKeyEvent *>(event);
+            const int key = ke->key();
+            if (key == Qt::Key_Backspace || key == Qt::Key_Delete) {
+                m_suppressInline = true;
+                m_inlineTargetUrl.clear();
+                m_inlineCompletedText.clear();
+            } else {
+                m_suppressInline = false;
+            }
+
+            const bool popupVisible = m_completionFrame && m_completionFrame->isVisible() && m_completionList;
+            if (popupVisible && (key == Qt::Key_Down || key == Qt::Key_Up)) {
+                const int count = m_completionList->count();
+                if (count > 0) {
+                    int row = m_completionList->currentRow();
+                    if (key == Qt::Key_Down)
+                        row = (row < 0 || row + 1 >= count) ? 0 : row + 1;
+                    else
+                        row = (row <= 0) ? count - 1 : row - 1;
+                    applyHighlightedCompletion(row);
+                    return true;
+                }
+            } else if (popupVisible && key == Qt::Key_Tab) {
+                const int count = m_completionList->count();
+                if (count > 0) {
+                    const int row = m_completionList->currentRow() >= 0 ? m_completionList->currentRow() : 0;
+                    applyHighlightedCompletion(row);
+                    hideCompletions();
+                    return true;
+                }
+            } else if (key == Qt::Key_Escape) {
+                if (popupVisible || !m_inlineTargetUrl.isEmpty()) {
+                    hideCompletions();
+                    if (m_edit->hasSelectedText() && m_edit->text() == m_inlineCompletedText) {
+                        const int selStart = m_edit->selectionStart();
+                        if (selStart >= 0)
+                            m_edit->setText(m_edit->text().left(selStart));
+                    }
+                    m_inlineTargetUrl.clear();
+                    m_inlineCompletedText.clear();
+                    return true;
+                }
+            }
         }
     }
     return QWidget::eventFilter(watched, event);
@@ -776,6 +1159,7 @@ bool PlatinumLocationBar::eventFilter(QObject *watched, QEvent *event)
 
 void PlatinumLocationBar::openDropdown()
 {
+    hideCompletions();
     if (m_urls.isEmpty())
         return;
 
@@ -801,6 +1185,9 @@ void PlatinumLocationBar::openDropdown()
 
 void PlatinumLocationBar::pickUrl(const QString &url)
 {
+    hideCompletions();
+    m_inlineTargetUrl.clear();
+    m_inlineCompletedText.clear();
     m_edit->setText(url);
     emit urlSubmitted(url);
 }

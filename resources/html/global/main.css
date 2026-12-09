@@ -6,8 +6,8 @@
 :root {
   color-scheme: light dark;
 
-  --nz-font: 'Changa', 'Tahoma', system-ui, -apple-system, BlinkMacSystemFont, 'Tahoma', sans-serif;
-  --nz-font-mono: 'JetBrains Mono', 'Monaco', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+  --nz-font: 'JetBrains Mono', 'Tahoma', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --nz-font-mono: 'JetBrains Mono',  'IBM Plex Mono Var', 'IBM Plex Mono', 'Cascadia Mono', Consolas, 'Courier New', 'DejaVu Sans Mono', 'Liberation Mono', monospace;
 
   /* Netscape Navigator 4 + ZacOS 9 Platinum palette (AGENTS.md) */
   --nz-purple-base: #685096;
@@ -410,6 +410,10 @@
     margin-block: 0.9rem 1.15rem;
   }
 
+  .cards.feature-cards {
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  }
+
   .card {
     display: flex;
     flex-direction: column;
@@ -429,7 +433,7 @@
     color: var(--nz-ink);
   }
 
-  .card:hover {
+  a.card:hover {
     background-color: var(--nz-surface-hover);
     border-color: var(--nz-purple-base);
     box-shadow:
@@ -438,7 +442,7 @@
       var(--nz-shadow);
   }
 
-  .card:active {
+  a.card:active {
     background-color: var(--nz-surface-active);
     box-shadow:
       inset 1px 1px 0 var(--nz-bevel-lo),

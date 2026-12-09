@@ -10,6 +10,7 @@
 #include <QStyleFactory>
 #include <QStyleOption>
 #include <QStyleOptionButton>
+#include <QStyleOptionComboBox>
 #include <QStyleOptionFrame>
 #include <QStyleOptionSlider>
 #include <QWidget>
@@ -867,6 +868,27 @@ void NetzacZacos9Style::drawControl(
         }
     }
 
+    if (element == CE_ComboBoxLabel) {
+        const auto *cb = qstyleoption_cast<const QStyleOptionComboBox *>(option);
+        if (cb && !cb->editable) {
+            const bool enabled = (cb->state & State_Enabled) != 0;
+            const QPalette::ColorGroup group = enabled ? QPalette::Normal : QPalette::Disabled;
+            const QColor ink = cb->palette.color(group, QPalette::ButtonText);
+            const QRect textRect(
+                cb->rect.left() + 8,
+                cb->rect.top(),
+                std::max(10, cb->rect.width() - 29),
+                cb->rect.height());
+            painter->save();
+            painter->setPen(ink);
+            const QString elided = painter->fontMetrics().elidedText(
+                cb->currentText, Qt::ElideRight, textRect.width());
+            painter->drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft, elided);
+            painter->restore();
+            return;
+        }
+    }
+
     QProxyStyle::drawControl(element, option, painter, widget);
 }
 
@@ -922,6 +944,16 @@ void NetzacZacos9Style::drawComplexControl(
     QPainter *painter,
     const QWidget *widget) const
 {
+    if (cc == CC_ComboBox && painter) {
+        const auto *cb = qstyleoption_cast<const QStyleOptionComboBox *>(opt);
+        if (cb && !cb->editable) {
+            const bool enabled = (cb->state & State_Enabled) != 0;
+            const bool sunken = (cb->state & (State_Sunken | State_On)) != 0;
+            drawZacos9PopupButton(*painter, cb->rect, enabled, sunken);
+            return;
+        }
+    }
+
     const auto *sb = (cc == CC_ScrollBar)
         ? qstyleoption_cast<const QStyleOptionSlider *>(opt)
         : nullptr;

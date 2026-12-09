@@ -2,6 +2,7 @@
 
 #include <functional>
 
+#include <QComboBox>
 #include <QFrame>
 #include <QIcon>
 #include <QLabel>
@@ -23,6 +24,7 @@ class QDropEvent;
 class QEnterEvent;
 class QHideEvent;
 class QLineEdit;
+class QListWidget;
 class QMenu;
 class QMimeData;
 class QMouseEvent;
@@ -193,15 +195,33 @@ private:
     int m_currentIndex = -1;
 };
 
+class PlatinumComboBox : public QComboBox {
+    Q_OBJECT
+
+public:
+    explicit PlatinumComboBox(QWidget *parent = nullptr);
+
+    void showPopup() override;
+    void hidePopup() override;
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+
+private:
+    bool m_popupOpen = false;
+};
+
 class PlatinumLocationBar : public QWidget {
     Q_OBJECT
 
 public:
     explicit PlatinumLocationBar(const QStringList &initialUrls, QWidget *parent = nullptr);
+    ~PlatinumLocationBar() override;
 
     void setText(const QString &text);
     QString text() const;
     void setPageIcon(const QIcon &icon);
+    void setUrls(const QStringList &urls);
     void recordUrl(const QString &url);
     void setReadOnly(bool readOnly);
     bool isReadOnly() const;
@@ -216,15 +236,25 @@ protected:
 
 private slots:
     void openDropdown();
+    void updateCompletions(const QString &typed);
 
 private:
+    void ensureCompletionPopup();
+    void hideCompletions();
+    void applyHighlightedCompletion(int row);
     void pickUrl(const QString &url);
 
     QStringList m_urls;
     QLineEdit *m_edit = nullptr;
     QAction *m_pageIconAction = nullptr;
     PlatinumDropArrowButton *m_dropBtn = nullptr;
+    QFrame *m_completionFrame = nullptr;
+    QListWidget *m_completionList = nullptr;
+    QPointer<QWidget> m_observedWindow;
     bool m_selectAllOnMouseUp = false;
+    bool m_suppressInline = false;
+    QString m_inlineTargetUrl;
+    QString m_inlineCompletedText;
 };
 
 class ToolbarGrip : public QWidget {

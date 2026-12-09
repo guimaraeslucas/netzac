@@ -1,125 +1,86 @@
-# Netzac Navigator 1.0 for ZacOS 9 and Windows
-<p align="center">
-<img src="share/icons/hicolor/scalable/apps/netzac.svg" width="64"> <img src="netzac-throbber.svg" width="64">
-</p>
+<div align="center">
 
-<img src="https://g3pix.com.br/libs/software/netzac/6.png">
+<img src="share/icons/netzac-throbber.svg" width="88" height="88" alt="Netzac Navigator animated logo">
 
-Native C++17 / Qt 6 WebEngine recreation of classic Navigator 4.0 for Mac OS 7/8,
-styled with ZacOS 9's native Platinum look (`zacos9` Qt style, `ZacOS 9 System` /
-`ZacOS 9 Views` fonts, and `pl_bevel_button_paint` geometry) and wired for GNU gettext
-localization (`dcgettext`).
+# Netzac Navigator
 
-## Project Structure (ZacOS 9 Upstream Layout)
+**A fast, tracker-free classic web browser in native C++17 & Qt 6 WebEngine — inspired by Netscape Navigator 4.0 and Mac OS Platinum.**
 
-```
-netzac/
-├── meson.build
-├── meson_options.txt
-├── share/applications/zacos9-netzac.desktop
-├── resources/html/
-│   ├── en/                     # extracted source pages (from the .pot / C++)
-│   └── <lang>/                 # ar, de, es, fr_CA, fr_FR, it, ja, pt, ru, zh_CN
-├── po/
-│   ├── meson.build
-│   ├── LINGUAS
-│   ├── zacos9-netzac.pot
-│   ├── ar.po
-│   ├── de.po
-│   ├── es.po
-│   ├── fr_CA.po
-│   ├── fr_FR.po
-│   ├── it.po
-│   ├── ja.po
-│   ├── pt.po
-│   ├── ru.po
-│   └── zh_CN.po
-└── shell/netzac/
-    ├── meson.build
-    ├── i18n.h
-    ├── platinum.h / platinum.cpp
-    ├── widgets.h / widgets.cpp
-    ├── dialogs.h / dialogs.cpp
-    ├── adblocker.h / adblocker.cpp
-    ├── netzacwindow.h / netzacwindow.cpp
-    └── main.cpp
-```
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Debian%20%7C%20ZacOS%209-685096?style=flat-square)](#cross-platform-support)
+[![C++17](https://img.shields.io/badge/C%2B%2B-17-3b2a5e?style=flat-square)](#building-from-source)
+[![Qt 6 WebEngine](https://img.shields.io/badge/Qt-6%20WebEngine-8b72ba?style=flat-square)](#building-from-source)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-8b3a82?style=flat-square)](LICENCE)
 
-## Built-in HTML Pages (`resources/html`)
+[Features](#features) • [Screenshots](#screenshots) • [Cross-Platform Support](#cross-platform-support) • [Building from Source](#building-from-source) • [Built-in Pages](#built-in-pages--resources) • [Credits](#credits--community)
 
-The built-in `about:` pages and the Navigator start page are kept as plain HTML
-resources instead of string literals, so they can be reviewed, diffed and translated
-without touching C++. Every page exists once per language directory, always under the
-same English file name:
+</div>
 
-```
-resources/html/<lang>/<filename>.html
-```
+---
 
-`<lang>` matches `po/LINGUAS` (`ar`, `de`, `es`, `fr_CA`, `fr_FR`, `it`, `ja`, `pt`,
-`ru`, `zh_CN`) plus `en` (default).
+**Netzac Navigator** (`zacos9-netzac`) is a lightweight, privacy-focused desktop web browser for **Windows**, **Debian Linux**, and **ZacOS 9**. Built natively in **C++17** with **Qt 6 WebEngine**, it combines modern Chromium web compatibility with the tactile Platinum look of classic **Netscape Navigator 4.0** for **Mac OS 7/8**, complete with `ZacOS 9 System` / `ZacOS 9 Views` typography, crisp pixel-art iconography, and zero telemetry.
 
-| File | Extracted from | Purpose |
+<div align="center">
+  <img src="docs/screenshots/welcome.png" width="760" alt="Netzac Navigator Welcome page (about:welcome) showing Platinum UI, left tab bar, Mac-style Sites Sidebar, and feature cards">
+</div>
+
+---
+
+## Cross-Platform Support
+
+Netzac is designed to run natively across three desktop environments:
+
+| Platform | Packaging & Integration | Notes |
 |---|---|---|
-| `index.html` | `navigatorStartHtmlPage()` in `netzacwindow.cpp` | Navigator start page (`about:navigator`, `about:netzac`): brand heading and the DuckDuckGo search form. Placeholders: `%1` title, `%2` search placeholder, `%3` search button label. |
-| `retro-page.html` | `retroHtmlPage()` in `netzacwindow.cpp` | Platinum page shell shared by every other built-in page. Placeholders: `%1` title, `%2` subtitle, `%3` body, `%4` footer. |
-| `welcome.html` | `.pot` line 52 | Welcome body: the four quick-link cards plus the credits & community box. |
-| `chat-quick-link.html` | `.pot` line 36 | `about:chat` / `about:news` body. |
-| `git-quick-link.html` | `.pot` line 40 | `about:git` / `about:composer` body. |
-| `mail-quick-link.html` | `.pot` line 44 | `about:mail` body. |
-| `keyboard-shortcuts.html` | `.pot` line 56 | `about:help` body: the keyboard shortcut list. |
-| `unknown-location.html` | `.pot` line 48 | Fallback body for an unknown built-in location. |
+| **Windows (10 / 11 x64)** | Portable `.zip` & Inno Setup `.exe` installer | Native `StartMenuInternet` / Default Apps registration, Windows Credential Manager password storage, PowerShell/CMD terminal support, and `.qm` translations. |
+| **Debian (Trixie / x86_64 & ARM64)** | `.deb` package (`zacos9-extra-netzac`) or standalone Meson build | `xdg-settings` / `xdg-mime` default browser integration, Wayland/XWayland & `pixman` mitigations, and GNU `gettext` (`dcgettext`) localization. |
+| **ZacOS 9** | Native `zacos9` Platinum style & Extras package | Built-in ZacOS Keychain integration, `zacos9-session` compositor support, and `ZacOS 9 System` / `ZacOS 9 Views` fonts. |
 
-The body fragments are copied verbatim from the matching `msgstr` of each `.po` file,
-so a missing translation there becomes a missing translation here. `index.html` and
-`retro-page.html` contain no translatable text, so they are byte-identical in every
-language directory.
+---
 
-The catalog bodies (including the `credits-box` wrapper and heading) are the richer
-variants shipped in the translation catalogs; `netzacwindow.cpp` still builds shorter
-inline equivalents for the same `about:` pages, so keep both in sync whenever the
-catalogs are regenerated.
+## Features
 
-### Using the resources from Qt
+Taken directly from Netzac's built-in `about:welcome` guide and core engine:
 
-Keep the file names identical across languages: the lookup path is derived from the
-active language only, never from a per-language file name.
+- **Fast & Tracker-Free** — Focused on speed and privacy, with zero telemetry, no background analytics, and no built-in tracking scripts.
+- **Multi-Tab Workspace** — Switch between a collapsible **left tab bar** (classic Internet Explorer 4.5 for Mac style) or a **top tab bar**, drag tabs to reorder, detach tabs into separate windows (preserving history), or merge tabs back into another window.
+- **Integrated Terminal (`about:terminal`)** — Browse the web and run shell commands side by side in a tab, a separate window, or the slide-out sidebar (PowerShell / Command Prompt on Windows; PTY shell on Linux/ZacOS 9).
+- **Mac-Style Sites Sidebar** — Keep favorite web apps, documentation, Wikipedia, Gemini, or `about:terminal` open in an Internet Explorer for Mac–inspired slide-out sidebar.
+- **Bottom-Bar Quick Links** — Configure one-click status-bar shortcuts for your own Mail (`about:mail`), Chat (`about:chat`), and Git repositories (`about:git`).
+- **Built-In Ad Blocker** — Block intrusive ads, trackers, and malicious domains natively using **EasyList**, **EasyPrivacy**, and **URLHaus** filter lists (auto-refreshed daily or on demand).
+- **Calm Mode & Reader View** — Strip page clutter or switch to a clean `Readability.js` reader layout with per-site exclusions.
+- **Energy Saver & Credential Storage** — Freeze and discard inactive background tabs automatically, and store saved passwords securely in **Windows Credential Manager** or **ZacOS Keychain**.
+- **Localized in 11 Languages** — English (`en`), Arabic (`ar`), German (`de`), Spanish (`es`), Canadian French (`fr_CA`), French (`fr_FR`), Italian (`it`), Japanese (`ja`), Portuguese (`pt`), Russian (`ru`), and Simplified Chinese (`zh_CN`).
 
-```xml
-<!-- shell/netzac/netzac.qrc -->
-<qresource prefix="/netzac">
-  <file alias="html/en/index.html">../../resources/html/en/index.html</file>
-  <file alias="html/pt/index.html">../../resources/html/pt/index.html</file>
-</qresource>
-```
+---
 
-`shell/netzac/meson.build` already compiles the resource collection with
-`qt6.compile_resources(name: 'netzac_resources', sources: 'netzac.qrc')`, so adding
-entries to `netzac.qrc` is enough; a CMake based build would use `qt_add_resources`
-with the same `PREFIX /netzac` instead. Page contents are then read with
-`QFile(QStringLiteral(":/netzac/html/%1/index.html").arg(lang))`.
+## Screenshots
 
-## Tabs and the Netzac Ad Blocker
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/navigator.png" alt="Netzac Navigator start page (about:navigator) with Platinum toolbar and search bar"><br>
+      <sub><b>Navigator Start Page (<code>about:navigator</code>)</b> — Classic Platinum chrome, custom scrollbars, and quick search.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/terminal.png" alt="Netzac Navigator integrated terminal (about:terminal) running PowerShell inside a browser tab"><br>
+      <sub><b>Integrated Terminal (<code>about:terminal</code>)</b> — Full interactive shell inside a tab, window, or sidebar.</sub>
+    </td>
+  </tr>
+</table>
 
-Tabs can be reordered by clicking and dragging them inside the tab bar. When multiple
-tabs are open, dragging a tab outside the window detaches it into a new Netzac window
-(the page keeps its history), and dragging a tab onto another Netzac window's tab bar
-or toolbar merges it into that window.
+---
 
-The Netzac Ad Blocker (Preferences → Ad Blocker) blocks advertisement, tracking and
-malicious requests using EasyList, EasyPrivacy and the Malicious URL (URLHaus)
-domain list by default. Additional filter list URLs can be added; lists are cached
-under `~/.cache/zacos9/netzac/adblock` and refreshed automatically once a day (or
-immediately with **Update Filter Lists Now**). Host/anchor network rules are
-enforced; cosmetic element-hiding rules are not applied.
+## Building from Source
 
-## Build Dependencies (Debian Trixie / ZacOS 9)
+### Debian Trixie / ZacOS 9
+
+Install build dependencies:
 
 ```sh
 sudo apt install meson ninja-build pkg-config gettext qt6-base-dev qt6-webchannel-dev qt6-webengine-dev -y
 ```
 
-## Building & Running Standalone
+Configure, compile, and run:
 
 ```sh
 meson setup build
@@ -135,66 +96,7 @@ DESTDIR="$PWD/stage" ninja -C build install
 ZACOS9_LOCALEDIR="$PWD/stage/usr/local/share/locale" ./build/shell/netzac/zacos9-netzac
 ```
 
-## Windows Build & Packaging
-
-Windows builds use Meson/Ninja with the MSVC 2022 toolchain and Qt 6 WebEngine;
-`windeployqt` then produces a self-contained folder that runs without a Qt
-installation or the VC++ Redistributable on the target machine. From that folder,
-`scripts\build-windows.ps1` can create both a portable ZIP archive (`-Zip`) and
-a Windows installer executable (`-Installer`, compiled with Inno Setup 6 via
-`scripts\netzac.iss` using `LICENCE`).
-
-Requirements:
-
-- Visual Studio 2022 with the **Desktop development with C++** workload.
-- Qt 6 for MSVC 2022 x64 with the WebEngine, WebChannel and Positioning modules:
-
-  ```bat
-  aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O C:\Qt -m qtwebengine qtwebchannel qtpositioning
-  ```
-
-- Meson and Ninja (`python -m pip install meson ninja`).
-- [Inno Setup 6](https://jrsoftware.org/isinfo.php) (optional, only required when passing `-Installer`).
-
-```powershell
-# Build, deploy the Qt runtime and create a portable ZIP
-scripts\build-windows.ps1 -Zip
-
-# Build both the portable ZIP and the Inno Setup installer
-scripts\build-windows.ps1 -QtDir C:\Qt\6.8.3\msvc2022_64 -Version 1.0.0 -Zip -Installer
-
-# Same, with explicit output filenames
-scripts\build-windows.ps1 -QtDir C:\Qt\6.8.3\msvc2022_64 -Version 1.0.0 `
-  -Zip -ZipPath zacos9-netzac_1.0.0_windows-x64.zip `
-  -Installer -InstallerPath zacos9-netzac_1.0.0_windows-x64-setup.exe
-```
-
-The deployed folder is written to `build-windows\dist`. With `-Zip`, the archive
-is written to `zacos9-netzac-windows-x64.zip` (or the `-ZipPath` value), and
-with `-Installer`, the setup executable is written to
-`zacos9-netzac_<version>_windows-x64-setup.exe` (or the `-InstallerPath` value).
-Use `-SkipDeploy` to only compile the executable.
-
-## Credits & Community
-
-Netzac started as an initial idea by **Lucas Guimarães**. We welcome contributions,
-bug reports, and pull requests from the **ZacOS 9** community at:
-<https://github.com/guimaraeslucas/netzac>
-
-Special thanks to **Adam Lawson (@chromasystemprofessional)** for creating the
-incredible **ZacOS 9** project.
-
-## Wayland, NVIDIA & Pixman Resize / Freeze Mitigation
-
-- **Software compositor (`WLR_RENDERER=pixman`)**: Under `zacos9-session`, when `WLR_RENDERER=pixman` is active (software compositor on VMs or non-3D GPUs), Chromium's default GPU compositing inside `QWebEngineView` can stall on maximize/resize. `main.cpp` sets `Qt::AA_ShareOpenGLContexts` and, when `WLR_RENDERER=pixman` is detected, defaults `QT_QUICK_BACKEND=software` and `QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu --disable-gpu-compositing` (unless already set in the environment).
-- **GPU-accelerated Wayland (`wlroots` with Mesa or NVIDIA)**: When embedding `QWebEngineView` inside `QMainWindow` on native Wayland, Qt promotes the entire client surface from `QWaylandShmBackingStore` to `QOpenGLCompositorBackingStore` / `QWaylandEglWindow` (`rhiFlush`). On `wlroots`, that hybrid GL/SHM path can cause the raster `QWidget` chrome around `QWebEngineView` to turn black whenever Chromium submits new frames (such as animated SVGs or mouse movement in the viewport) until a window resize reallocates the backing store, and on NVIDIA's `egl-wayland` + `wlroots` path shrinking or restoring a maximized window can also trigger diagonal buffer stride shearing. When Wayland and an active XWayland `DISPLAY` are detected—and `QT_QPA_PLATFORM` permits `xcb` (such as the `wayland;xcb` session default)—`main.cpp` automatically selects `QT_QPA_PLATFORM=xcb` (XWayland) so full GPU-accelerated web rendering stays enabled without Wayland backing-store corruption. Passing `-platform wayland` or setting `QT_QPA_PLATFORM=wayland` explicitly preserves native Wayland.
-- **Incompatible VMs / Drivers**: You can toggle **Edit → Preferences → Navigator → Disable GPU hardware acceleration (compatibility mode, restart required)** to switch Qt Quick and Chromium to software rendering when GPU acceleration is incompatible. Keeping it unchecked provides the fastest web page rendering.
-
-## Standalone & ZacOS 9 Extras Packaging
-
-Netzac lives at <https://github.com/guimaraeslucas/netzac> and builds/runs
-independently without requiring the core ZacOS 9 source tree, while remaining
-compatible with ZacOS 9 Extras packaging (`package.conf` and `install_tag: 'netzac'`).
+To install for the current user or build a `.deb` package:
 
 ```sh
 # Install for the current user (~/.local/bin, ~/.local/share/applications)
@@ -204,30 +106,119 @@ compatible with ZacOS 9 Extras packaging (`package.conf` and `install_tag: 'netz
 ./scripts/build-deb.sh 1.0.0
 ```
 
+### Windows (MSVC 2022 + Qt 6 WebEngine)
+
+Windows builds use **Meson + Ninja** with **MSVC 2022** and **Qt 6 WebEngine**, followed by `windeployqt` to produce a self-contained folder that runs without a Qt installation. `scripts\build-windows.ps1` can also generate a portable `.zip` archive (`-Zip`) and an Inno Setup 6 installer (`-Installer`, via `scripts\netzac.iss`).
+
+Requirements:
+
+- Visual Studio 2022 with the **Desktop development with C++** workload.
+- Qt 6 for MSVC 2022 x64 with `qtwebengine`, `qtwebchannel`, and `qtpositioning`:
+
+  ```bat
+  aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O C:\Qt -m qtwebengine qtwebchannel qtpositioning
+  ```
+
+- Meson and Ninja (`python -m pip install meson ninja`).
+- [Inno Setup 6](https://jrsoftware.org/isinfo.php) (optional, only required when passing `-Installer`).
+
+```powershell
+# Build, deploy Qt runtime, and create a portable ZIP
+scripts\build-windows.ps1 -Zip
+
+# Build both the portable ZIP and the Inno Setup installer
+scripts\build-windows.ps1 -QtDir C:\Qt\6.8.3\msvc2022_64 -Version 1.0.0 -Zip -Installer
+```
+
+The deployed folder is written to `build-windows\dist`. Use `-SkipDeploy` to compile only the executable and `.qm` translations.
+
+---
+
+## Project Structure
+
+```text
+netzac/
+├── meson.build
+├── meson_options.txt
+├── package.conf                      # ZacOS 9 Extras packaging metadata
+├── share/
+│   ├── applications/netzac.desktop
+│   └── icons/
+│       ├── netzac-throbber.svg       # Animated throbber SVG logo
+│       ├── netzac.ico
+│       └── hicolor/scalable/apps/netzac.svg
+├── resources/html/
+│   ├── en/                           # Built-in about: HTML pages (source)
+│   └── <lang>/                       # ar, de, es, fr_CA, fr_FR, it, ja, pt, ru, zh_CN
+├── po/
+│   ├── LINGUAS
+│   ├── zacos9-netzac.pot
+│   └── *.po                          # Localized catalogs
+├── scripts/
+│   ├── build-deb.sh
+│   ├── build-windows.ps1
+│   ├── install-user.sh
+│   └── netzac.iss                    # Inno Setup installer script
+└── shell/netzac/
+    ├── main.cpp
+    ├── netzacwindow.h / .cpp
+    ├── webview.h / .cpp
+    ├── widgets.h / .cpp
+    ├── dialogs.h / .cpp
+    ├── preferences.h / .cpp
+    ├── adblocker.h / .cpp
+    ├── calmmode.h / .cpp
+    ├── hibernation.h / .cpp
+    ├── bookmarks.h / .cpp
+    ├── history.h / .cpp
+    ├── platinum.h / .cpp
+    └── i18n.h
+```
+
+---
+
+## Built-in Pages & Resources
+
+Built-in `about:` pages are stored as plain HTML templates in `resources/html/<lang>/<filename>.html` and compiled into Qt resources via `shell/netzac/netzac.qrc`:
+
+| Page / File | Route | Purpose |
+|---|---|---|
+| `index.html` | `about:navigator`, `about:netzac` | Navigator start page with brand heading and search form. |
+| `retro-page.html` | — | Shared Platinum shell for built-in pages. |
+| `welcome.html` | `about:welcome` | Welcome page with feature cards and credits. |
+| `chat-quick-link.html` | `about:chat`, `about:news` | Quick-link guide for Chat / News. |
+| `git-quick-link.html` | `about:git`, `about:composer` | Quick-link guide for Git repositories. |
+| `mail-quick-link.html` | `about:mail` | Quick-link guide for webmail. |
+| `keyboard-shortcuts.html` | `about:help` | Keyboard shortcut reference. |
+| `unknown-location.html` | — | Fallback page for unknown `about:` routes. |
+
+---
+
+## Linux / Wayland / NVIDIA Notes
+
+- **Software compositor (`WLR_RENDERER=pixman`)**: On VMs or non-3D GPUs under `zacos9-session`, `main.cpp` sets `Qt::AA_ShareOpenGLContexts` and defaults `QT_QUICK_BACKEND=software` and `QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu --disable-gpu-compositing` so resizing/maximizing remains responsive.
+- **GPU-accelerated Wayland (`wlroots` with Mesa or NVIDIA)**: When Wayland and XWayland `DISPLAY` are both active (and `QT_QPA_PLATFORM` permits `xcb`), `main.cpp` selects `QT_QPA_PLATFORM=xcb` automatically to keep full GPU-accelerated web rendering without Wayland backing-store corruption. Pass `-platform wayland` or set `QT_QPA_PLATFORM=wayland` to force native Wayland.
+- **Compatibility toggle**: You can toggle **Edit → Preferences → Navigator → Disable GPU hardware acceleration (compatibility mode, restart required)** at any time.
+
+---
+
 ## Publishing a Release
 
-The **Release Debian package** GitHub Actions workflow builds
-`zacos9-extra-netzac_<version>_amd64.deb` and `zacos9-extra-netzac_<version>_arm64.deb`
-on Debian Trixie and attaches them, along with SHA-256 checksums, to the matching GitHub
-Release.
+GitHub Actions workflows automatically build and attach release artifacts with SHA-256 checksums:
 
-The **Release Windows package** workflow builds both
-`zacos9-netzac_<version>_windows-x64.zip` (portable archive) and
-`zacos9-netzac_<version>_windows-x64-setup.exe` (Inno Setup installer), along
-with their SHA-256 checksums, on `windows-latest` with MSVC 2022 and Qt 6
-WebEngine, and attaches them to the same GitHub Release.
-
-Publish a release by pushing a version tag:
+- **Release Debian package**: builds `zacos9-extra-netzac_<version>_amd64.deb` and `zacos9-extra-netzac_<version>_arm64.deb` on Debian Trixie.
+- **Release Windows package**: builds `zacos9-netzac_<version>_windows-x64.zip` (portable) and `zacos9-netzac_<version>_windows-x64-setup.exe` (Inno Setup installer) on `windows-latest`.
 
 ```sh
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Both workflows also run when a GitHub Release is published, so creating the release from
-the GitHub UI attaches the packages too. To build the first release, or to rebuild an
-existing tag, open **Actions → Release Debian package** (or **Release Windows package**)
-**→ Run workflow** and enter the version without the leading `v` (for example `1.0.0`).
+---
 
-## Screenshots
-<img src="https://g3pix.com.br/libs/software/netzac/3.png" width="200"> <img src="https://g3pix.com.br/libs/software/netzac/4.png" width="200"> <img src="https://g3pix.com.br/libs/software/netzac/7.png" width="200">
+## Credits & Community
+
+Netzac started as an initial idea by **Lucas Guimarães**. Contributions, bug reports, and pull requests are welcome at:
+<https://github.com/guimaraeslucas/netzac>
+
+Special thanks to **Adam Lawson (@chromasystemprofessional)** for creating the **ZacOS 9** project.

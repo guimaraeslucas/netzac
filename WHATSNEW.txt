@@ -1,0 +1,11 @@
+Netzac Navigator 1.0.0
+======================
+
+Integrated Terminal
+Browse the web and run shell commands side by side using the built-in terminal (about:terminal) in a tab, a separate window, or the right-hand Sites Sidebar.
+
+Windows Default Browser Support
+Netzac now registers itself with Windows Default Apps automatically and guides you step by step when setting Netzac as your default browser.
+
+What's New Window
+Stay informed about newly added features and improvements whenever you update Netzac to a newer version.

@@ -117,12 +117,11 @@ QString BookmarkStorage::defaultFilePath()
 BookmarkStorage::BookmarkList BookmarkStorage::defaultBookmarks()
 {
     return {
-        {ztr("FrogFind! Search"), QStringLiteral("https://frogfind.com")},
+        {ztr("Welcome to Netzac"), QStringLiteral("about:welcome")},
         {ztr("Wiby - Old Web Search"), QStringLiteral("https://wiby.me")},
         {ztr("68k.news - Headlines"), QStringLiteral("http://68k.news")},
         {ztr("The Old Net"), QStringLiteral("https://theoldnet.com")},
         {ztr("NPR Text Only"), QStringLiteral("https://text.npr.org")},
-        {ztr("Welcome to Netzac"), QStringLiteral("about:netzac")},
     };
 }
 

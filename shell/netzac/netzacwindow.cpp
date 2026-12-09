@@ -39,6 +39,10 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPrintDialog>
@@ -50,6 +54,8 @@
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStatusBar>
+#include <QStyle>
+#include <QStyleOptionButton>
 #include <QTextStream>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -156,29 +162,71 @@ QString readResourceText(const QString &resPath)
     return QString();
 }
 
-QString inlinedChangaCss()
+const QIcon &builtinFaviconIcon()
+{
+    static const QIcon icon(QStringLiteral(":/netzac/html/global/favicon.ico"));
+    return icon;
+}
+
+QString inlinedJetBrainsMonoCss()
 {
     static const QString cached = []() {
-        QString css = readResourceText(QStringLiteral(":/netzac/html/global/changa.css"));
-        static const char *kWoffFiles[] = {
-            "Changa-ExtraLight.woff",
-            "Changa-Light.woff",
-            "Changa-Regular.woff",
-            "Changa-Medium.woff",
-            "Changa-SemiBold.woff",
-            "Changa-Bold.woff",
-            "Changa-ExtraBold.woff",
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        QString css = readResourceText(QStringLiteral(":/netzac/html/global/jetbrainsmono.css"));
+        static const char *kWoff2Files[] = {
+            "JetBrainsMono-Thin.woff2",
+            "JetBrainsMono-ThinItalic.woff2",
+            "JetBrainsMono-ExtraLight.woff2",
+            "JetBrainsMono-ExtraLightItalic.woff2",
+            "JetBrainsMono-Light.woff2",
+            "JetBrainsMono-LightItalic.woff2",
+            "JetBrainsMono-Regular.woff2",
+            "JetBrainsMono-Italic.woff2",
+            "JetBrainsMono-Medium.woff2",
+            "JetBrainsMono-MediumItalic.woff2",
+            "JetBrainsMono-SemiBold.woff2",
+            "JetBrainsMono-SemiBoldItalic.woff2",
+            "JetBrainsMono-Bold.woff2",
+            "JetBrainsMono-BoldItalic.woff2",
+            "JetBrainsMono-ExtraBold.woff2",
+            "JetBrainsMono-ExtraBoldItalic.woff2",
         };
-        for (const char *name : kWoffFiles) {
+        for (const char *name : kWoff2Files) {
             const QString fileName = QString::fromLatin1(name);
-            QFile wf(QStringLiteral(":/netzac/html/global/") + fileName);
-            if (!wf.open(QIODevice::ReadOnly))
-                continue;
-            const QString dataUri = QStringLiteral("data:font/woff;base64,")
-                + QString::fromLatin1(wf.readAll().toBase64());
-            css.replace(fileName, dataUri);
+            css.replace(fileName, QStringLiteral("netzac-asset://global/") + fileName);
         }
         return css;
+#else
+        struct FallbackWeight {
+            int weight;
+            const char *file;
+        };
+        static constexpr FallbackWeight kCoreWeights[] = {
+            {400, "JetBrainsMono-Regular.woff2"},
+            {500, "JetBrainsMono-Medium.woff2"},
+            {600, "JetBrainsMono-SemiBold.woff2"},
+            {700, "JetBrainsMono-Bold.woff2"},
+        };
+        QString css;
+        for (const auto &entry : kCoreWeights) {
+            QFile wf(QStringLiteral(":/netzac/html/global/") + QString::fromLatin1(entry.file));
+            if (!wf.open(QIODevice::ReadOnly))
+                continue;
+            const QString dataUri = QStringLiteral("data:font/woff2;base64,")
+                + QString::fromLatin1(wf.readAll().toBase64());
+            css += QStringLiteral(
+                "@font-face {\n"
+                "  font-family: 'JetBrains Mono';\n"
+                "  font-style: normal;\n"
+                "  font-weight: %1;\n"
+                "  font-display: swap;\n"
+                "  src: url('%2') format('woff2');\n"
+                "}\n")
+                .arg(entry.weight)
+                .arg(dataUri);
+        }
+        return css;
+#endif
     }();
     return cached;
 }
@@ -200,7 +248,7 @@ QString inlinedSvgDataUri(const QString &resPath)
 
 QString resolveInternalHtmlAssets(QString html)
 {
-    const QString changa = inlinedChangaCss();
+    const QString jetbrains = inlinedJetBrainsMonoCss();
     const QString mainCss = inlinedMainCss();
     static const QString logoUri = inlinedSvgDataUri(QStringLiteral(":/netzac/html/global/netzac-animated.svg"));
     static const QString errDangerUri = inlinedSvgDataUri(QStringLiteral(":/netzac/html/global/error-icon-danger.svg"));
@@ -208,11 +256,14 @@ QString resolveInternalHtmlAssets(QString html)
     static const QString errInfoUri = inlinedSvgDataUri(QStringLiteral(":/netzac/html/global/error-icon-info.svg"));
 
     html.replace(
-        QStringLiteral("<link rel=\"stylesheet\" href=\"../global/changa.css\">"),
-        changa.isEmpty() ? QString() : QStringLiteral("<style>\n%1\n</style>").arg(changa));
+        QStringLiteral("<link rel=\"stylesheet\" href=\"../global/jetbrainsmono.css\">"),
+        jetbrains.isEmpty() ? QString() : QStringLiteral("<style>\n%1\n</style>").arg(jetbrains));
     html.replace(
         QStringLiteral("<link rel=\"stylesheet\" href=\"../global/main.css\">"),
         mainCss.isEmpty() ? QString() : QStringLiteral("<style>\n%1\n</style>").arg(mainCss));
+    html.replace(
+        QStringLiteral("../global/favicon.ico"),
+        QStringLiteral("netzac-asset://global/favicon.ico"));
     if (!logoUri.isEmpty())
         html.replace(QStringLiteral("../global/netzac-animated.svg"), logoUri);
     if (!errDangerUri.isEmpty())
@@ -226,7 +277,7 @@ QString resolveInternalHtmlAssets(QString html)
 
 QString retroHtmlPage(const QString &title, const QString &subtitle, const QString &bodyHtml)
 {
-    const QString footer = ztr("Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition");
+    const QString footer = ztr("Netzac Navigator 1.0");
     const QString tmpl = loadLocalizedHtmlResource(QStringLiteral("retro-page.html"));
     if (!tmpl.isEmpty())
         return resolveInternalHtmlAssets(
@@ -303,6 +354,42 @@ QString prependDefaultScheme(const QString &input)
     return scheme + normalized;
 }
 
+class SidebarCloseButton : public QPushButton {
+public:
+    explicit SidebarCloseButton(QWidget *parent = nullptr)
+        : QPushButton(parent)
+    {
+        setFixedSize(22, 20);
+        setIcon(QIcon());
+        setFocusPolicy(Qt::StrongFocus);
+    }
+
+protected:
+    void paintEvent(QPaintEvent * /*event*/) override
+    {
+        QPainter p(this);
+        QStyleOptionButton opt;
+        initStyleOption(&opt);
+        opt.text.clear();
+        opt.icon = QIcon();
+        style()->drawControl(QStyle::CE_PushButtonBevel, &opt, &p, this);
+
+        p.setRenderHint(QPainter::Antialiasing, false);
+        const bool zacos9 = (activeUiTheme() == NetzacPreferences::UiTheme::Zacos9);
+        const QColor ink = (isEnabled() && isDown() && zacos9)
+            ? QColor(Qt::white)
+            : palette().color(isEnabled() ? QPalette::Normal : QPalette::Disabled, QPalette::ButtonText);
+        const int off = (isDown() && !zacos9) ? 1 : 0;
+
+        const int x0 = (width() - 8) / 2 + off;
+        const int y0 = (height() - 8) / 2 + off;
+        for (int i = 0; i <= 6; ++i) {
+            p.fillRect(x0 + i, y0 + i, 2, 2, ink);
+            p.fillRect(x0 + 6 - i, y0 + i, 2, 2, ink);
+        }
+    }
+};
+
 }  // namespace
 
 NetzacWindow::NetzacWindow(
@@ -322,6 +409,7 @@ NetzacWindow::NetzacWindow(
     : QMainWindow(parent)
     , m_prefs(NetzacPreferences::load())
     , m_popupOpts(popupOpts)
+    , m_devToolsDetached(m_prefs.devToolsDetached)
     , m_privateProfile(std::move(privateProfile))
 {
     if (isPrivateWindow()) {
@@ -459,6 +547,9 @@ NetzacWindow::NetzacWindow(
 
     if (!m_popupOpts.isPopup && !m_prefs.defaultBrowserPrompted) {
         QTimer::singleShot(350, this, &NetzacWindow::promptDefaultBrowserIfNeeded);
+    }
+    if (!m_popupOpts.isPopup && !m_prefs.whatsNewSuppressed) {
+        QTimer::singleShot(650, this, &NetzacWindow::checkWhatsNewIfNeeded);
     }
 }
 
@@ -824,8 +915,6 @@ void NetzacWindow::buildMenus()
     inspectMenuAct->setShortcuts({QKeySequence(QStringLiteral("Ctrl+Shift+I")), QKeySequence(QStringLiteral("F12"))});
     addAction(inspectMenuAct);
     connect(inspectMenuAct, &QAction::triggered, this, [this]() { openDevTools(false); });
-    connect(addMenuAction(viewMenu, ztr("Inspect in Separate Window")),
-            &QAction::triggered, this, &NetzacWindow::openDevToolsInWindow);
 
     // Go
     m_goMenu = mb->addMenu(ztr("Go"));
@@ -1257,17 +1346,8 @@ void NetzacWindow::buildCentralArea()
     });
     sbBarLay->addWidget(sbTabBtn);
 
-    QPushButton *sbEditBtn = makeDialogButton(ztr("Edit"), false, sbBar);
-    sbEditBtn->setFixedHeight(20);
-    sbEditBtn->setMinimumWidth(46);
-    connect(sbEditBtn, &QPushButton::clicked, this, [this]() {
-        openPreferencesAtCategory(PreferencesDialog::kCategorySitesSidebar);
-    });
-    sbBarLay->addWidget(sbEditBtn);
-
-    QPushButton *sbCloseBtn = makeDialogButton(ztr("Close"), false, sbBar);
-    sbCloseBtn->setFixedHeight(20);
-    sbCloseBtn->setMinimumWidth(50);
+    auto *sbCloseBtn = new SidebarCloseButton(sbBar);
+    sbCloseBtn->setToolTip(ztr("Close"));
     connect(sbCloseBtn, &QPushButton::clicked, this, [this]() {
         setSitesSidebarExpanded(false);
     });
@@ -2379,7 +2459,8 @@ void NetzacWindow::changeEvent(QEvent *event)
         return;
 
     if (event->type() == QEvent::ActivationChange) {
-        if (isActiveWindow() && !isMinimized())
+        const bool appActive = isActiveWindow() || (QApplication::activeWindow() != nullptr);
+        if (appActive && !isMinimized())
             onWindowFocusGained();
         else
             onWindowFocusLost();
@@ -2525,12 +2606,20 @@ void NetzacWindow::promptDefaultBrowserIfNeeded()
     m_prefs.defaultBrowserPrompted = true;
     m_prefs.save();
 
+#if defined(Q_OS_WIN)
+    NetzacPreferences::ensureDesktopEntryRegistered();
+#endif
+
     if (NetzacPreferences::isDefaultBrowser())
         return;
 
     PlatinumDialog dlg(this);
     dlg.setWindowTitle(ztr("Default Browser"));
+#if defined(Q_OS_WIN)
+    dlg.setFixedWidth(440);
+#else
     dlg.setFixedWidth(400);
+#endif
 
     auto *lay = new QVBoxLayout(&dlg);
     lay->setContentsMargins(14, 14, 14, 14);
@@ -2540,10 +2629,20 @@ void NetzacWindow::promptDefaultBrowserIfNeeded()
     auto *iconLbl = new QLabel(&dlg);
     iconLbl->setPixmap(makeAlertIcon(QStringLiteral("question"), 32));
     iconLbl->setAlignment(Qt::AlignTop);
+#if defined(Q_OS_WIN)
+    auto *msgLbl = new QLabel(
+        ztr("Netzac Navigator is not currently set as your default web browser.\n\n"
+            "Windows requires you to choose your default browser in Settings:\n"
+            "1. Click \"Open Default Apps\" below.\n"
+            "2. Find and select \"Netzac Navigator\" in the list.\n"
+            "3. Click \"Set default\" (or assign HTTP, HTTPS, and .html links to Netzac)."),
+        &dlg);
+#else
     auto *msgLbl = new QLabel(
         ztr("Netzac Navigator is not currently set as your default web browser.\n\n"
             "Would you like to set Netzac as your default browser for web links?"),
         &dlg);
+#endif
     msgLbl->setWordWrap(true);
     topRow->addWidget(iconLbl);
     topRow->addWidget(msgLbl, 1);
@@ -2553,7 +2652,11 @@ void NetzacWindow::promptDefaultBrowserIfNeeded()
     btnRow->addStretch(1);
     QPushButton *noBtn = makeDialogButton(ztr("Not Now"), false, &dlg);
     connect(noBtn, &QPushButton::clicked, &dlg, &QDialog::reject);
+#if defined(Q_OS_WIN)
+    QPushButton *yesBtn = makeDialogButton(ztr("Open Default Apps"), true, &dlg);
+#else
     QPushButton *yesBtn = makeDialogButton(ztr("Set as Default"), true, &dlg);
+#endif
     connect(yesBtn, &QPushButton::clicked, &dlg, &QDialog::accept);
     btnRow->addWidget(noBtn);
     btnRow->addWidget(yesBtn);
@@ -2561,10 +2664,55 @@ void NetzacWindow::promptDefaultBrowserIfNeeded()
 
     if (dlg.exec() == QDialog::Accepted) {
         if (NetzacPreferences::setAsDefaultBrowser()) {
-            if (m_statusLabel)
+            if (m_statusLabel) {
+#if defined(Q_OS_WIN)
+                m_statusLabel->setStatusText(ztr("Opened Windows Default Apps settings"));
+#else
                 m_statusLabel->setStatusText(ztr("Netzac set as default browser"));
+#endif
+            }
         }
     }
+}
+
+void NetzacWindow::checkWhatsNewIfNeeded()
+{
+    if (m_prefs.whatsNewSuppressed)
+        return;
+
+    const QString currentVersion = QCoreApplication::applicationVersion().trimmed();
+    if (currentVersion.isEmpty() || m_prefs.lastSeenWhatsNewVersion == currentVersion)
+        return;
+
+    auto *nam = new QNetworkAccessManager(this);
+    QNetworkRequest req(QUrl(QStringLiteral(
+        "https://raw.githubusercontent.com/guimaraeslucas/netzac/main/WHATSNEW.txt")));
+    req.setTransferTimeout(6000);
+    QNetworkReply *reply = nam->get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, nam, reply, currentVersion]() {
+        reply->deleteLater();
+        nam->deleteLater();
+
+        if (reply->error() != QNetworkReply::NoError)
+            return;
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (status != 200)
+            return;
+
+        const QString notes = QString::fromUtf8(reply->readAll()).trimmed();
+        if (notes.isEmpty())
+            return;
+
+        m_prefs.lastSeenWhatsNewVersion = currentVersion;
+        m_prefs.save();
+
+        WhatsNewDialog dlg(currentVersion, notes, this);
+        dlg.exec();
+        if (dlg.dontShowAgain()) {
+            m_prefs.whatsNewSuppressed = true;
+            m_prefs.save();
+        }
+    });
 }
 
 void NetzacWindow::connectTabSignals(NetzacWebView *view, NetzacWebPage *page, CalmModeController *calm)
@@ -2741,7 +2889,8 @@ void NetzacWindow::onTabUrlChanged(NetzacWebView *view, const QUrl &qurl)
 
     m_tabBar->setTabUrl(idx, urlStr);
     if (!isPrivateWindow()) {
-        if (!urlStr.isEmpty() && !m_visitedUrls.contains(urlStr)) {
+        if (!urlStr.isEmpty()) {
+            m_visitedUrls.removeAll(urlStr);
             m_visitedUrls.prepend(urlStr);
             m_urlBar->recordUrl(urlStr);
         }
@@ -2813,8 +2962,10 @@ void NetzacWindow::onTabIconChanged(NetzacWebView *view, const QIcon &icon)
     BrowserTab &tab = m_tabs[idx];
     if (tab.showingTerminal)
         tab.icon = QIcon(makeMiniIcon(QStringLiteral("terminal"), 14));
+    else if (tab.showingBuiltin || tab.showingErrorPage)
+        tab.icon = icon.isNull() ? builtinFaviconIcon() : icon;
     else
-        tab.icon = (tab.showingBuiltin || tab.showingErrorPage) ? QIcon() : icon;
+        tab.icon = icon;
     m_tabBar->setTabIcon(idx, tab.icon);
     if (idx == m_currentTabIndex)
         syncLocationBarIcon();
@@ -3017,11 +3168,11 @@ void NetzacWindow::showErrorPage(
     tab->loadingErrorPage = true;
     tab->page->setBuiltInPage(true);
     tab->currentUrl = urlText;
-    tab->icon = QIcon();
+    tab->icon = builtinFaviconIcon();
 
     const int idx = indexOfView(tab->view);
     if (idx >= 0) {
-        m_tabBar->setTabIcon(idx, QIcon());
+        m_tabBar->setTabIcon(idx, tab->icon);
         m_tabBar->setTabUrl(idx, urlText);
     }
     if (tab == currentTab()) {
@@ -3372,10 +3523,10 @@ void NetzacWindow::loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrlInpu
     tab->loadingErrorPage = false;
     tab->page->setBuiltInPage(true);
     tab->currentUrl = aboutUrl;
-    tab->icon = QIcon();
+    tab->icon = builtinFaviconIcon();
     const int curIdx = indexOfView(tab->view);
     if (curIdx >= 0)
-        m_tabBar->setTabIcon(curIdx, QIcon());
+        m_tabBar->setTabIcon(curIdx, tab->icon);
     if (tab == currentTab()) {
         m_urlBar->setText(aboutUrl);
         m_locationLabel->setText(ztr("Location:"));
@@ -3687,15 +3838,15 @@ void NetzacWindow::newPrivateWindow()
     win->activateWindow();
 }
 
-void NetzacWindow::openDevToolsInWindow()
-{
-    setDevToolsDetached(true);
-    openDevTools(false);
-}
-
 void NetzacWindow::setDevToolsDetached(bool detached)
 {
+    const bool changed = (m_devToolsDetached != detached);
     m_devToolsDetached = detached;
+    if (changed && m_prefs.devToolsDetached != detached) {
+        m_prefs.devToolsDetached = detached;
+        m_prefs.save();
+        PreferencesBus::instance()->broadcast(m_prefs);
+    }
 
     if (detached && !m_devToolsWindow) {
         m_devToolsWindow = new QWidget(nullptr, Qt::Window);
@@ -4188,6 +4339,8 @@ void NetzacWindow::applyPreferences(const NetzacPreferences &prefs, bool resetAl
                 if (!m_visitedUrls.contains(entry.second))
                     m_visitedUrls.append(entry.second);
             }
+            if (m_urlBar)
+                m_urlBar->setUrls(m_visitedUrls);
         }
         if (!m_popupOpts.isPopup && !m_popupOpts.hideToolbar) {
             if (m_actShowNav) m_actShowNav->setChecked(true);
@@ -4244,13 +4397,18 @@ void NetzacWindow::applyPreferences(const NetzacPreferences &prefs, bool resetAl
         if (tab.calm)
             tab.calm->setConfig(m_prefs.calm);
     }
+    if (!m_devToolsTargetPage)
+        m_devToolsDetached = m_prefs.devToolsDetached;
     applyTerminalSettingsToAll(m_prefs.terminal, resetAll || m_pendingTerminalRestart);
     rebuildPersonalToolbar();
-    if (!m_windowFocused && isHibernationEligible()) {
+    if (!m_windowFocused && isMinimized() && isHibernationEligible()) {
         if (!m_freezeTimer.isActive())
             m_freezeTimer.start();
         if (!m_discardTimer.isActive())
             m_discardTimer.start();
+    } else if (!isMinimized() || !isHibernationEligible()) {
+        m_freezeTimer.stop();
+        m_discardTimer.stop();
     }
 }
 
@@ -4934,8 +5092,10 @@ void NetzacWindow::onWindowFocusLost()
     if (!m_windowFocused)
         return;
     m_windowFocused = false;
-    m_freezeTimer.start(HibernationManager::kFreezeDelayMs);
-    m_discardTimer.start(HibernationManager::kDiscardDelayMs);
+    if (isMinimized() && isHibernationEligible()) {
+        m_freezeTimer.start(HibernationManager::kFreezeDelayMs);
+        m_discardTimer.start(HibernationManager::kDiscardDelayMs);
+    }
 }
 
 void NetzacWindow::onWindowFocusGained()
@@ -4948,30 +5108,37 @@ void NetzacWindow::onWindowFocusGained()
 
 void NetzacWindow::handleFreezeTimeout()
 {
-    if (m_windowFocused || !isHibernationEligible())
+    if (m_windowFocused || !isMinimized() || !isHibernationEligible())
         return;
-    for (BrowserTab &tab : m_tabs)
-        freezeTab(tab);
+    for (int i = 0; i < m_tabs.size(); ++i) {
+        if (i != m_currentTabIndex)
+            freezeTab(m_tabs[i]);
+    }
 }
 
 void NetzacWindow::handleDiscardTimeout()
 {
-    if (m_windowFocused)
+    if (m_windowFocused || !isMinimized() || !isHibernationEligible() || m_tabs.size() <= 1)
         return;
-    for (BrowserTab &tab : m_tabs)
-        discardTab(tab);
+    for (int i = 0; i < m_tabs.size(); ++i) {
+        if (i != m_currentTabIndex)
+            discardTab(m_tabs[i]);
+    }
 }
 
 void NetzacWindow::handleLowMemoryPressure()
 {
-    if (!m_windowFocused) {
-        for (BrowserTab &tab : m_tabs)
-            discardTab(tab);
+    if (m_tabs.size() <= 1)
         return;
-    }
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
     for (int i = 0; i < m_tabs.size(); ++i) {
-        if (i != m_currentTabIndex)
-            discardTab(m_tabs[i]);
+        if (i == m_currentTabIndex)
+            continue;
+        BrowserTab &tab = m_tabs[i];
+        if (tab.inactiveSinceMs <= 0)
+            continue;
+        if ((nowMs - tab.inactiveSinceMs) >= HibernationManager::kLowMemoryMinInactiveMs)
+            discardTab(tab);
     }
 }
 

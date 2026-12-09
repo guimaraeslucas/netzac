@@ -137,7 +137,6 @@ private slots:
     void newWindow();
     void newPrivateWindow();
     void openDevTools(bool inspectElement = false);
-    void openDevToolsInWindow();
     void setDevToolsDetached(bool detached);
     void closeDevTools();
     void openLocationDialog();
@@ -152,6 +151,7 @@ private slots:
     void zoomOut();
     void resetZoom();
     void promptDefaultBrowserIfNeeded();
+    void checkWhatsNewIfNeeded();
     void viewPageSource();
     void showPageInfo();
     void showHistoryDialog();

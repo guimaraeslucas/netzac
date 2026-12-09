@@ -12,15 +12,18 @@ class HibernationManager : public QObject {
     Q_OBJECT
 
 public:
-    static constexpr int kFreezeDelayMs = 5 * 60 * 1000;
-    static constexpr int kDiscardDelayMs = 2 * 60 * 60 * 1000;
-    static constexpr double kLowMemoryThreshold = 0.15;
-    static constexpr int kMemoryPollIntervalMs = 15 * 1000;
+    static constexpr int kFreezeDelayMs = 30 * 60 * 1000;
+    static constexpr int kDiscardDelayMs = 4 * 60 * 60 * 1000;
+    static constexpr int kLowMemoryMinInactiveMs = 15 * 60 * 1000;
+    static constexpr double kLowMemoryThreshold = 0.08;
+    static constexpr quint64 kLowMemoryMinAvailBytes = 1024ULL * 1024ULL * 1024ULL;
+    static constexpr int kMemoryPollIntervalMs = 30 * 1000;
 
     static HibernationManager *instance();
 
     static bool isSystemEnergySaverActive();
     static double availableMemoryRatio();
+    static quint64 availableMemoryBytes();
     static bool isLowMemoryCondition(double threshold = kLowMemoryThreshold);
 
     void registerDownload(QWebEngineDownloadRequest *download);

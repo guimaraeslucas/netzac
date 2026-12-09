@@ -118,7 +118,11 @@ public:
     bool shouldRestartTerminals() const;
     void selectCategory(int index);
 
+protected:
+    void changeEvent(QEvent *event) override;
+
 private:
+    void refreshDefaultBrowserStatus();
     QWidget *buildNavigatorPage(const QString &currentUrl);
     QWidget *buildAppearancePage();
     QWidget *buildLanguagesPage();
@@ -397,6 +401,21 @@ private:
     QPushButton *m_copyAllBtn = nullptr;
     QPushButton *m_saveBtn = nullptr;
     QLabel *m_feedbackLbl = nullptr;
+};
+
+class WhatsNewDialog : public PlatinumDialog {
+    Q_OBJECT
+
+public:
+    WhatsNewDialog(
+        const QString &version,
+        const QString &notesText,
+        QWidget *parent = nullptr);
+
+    bool dontShowAgain() const;
+
+private:
+    QCheckBox *m_dontShowChk = nullptr;
 };
 
 class WelcomeThemeDialog : public PlatinumDialog {

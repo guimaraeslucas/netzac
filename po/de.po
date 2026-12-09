@@ -49,10 +49,6 @@ msgid "<p>Unknown built-in Navigator location.</p>"
 msgstr "<p>Unbekannte interne Navigator-Adresse.</p>"
 
 #: shell/netzac/netzacwindow.cpp
-msgid "<p>Welcome aboard <b>Netzac Navigator 1.0</b> running on <b>ZacOS 9</b>.</p><p>Quick links to explore the classic &amp; text-friendly Web:</p><div class=\"cards\"><a class=\"card\" href=\"https://frogfind.com\"><strong>FrogFind!</strong><span>Classic search engine for retro browsers</span></a><a class=\"card\" href=\"https://wiby.me\"><strong>Wiby</strong><span>Search engine for classic web pages</span></a><a class=\"card\" href=\"http://68k.news\"><strong>68k.news</strong><span>Fast headlines formatted for classic Macs</span></a><a class=\"card\" href=\"https://theoldnet.com\"><strong>The Old Net</strong><span>Browse snapshots of the 1990s web</span></a></div><div class=\"credits-box\"><h2>Credits &amp; Community</h2><p>Netzac started as an initial idea by <b>Lucas Guimarães</b>. We hope to count on the full support of the <b>ZacOS 9</b> community for contributions, ideas, and pull requests at <a href=\"https://github.com/guimaraeslucas/netzac\">github.com/guimaraeslucas/netzac</a>.</p><p style=\"margin-bottom:0;\">Special thanks to <b>Adam Lawson (@chromasystemprofessional)</b> for creating this incredible ZacOS 9 project.</p></div>"
-msgstr "<p>Willkommen an Bord von <b>Netzac Navigator 1.0</b> unter <b>ZacOS 9</b>.</p><p>Schnelllinks zum Entdecken des klassischen &amp; textfreundlichen Webs:</p><div class=\"cards\"><a class=\"card\" href=\"https://frogfind.com\"><strong>FrogFind!</strong><span>Klassische Suchmaschine für Retro-Browser</span></a><a class=\"card\" href=\"https://wiby.me\"><strong>Wiby</strong><span>Suchmaschine für klassische Webseiten</span></a><a class=\"card\" href=\"http://68k.news\"><strong>68k.news</strong><span>Schnelle Schlagzeilen für klassische Macs</span></a><a class=\"card\" href=\"https://theoldnet.com\"><strong>The Old Net</strong><span>Momentaufnahmen des Webs der 1990er Jahre durchsuchen</span></a></div><div class=\"credits-box\"><h2>Danksagung &amp; Community</h2><p>Netzac begann als Idee von <b>Lucas Guimarães</b>. Wir freuen uns auf die Unterstützung der <b>ZacOS 9</b>-Community durch Beiträge, Ideen und Pull Requests unter <a href=\"https://github.com/guimaraeslucas/netzac\">github.com/guimaraeslucas/netzac</a>.</p><p style=\"margin-bottom:0;\">Besonderer Dank gilt <b>Adam Lawson (@chromasystemprofessional)</b> für die Erschaffung dieses großartigen ZacOS 9-Projekts.</p></div>"
-
-#: shell/netzac/netzacwindow.cpp
 msgid "<ul class=\"shortcut-list\"><li><span><b>Collapse Toolbars</b></span><span>Click the ribbed grip on the left of any toolbar</span></li><li><span><b>Open Page</b></span><span><code>Ctrl+O</code></span></li><li><span><b>New / Close Tab</b></span><span><code>Ctrl+T</code> / <code>Ctrl+W</code></span></li><li><span><b>Find in Page / Find Again</b></span><span><code>Ctrl+F</code> or <code>F4</code> / <code>Ctrl+G</code></span></li><li><span><b>Zoom In / Out / Reset</b></span><span><code>Ctrl++</code> / <code>Ctrl+-</code> / <code>Ctrl+0</code></span></li><li><span><b>Add / Manage Bookmarks</b></span><span><code>Ctrl+D</code> / <code>Ctrl+B</code></span></li><li><span><b>Reload / Stop</b></span><span><code>Ctrl+R</code> or <code>F5</code> / <code>Esc</code></span></li><li><span><b>Full Screen</b></span><span><code>F11</code></span></li><li><span><b>Calm Mode</b></span><span><code>Ctrl+Shift+C</code></span></li><li><span><b>Page Source / Info</b></span><span><code>Ctrl+U</code> / <code>Ctrl+I</code></span></li></ul>"
 msgstr "<ul class=\"shortcut-list\"><li><span><b>Symbolleisten einklappen</b></span><span>Auf den geriffelten Griff links an einer Symbolleiste klicken</span></li><li><span><b>Seite öffnen</b></span><span><code>Ctrl+O</code></span></li><li><span><b>Neuer Tab / Tab schließen</b></span><span><code>Ctrl+T</code> / <code>Ctrl+W</code></span></li><li><span><b>Auf Seite suchen / Weitersuchen</b></span><span><code>Ctrl+F</code> oder <code>F4</code> / <code>Ctrl+G</code></span></li><li><span><b>Vergrößern / Verkleinern / Zurücksetzen</b></span><span><code>Ctrl++</code> / <code>Ctrl+-</code> / <code>Ctrl+0</code></span></li><li><span><b>Lesezeichen hinzufügen / verwalten</b></span><span><code>Ctrl+D</code> / <code>Ctrl+B</code></span></li><li><span><b>Neu laden / Stopp</b></span><span><code>Ctrl+R</code> oder <code>F5</code> / <code>Esc</code></span></li><li><span><b>Vollbild</b></span><span><code>F11</code></span></li><li><span><b>Ruhemodus</b></span><span><code>Ctrl+Shift+C</code></span></li><li><span><b>Seitenquelltext / Seiteninformationen</b></span><span><code>Ctrl+U</code> / <code>Ctrl+I</code></span></li></ul>"
 
@@ -452,22 +448,6 @@ msgstr "Ordner"
 msgid "Forward"
 msgstr "Vorwärts"
 
-#: shell/netzac/preferences.cpp
-msgid "FrogFind"
-msgstr "FrogFind"
-
-#: shell/netzac/preferences.cpp
-msgid "FrogFind!"
-msgstr "FrogFind!"
-
-#: shell/netzac/preferences.cpp
-msgid "FrogFind! (Classic Web)"
-msgstr "FrogFind! (Klassisches Web)"
-
-#: shell/netzac/bookmarks.cpp
-msgid "FrogFind! Search"
-msgstr "FrogFind!-Suche"
-
 #: shell/netzac/netzacwindow.cpp
 msgid "Full Screen"
 msgstr "Vollbild"
@@ -681,8 +661,8 @@ msgid "Netzac - Mail"
 msgstr "Netzac - E-Mail"
 
 #: shell/netzac/netzacwindow.cpp
-msgid "Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition"
-msgstr "Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition"
+msgid "Netzac Navigator 1.0"
+msgstr "Netzac Navigator 1.0"
 
 #: shell/netzac/widgets.cpp
 msgid "Netzac Home"
@@ -1934,12 +1914,12 @@ msgid "Wrap lines"
 msgstr "Zeilenumbruch"
 
 #: shell/netzac/dialogs.cpp
-msgid "Enable Energy Saver mode (freeze and discard inactive windows)"
-msgstr "Energiesparmodus aktivieren (inaktive Fenster einfrieren und verwerfen)"
+msgid "Enable Energy Saver mode (freeze and discard inactive tabs)"
+msgstr "Energiesparmodus aktivieren (inaktive Tabs einfrieren und verwerfen)"
 
 #: shell/netzac/dialogs.cpp
-msgid "Freezes unfocused windows after 5 minutes and discards them after 2 hours (or when available memory drops below 15%). Also activates automatically when system energy saving mode is on."
-msgstr "Friert nicht fokussierte Fenster nach 5 Minuten ein und verwirft sie nach 2 Stunden (oder wenn der verfügbare Arbeitsspeicher unter 15 % fällt). Wird außerdem automatisch aktiviert, wenn der System-Energiesparmodus eingeschaltet ist."
+msgid "Freezes inactive background tabs after 30 minutes and discards them after 4 hours (or under critical memory pressure below 8% and 1 GB available). Active visible tabs are not put to sleep. Also activates automatically when system energy saving mode is on."
+msgstr "Friert inaktive Hintergrund-Tabs nach 30 Minuten ein und verwirft sie nach 4 Stunden (oder bei kritischem Speichermangel unter 8 % und 1 GB frei). Aktive sichtbare Tabs werden nicht pausiert. Wird auch automatisch aktiviert, wenn der Energiesparmodus des Systems aktiv ist."
 
 #: shell/netzac/dialogs.cpp
 msgid "It looks like it's your first time here. Would you like to customize your browsing style? You can always change this later in Preferences."
@@ -2160,10 +2140,6 @@ msgstr "Abdocken"
 #: shell/netzac/netzacwindow.cpp
 msgid "Dock"
 msgstr "Andocken"
-
-#: shell/netzac/netzacwindow.cpp
-msgid "Inspect in Separate Window"
-msgstr "In separatem Fenster untersuchen"
 
 #: shell/netzac/widgets.cpp
 msgid "Collapse Tabs Sidebar"
@@ -2432,3 +2408,47 @@ msgstr "Schriftfamilie:"
 #: shell/netzac/dialogs.cpp
 msgid "Restart active terminal sessions when shell or flags change"
 msgstr "Aktive Terminal-Sitzungen neu starten, wenn Shell oder Parameter geändert werden"
+
+#: shell/netzac/netzacwindow.cpp
+msgid ""
+"Netzac Navigator is not currently set as your default web browser.\n"
+"\n"
+"Windows requires you to choose your default browser in Settings:\n"
+"1. Click \"Open Default Apps\" below.\n"
+"2. Find and select \"Netzac Navigator\" in the list.\n"
+"3. Click \"Set default\" (or assign HTTP, HTTPS, and .html links to Netzac)."
+msgstr ""
+"Netzac Navigator ist derzeit nicht als Ihr Standardwebbrowser festgelegt.\n"
+"\n"
+"Unter Windows müssen Sie Ihren Standardbrowser in den Einstellungen auswählen:\n"
+"1. Klicken Sie unten auf \"Standard-Apps öffnen\".\n"
+"2. Suchen und wählen Sie \"Netzac Navigator\" in der Liste aus.\n"
+"3. Klicken Sie auf \"Als Standard festlegen\" (oder weisen Sie Netzac HTTP-, HTTPS- und .html-Links zu)."
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open Default Apps"
+msgstr "Standard-Apps öffnen"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Opened Windows Default Apps settings"
+msgstr "Windows-Einstellungen für Standard-Apps geöffnet"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clicking this button opens Windows Default Apps settings. Select \"Netzac Navigator\" from the list and click \"Set default\"."
+msgstr "Ein Klick auf diese Schaltfläche öffnet die Windows-Einstellungen für Standard-Apps. Wählen Sie \"Netzac Navigator\" aus der Liste und klicken Sie auf \"Als Standard festlegen\"."
+
+#: shell/netzac/dialogs.cpp
+msgid "What's New"
+msgstr "Was ist neu"
+
+#: shell/netzac/dialogs.cpp
+msgid "What's New in Netzac"
+msgstr "Was ist neu in Netzac"
+
+#: shell/netzac/dialogs.cpp
+msgid "What's New in Netzac %1"
+msgstr "Was ist neu in Netzac %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Do not show this window on future updates"
+msgstr "Dieses Fenster bei zukünftigen Updates nicht mehr anzeigen"

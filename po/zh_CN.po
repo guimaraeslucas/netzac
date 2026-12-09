@@ -49,10 +49,6 @@ msgid "<p>Unknown built-in Navigator location.</p>"
 msgstr "<p>未知的内置 Navigator 地址。</p>"
 
 #: shell/netzac/netzacwindow.cpp
-msgid "<p>Welcome aboard <b>Netzac Navigator 1.0</b> running on <b>ZacOS 9</b>.</p><p>Quick links to explore the classic &amp; text-friendly Web:</p><div class=\"cards\"><a class=\"card\" href=\"https://frogfind.com\"><strong>FrogFind!</strong><span>Classic search engine for retro browsers</span></a><a class=\"card\" href=\"https://wiby.me\"><strong>Wiby</strong><span>Search engine for classic web pages</span></a><a class=\"card\" href=\"http://68k.news\"><strong>68k.news</strong><span>Fast headlines formatted for classic Macs</span></a><a class=\"card\" href=\"https://theoldnet.com\"><strong>The Old Net</strong><span>Browse snapshots of the 1990s web</span></a></div><div class=\"credits-box\"><h2>Credits &amp; Community</h2><p>Netzac started as an initial idea by <b>Lucas Guimarães</b>. We hope to count on the full support of the <b>ZacOS 9</b> community for contributions, ideas, and pull requests at <a href=\"https://github.com/guimaraeslucas/netzac\">github.com/guimaraeslucas/netzac</a>.</p><p style=\"margin-bottom:0;\">Special thanks to <b>Adam Lawson (@chromasystemprofessional)</b> for creating this incredible ZacOS 9 project.</p></div>"
-msgstr "<p>欢迎使用运行在 <b>ZacOS 9</b> 上的 <b>Netzac Navigator 1.0</b>。</p><p>探索经典与纯文本友好网页的快捷链接：</p><div class=\"cards\"><a class=\"card\" href=\"https://frogfind.com\"><strong>FrogFind!</strong><span>面向复古浏览器的经典搜索引擎</span></a><a class=\"card\" href=\"https://wiby.me\"><strong>Wiby</strong><span>经典网页搜索引擎</span></a><a class=\"card\" href=\"http://68k.news\"><strong>68k.news</strong><span>专为经典 Mac 格式化的快速头条新闻</span></a><a class=\"card\" href=\"https://theoldnet.com\"><strong>The Old Net</strong><span>浏览 20 世纪 90 年代的网页快照</span></a></div><div class=\"credits-box\"><h2>致谢与社区</h2><p>Netzac 最初源自 <b>Lucas Guimarães</b> 的构想。我们期待 <b>ZacOS 9</b> 社区在 <a href=\"https://github.com/guimaraeslucas/netzac\">github.com/guimaraeslucas/netzac</a> 提供贡献、创意与 Pull Request。</p><p style=\"margin-bottom:0;\">特别感谢 <b>Adam Lawson (@chromasystemprofessional)</b> 打造了卓越的 ZacOS 9 项目。</p></div>"
-
-#: shell/netzac/netzacwindow.cpp
 msgid "<ul class=\"shortcut-list\"><li><span><b>Collapse Toolbars</b></span><span>Click the ribbed grip on the left of any toolbar</span></li><li><span><b>Open Page</b></span><span><code>Ctrl+O</code></span></li><li><span><b>New / Close Tab</b></span><span><code>Ctrl+T</code> / <code>Ctrl+W</code></span></li><li><span><b>Find in Page / Find Again</b></span><span><code>Ctrl+F</code> or <code>F4</code> / <code>Ctrl+G</code></span></li><li><span><b>Zoom In / Out / Reset</b></span><span><code>Ctrl++</code> / <code>Ctrl+-</code> / <code>Ctrl+0</code></span></li><li><span><b>Add / Manage Bookmarks</b></span><span><code>Ctrl+D</code> / <code>Ctrl+B</code></span></li><li><span><b>Reload / Stop</b></span><span><code>Ctrl+R</code> or <code>F5</code> / <code>Esc</code></span></li><li><span><b>Full Screen</b></span><span><code>F11</code></span></li><li><span><b>Calm Mode</b></span><span><code>Ctrl+Shift+C</code></span></li><li><span><b>Page Source / Info</b></span><span><code>Ctrl+U</code> / <code>Ctrl+I</code></span></li></ul>"
 msgstr "<ul class=\"shortcut-list\"><li><span><b>折叠工具栏</b></span><span>点击任意工具栏左侧的凹凸条纹手柄</span></li><li><span><b>打开页面</b></span><span><code>Ctrl+O</code></span></li><li><span><b>新建 / 关闭标签页</b></span><span><code>Ctrl+T</code> / <code>Ctrl+W</code></span></li><li><span><b>在页面中查找 / 再次查找</b></span><span><code>Ctrl+F</code> 或 <code>F4</code> / <code>Ctrl+G</code></span></li><li><span><b>放大 / 缩小 / 重置缩放</b></span><span><code>Ctrl++</code> / <code>Ctrl+-</code> / <code>Ctrl+0</code></span></li><li><span><b>添加 / 管理书签</b></span><span><code>Ctrl+D</code> / <code>Ctrl+B</code></span></li><li><span><b>重新加载 / 停止</b></span><span><code>Ctrl+R</code> 或 <code>F5</code> / <code>Esc</code></span></li><li><span><b>全屏</b></span><span><code>F11</code></span></li><li><span><b>宁静模式</b></span><span><code>Ctrl+Shift+C</code></span></li><li><span><b>页面源代码 / 页面信息</b></span><span><code>Ctrl+U</code> / <code>Ctrl+I</code></span></li></ul>"
 
@@ -452,22 +448,6 @@ msgstr "文件夹"
 msgid "Forward"
 msgstr "前进"
 
-#: shell/netzac/preferences.cpp
-msgid "FrogFind"
-msgstr "FrogFind"
-
-#: shell/netzac/preferences.cpp
-msgid "FrogFind!"
-msgstr "FrogFind!"
-
-#: shell/netzac/preferences.cpp
-msgid "FrogFind! (Classic Web)"
-msgstr "FrogFind! (经典网页)"
-
-#: shell/netzac/bookmarks.cpp
-msgid "FrogFind! Search"
-msgstr "FrogFind! 搜索"
-
 #: shell/netzac/netzacwindow.cpp
 msgid "Full Screen"
 msgstr "全屏"
@@ -681,7 +661,7 @@ msgid "Netzac - Mail"
 msgstr "Netzac - 邮件"
 
 #: shell/netzac/netzacwindow.cpp
-msgid "Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum Edition"
+msgid "Netzac Navigator 1.0"
 msgstr "Netzac Navigator 1.0 &mdash; ZacOS 9 Platinum 版"
 
 #: shell/netzac/widgets.cpp
@@ -1934,12 +1914,12 @@ msgid "Wrap lines"
 msgstr "自动换行"
 
 #: shell/netzac/dialogs.cpp
-msgid "Enable Energy Saver mode (freeze and discard inactive windows)"
-msgstr "启用节能模式（冻结并丢弃非活动窗口）"
+msgid "Enable Energy Saver mode (freeze and discard inactive tabs)"
+msgstr "启用节能模式（冻结并丢弃非活动标签页）"
 
 #: shell/netzac/dialogs.cpp
-msgid "Freezes unfocused windows after 5 minutes and discards them after 2 hours (or when available memory drops below 15%). Also activates automatically when system energy saving mode is on."
-msgstr "在窗口失去焦点 5 分钟后冻结，并在 2 小时后（或可用内存低于 15% 时）丢弃。当系统开启节能模式时也会自动启用。"
+msgid "Freezes inactive background tabs after 30 minutes and discards them after 4 hours (or under critical memory pressure below 8% and 1 GB available). Active visible tabs are not put to sleep. Also activates automatically when system energy saving mode is on."
+msgstr "在 30 分钟后冻结非活动后台标签页，并在 4 小时后（或可用内存低于 8% 且低于 1 GB 的严重内存压力下）丢弃它们。当前可见的活动标签页不会休眠。当系统节能模式开启时也会自动启用。"
 
 #: shell/netzac/dialogs.cpp
 msgid "It looks like it's your first time here. Would you like to customize your browsing style? You can always change this later in Preferences."
@@ -2160,10 +2140,6 @@ msgstr "取消停靠"
 #: shell/netzac/netzacwindow.cpp
 msgid "Dock"
 msgstr "停靠"
-
-#: shell/netzac/netzacwindow.cpp
-msgid "Inspect in Separate Window"
-msgstr "在独立窗口中检查"
 
 #: shell/netzac/widgets.cpp
 msgid "Collapse Tabs Sidebar"
@@ -2432,3 +2408,47 @@ msgstr "字体系列："
 #: shell/netzac/dialogs.cpp
 msgid "Restart active terminal sessions when shell or flags change"
 msgstr "更改 shell 或参数时重启活动终端会话"
+
+#: shell/netzac/netzacwindow.cpp
+msgid ""
+"Netzac Navigator is not currently set as your default web browser.\n"
+"\n"
+"Windows requires you to choose your default browser in Settings:\n"
+"1. Click \"Open Default Apps\" below.\n"
+"2. Find and select \"Netzac Navigator\" in the list.\n"
+"3. Click \"Set default\" (or assign HTTP, HTTPS, and .html links to Netzac)."
+msgstr ""
+"Netzac Navigator 当前未设置为您的默认网页浏览器。\n"
+"\n"
+"Windows 要求您在“设置”中选择默认浏览器：\n"
+"1. 点击下方的“打开默认应用”。\n"
+"2. 在列表中找到并选择“Netzac Navigator”。\n"
+"3. 点击“设为默认值”（或将 HTTP、HTTPS 和 .html 链接关联到 Netzac）。"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open Default Apps"
+msgstr "打开默认应用"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Opened Windows Default Apps settings"
+msgstr "已打开 Windows 默认应用设置"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clicking this button opens Windows Default Apps settings. Select \"Netzac Navigator\" from the list and click \"Set default\"."
+msgstr "点击此按钮将打开 Windows“默认应用”设置。在列表中选择“Netzac Navigator”，然后点击“设为默认值”。"
+
+#: shell/netzac/dialogs.cpp
+msgid "What's New"
+msgstr "更新内容"
+
+#: shell/netzac/dialogs.cpp
+msgid "What's New in Netzac"
+msgstr "Netzac 新功能"
+
+#: shell/netzac/dialogs.cpp
+msgid "What's New in Netzac %1"
+msgstr "Netzac %1 新功能"
+
+#: shell/netzac/dialogs.cpp
+msgid "Do not show this window on future updates"
+msgstr "以后更新时不再显示此窗口"
