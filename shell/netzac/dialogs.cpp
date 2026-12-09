@@ -3979,7 +3979,7 @@ WhatsNewDialog::WhatsNewDialog(
     auto *notesEdit = new QPlainTextEdit(this);
     notesEdit->setReadOnly(true);
     notesEdit->setPlainText(notesText);
-    notesEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 11));
+    notesEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 8));
     lay->addWidget(notesEdit, 1);
 
     auto *bottomRow = new QHBoxLayout();
@@ -4063,7 +4063,7 @@ WelcomeThemeDialog::WelcomeThemeDialog(
     auto *zacosHintLbl = new QLabel(
         ztr("Classic Platinum look inspired by Mac OS 8/9 and Netscape Navigator."),
         zacosPanel);
-    zacosHintLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 10));
+    zacosHintLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9));
     zacosHintLbl->setAlignment(Qt::AlignCenter);
     zacosHintLbl->setWordWrap(true);
     zacosLay->addWidget(zacosHintLbl);
@@ -4103,7 +4103,7 @@ WelcomeThemeDialog::WelcomeThemeDialog(
     auto *systemHintLbl = new QLabel(
         ztr("Use your operating system's native interface QT style."),
         systemPanel);
-    systemHintLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 10));
+    systemHintLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9));
     systemHintLbl->setAlignment(Qt::AlignCenter);
     systemHintLbl->setWordWrap(true);
     systemLay->addWidget(systemHintLbl);

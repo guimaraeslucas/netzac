@@ -2452,3 +2452,27 @@ msgstr "Netzac %1 の新着情報"
 #: shell/netzac/dialogs.cpp
 msgid "Do not show this window on future updates"
 msgstr "今後のアップデートでこのウィンドウを表示しない"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Reload Tab"
+msgstr "タブを再読み込み"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open in New Window"
+msgstr "新しいウィンドウで開く"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Duplicate Tab"
+msgstr "タブを複製"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Add to Sites Sidebar"
+msgstr "サイトサイドバーに追加"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Added \"%1\" to Sites Sidebar"
+msgstr "「%1」をサイトサイドバーに追加しました"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Close Other Tabs"
+msgstr "他のタブを閉じる"

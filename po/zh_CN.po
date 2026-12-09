@@ -2452,3 +2452,27 @@ msgstr "Netzac %1 新功能"
 #: shell/netzac/dialogs.cpp
 msgid "Do not show this window on future updates"
 msgstr "以后更新时不再显示此窗口"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Reload Tab"
+msgstr "重新加载标签页"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open in New Window"
+msgstr "在新窗口中打开"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Duplicate Tab"
+msgstr "复制标签页"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Add to Sites Sidebar"
+msgstr "添加到网站侧边栏"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Added \"%1\" to Sites Sidebar"
+msgstr "已将“%1”添加到网站侧边栏"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Close Other Tabs"
+msgstr "关闭其他标签页"

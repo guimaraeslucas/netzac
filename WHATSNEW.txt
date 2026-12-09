@@ -1,6 +1,9 @@
 Netzac Navigator 
 ======================
 
+Tab Context Menu
+Right-click any browser tab to quickly reload it, open it in a new window, duplicate it, add the site to your right-hand Sites Sidebar, close it, or close all other tabs.
+
 Integrated Terminal
 Browse the web and run shell commands side by side using the built-in terminal (about:terminal) in a tab, a separate window, or the right-hand Sites Sidebar.
 
@@ -9,6 +12,7 @@ Netzac now registers itself with Windows Default Apps automatically and guides y
 
 What's New Window
 Stay informed about newly added features and improvements whenever you update Netzac to a newer version.
+
 
 Fixed Google Login
 Bug fixes and improvements to the Google login flow

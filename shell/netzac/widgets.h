@@ -469,6 +469,7 @@ signals:
     void tabMoveRequested(int from, int to);
     void tabDetachRequested(int index, const QPoint &globalPos);
     void tabTransferRequested(int index, PlatinumTabBar *targetBar, int targetInsertIndex);
+    void tabContextMenuRequested(int index, const QPoint &globalPos);
 
 protected:
     void mousePressEvent(QMouseEvent *event) override;
@@ -479,6 +480,7 @@ protected:
     void dragLeaveEvent(QDragLeaveEvent *event) override;
     void dropEvent(QDropEvent *event) override;
     void leaveEvent(QEvent *event) override;
+    void contextMenuEvent(QContextMenuEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
 
 private:

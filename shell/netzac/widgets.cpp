@@ -2119,6 +2119,20 @@ void PlatinumTabBar::mousePressEvent(QMouseEvent *event)
     QWidget::mousePressEvent(event);
 }
 
+void PlatinumTabBar::contextMenuEvent(QContextMenuEvent *event)
+{
+    const QVector<TabGeometry> geoms = computeTabGeometries(nullptr, nullptr);
+    const QPoint pos = event->pos();
+    for (int i = 0; i < geoms.size(); ++i) {
+        if (geoms[i].tabRect.contains(pos)) {
+            emit tabContextMenuRequested(i, event->globalPos());
+            event->accept();
+            return;
+        }
+    }
+    QWidget::contextMenuEvent(event);
+}
+
 PlatinumTabBar *PlatinumTabBar::activeDragSource()
 {
     return g_activeTabDrag.sourceBar.data();

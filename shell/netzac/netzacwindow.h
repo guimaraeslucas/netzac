@@ -182,6 +182,8 @@ private:
     bool canAcceptDroppedTabs() const;
     void moveTab(int from, int to);
     void detachTab(int index, const QPoint &globalPos);
+    void showTabContextMenu(int index, const QPoint &globalPos);
+    void reloadTab(int index);
     void detachAllOtherTabsToWindows();
     void transferTabTo(int index, PlatinumTabBar *targetBar, int targetInsertIndex);
     void adoptTab(const BrowserTab &tab, int insertIndex = -1);

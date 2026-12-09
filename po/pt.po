@@ -2452,3 +2452,27 @@ msgstr "Novidades no Netzac %1"
 #: shell/netzac/dialogs.cpp
 msgid "Do not show this window on future updates"
 msgstr "Não mostrar esta janela em atualizações futuras"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Reload Tab"
+msgstr "Recarregar aba"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Open in New Window"
+msgstr "Abrir em nova janela"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Duplicate Tab"
+msgstr "Duplicar aba"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Add to Sites Sidebar"
+msgstr "Adicionar à barra lateral de sites"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Added \"%1\" to Sites Sidebar"
+msgstr "\"%1\" adicionado à barra lateral de sites"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Close Other Tabs"
+msgstr "Fechar outras abas"

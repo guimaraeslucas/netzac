@@ -457,6 +457,7 @@ NetzacWindow::NetzacWindow(
     connect(m_tabBar, &PlatinumTabBar::tabMoveRequested, this, &NetzacWindow::moveTab);
     connect(m_tabBar, &PlatinumTabBar::tabDetachRequested, this, &NetzacWindow::detachTab);
     connect(m_tabBar, &PlatinumTabBar::tabTransferRequested, this, &NetzacWindow::transferTabTo);
+    connect(m_tabBar, &PlatinumTabBar::tabContextMenuRequested, this, &NetzacWindow::showTabContextMenu);
 
     buildMenus();
     buildToolbars();
@@ -1913,8 +1914,15 @@ void NetzacWindow::syncLocationBarIcon()
 
 void NetzacWindow::reloadCurrentTab()
 {
-    BrowserTab *tab = currentTab();
-    if (!tab || !tab->view)
+    reloadTab(m_currentTabIndex);
+}
+
+void NetzacWindow::reloadTab(int index)
+{
+    if (index < 0 || index >= m_tabs.size())
+        return;
+    BrowserTab *tab = &m_tabs[index];
+    if (!tab->view)
         return;
     if (tab->showingBuiltin && tab->currentUrl.startsWith(QLatin1String("about:"), Qt::CaseInsensitive)) {
         loadBuiltinAbout(tab, tab->currentUrl);
@@ -1922,10 +1930,97 @@ void NetzacWindow::reloadCurrentTab()
     }
     if (tab->showingErrorPage && !tab->currentUrl.isEmpty()
         && !tab->currentUrl.startsWith(QLatin1String("data:"), Qt::CaseInsensitive)) {
-        navigateTo(tab->currentUrl);
+        tab->view->setUrl(QUrl::fromUserInput(tab->currentUrl));
         return;
     }
     tab->view->reload();
+}
+
+void NetzacWindow::showTabContextMenu(int index, const QPoint &globalPos)
+{
+    if (index < 0 || index >= m_tabs.size())
+        return;
+
+    const BrowserTab &targetTab = m_tabs.at(index);
+    const QString targetUrl = targetTab.showingTerminal
+        ? QStringLiteral("about:terminal")
+        : targetTab.currentUrl.trimmed();
+    QString targetTitle = targetTab.title.trimmed();
+    if (targetTitle.isEmpty())
+        targetTitle = QUrl(targetUrl).host().isEmpty() ? targetUrl : QUrl(targetUrl).host();
+
+    QMenu menu(this);
+
+    QAction *reloadAct = menu.addAction(ztr("Reload Tab"));
+    connect(reloadAct, &QAction::triggered, this, [this, index]() {
+        reloadTab(index);
+    });
+
+    QAction *newWinAct = menu.addAction(ztr("Open in New Window"));
+    newWinAct->setEnabled(!m_popupOpts.isPopup && (m_tabs.size() > 1 || !targetUrl.isEmpty()));
+    connect(newWinAct, &QAction::triggered, this, [this, index, globalPos, targetUrl]() {
+        if (m_tabs.size() > 1) {
+            detachTab(index, globalPos);
+        } else if (!targetUrl.isEmpty()) {
+            auto *win = new NetzacWindow(targetUrl, nullptr, false, PopupOptions(), m_privateProfile);
+            win->setAttribute(Qt::WA_DeleteOnClose);
+            win->resize(size());
+            win->show();
+            win->raise();
+            win->activateWindow();
+        }
+    });
+
+    QAction *dupAct = menu.addAction(ztr("Duplicate Tab"));
+    connect(dupAct, &QAction::triggered, this, [this, index, targetUrl]() {
+        const QString urlToOpen = targetUrl.isEmpty() ? m_prefs.homeUrl : targetUrl;
+        const int newIdx = newTab(urlToOpen, true);
+        if (newIdx > index + 1)
+            moveTab(newIdx, index + 1);
+    });
+
+    bool alreadyInSidebar = false;
+    for (const auto &entry : m_prefs.sitesSidebarItems) {
+        if (entry.url.compare(targetUrl, Qt::CaseInsensitive) == 0) {
+            alreadyInSidebar = true;
+            break;
+        }
+    }
+    QAction *sidebarAct = menu.addAction(ztr("Add to Sites Sidebar"));
+    sidebarAct->setEnabled(!targetUrl.isEmpty() && !alreadyInSidebar);
+    connect(sidebarAct, &QAction::triggered, this, [this, targetTitle, targetUrl]() {
+        if (targetUrl.isEmpty())
+            return;
+        for (const auto &entry : m_prefs.sitesSidebarItems) {
+            if (entry.url.compare(targetUrl, Qt::CaseInsensitive) == 0)
+                return;
+        }
+        m_prefs.sitesSidebarItems.append({targetTitle.isEmpty() ? targetUrl : targetTitle, targetUrl});
+        m_prefs.showSitesSidebar = true;
+        m_prefs.save();
+        syncSitesSidebarUi();
+        if (m_statusLabel)
+            m_statusLabel->setStatusText(ztr("Added \"%1\" to Sites Sidebar").arg(targetTitle));
+    });
+
+    menu.addSeparator();
+
+    QAction *closeAct = menu.addAction(ztr("Close Tab"));
+    closeAct->setEnabled(m_tabs.size() > 1);
+    connect(closeAct, &QAction::triggered, this, [this, index]() {
+        closeTab(index);
+    });
+
+    QAction *closeOthersAct = menu.addAction(ztr("Close Other Tabs"));
+    closeOthersAct->setEnabled(m_tabs.size() > 1);
+    connect(closeOthersAct, &QAction::triggered, this, [this, index]() {
+        for (int i = int(m_tabs.size()) - 1; i >= 0; --i) {
+            if (i != index)
+                closeTab(i);
+        }
+    });
+
+    menu.exec(globalPos);
 }
 
 bool NetzacWindow::hasActiveLeftTabBar() const
