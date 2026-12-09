@@ -6,6 +6,7 @@ Native **C++17 / Qt 6 WebEngine** recreation of classic Netscape Navigator 4.0 f
 
 - **Language & Standard**: Modern C++17 (`cpp_std=c++17`, `warning_level=2` in `meson.build`).
 - **Frameworks**: Qt 6 (`Core`, `Gui`, `Network`, `Widgets`, `PrintSupport`, `WebEngineCore`, `WebEngineWidgets`).
+- **Qt Version on Linux**: Always build against the newest **Qt 6** base and **Qt 6 WebEngine** from the Debian **`trixie-backports`** repository. ZacOS 9 enables `trixie-backports` by default. Do **not** pin Qt to the trixie 6.8.x release.
 - **Build System**: Meson + Ninja (`./build_and_run.sh`, or `meson setup build && ninja -C build`).
 - **Cross-Platform Targets**: Primary target is **ZacOS 9 / Debian Linux**; **Windows** is also supported (`#if defined(Q_OS_WIN)` guards for fonts, icons, desktop/registry helpers, and `.qm` translations). Keep `#if defined(Q_OS_WIN)` / `#if defined(Q_OS_LINUX)` boundaries intact.
 
@@ -14,6 +15,7 @@ Native **C++17 / Qt 6 WebEngine** recreation of classic Netscape Navigator 4.0 f
 1. **Platinum Look & Widget Conventions**:
    - Inherit dialogs from `PlatinumDialog` and build buttons via `makeDialogButton()` (`dialogs.h`).
    - Use `zacosFont("ZacOS 9 System", ...)` / `zacosFont("ZacOS 9 Views", ...)` and existing Platinum widgets (`PlatinumNavButton`, `PlatinumLocationBar`, `PlatinumPopupButton`, `PlatinumProgressBar`, `PlatinumTabBar`, `NetzacThrobber`) in `widgets.h` / `widgets.cpp`.
+   - **Mandatory Font Sizes for New Interfaces**: In every new interface you create, `ZacOS 9 System` **must always** use size **11** (`zacosFont("ZacOS 9 System", 11)`) and `ZacOS 9 Views` **must always** use size **8** (`zacosFont("ZacOS 9 Views", 8)`). Add the `bold` argument only for headings and labels that need emphasis.
    - Use `PlatinumPopupButton` instead of raw `QComboBox` for dropdown selectors in Preferences and dialogs (except font pickers that need scrollable family lists) so every choice control matches the ZacOS 9 Platinum popup button appearance.
    - Keep `QPainter` pixel-crisp (`Antialiasing` disabled for bevels/classic icons) and respect dark/light palettes via `platinumColors(palette())`.
    - When thinking and coordinating agents, use the way of writing of ASD-STE100, for help files also use this way of writing.
@@ -44,6 +46,12 @@ All built-in icons in `shell/netzac/platinum.cpp` (`makeNavIcon`, `makeMiniIcon`
    - Always verify changes by compiling with `ninja -C build` (zero errors/warnings).
    - Always validate modified translation files with `msgfmt --check -o /dev/null po/*.po` and verify `.mo` generation in `ninja -C build`.
 
+## Debian Release Workflow (Qt 6 from trixie-backports)
+
+- ZacOS 9 enables the **`trixie-backports`** repository by default. `.github/workflows/release-deb.yml` enables it inside the `debian:trixie` container and installs `qt6-base-dev`, `qt6-webchannel-dev`, and `qt6-webengine-dev` with `-t trixie-backports`, so the released `.deb` links the newest Qt 6 base and Qt 6 WebEngine.
+- The trixie Qt 6.8.x release is only a fallback when the backport cannot be installed. The workflow prints a GitHub warning in that case. Do not change the workflow to pin the trixie Qt release.
+- When the Qt or WebEngine version changes, update `README.md` (Cross-Platform Support, Building from Source, and Publishing a Release).
+
 ## Codebase & Feature Map
 
 - `shell/netzac/main.cpp`: Application bootstrap, i18n initialization, Wayland/NVIDIA/pixman/GPU startup configuration, and `downloadRequested` → `DownloadDialog` wiring.
@@ -58,7 +66,6 @@ All built-in icons in `shell/netzac/platinum.cpp` (`makeNavIcon`, `makeMiniIcon`
 - `shell/netzac/platinum.h` / `.cpp`: `zacos9` theme application, font selection, and classic pixel icons.
 
 ## Localization & Translations (Mandatory)
-
 - **Source Language**: Write all user-facing strings in C++ in **English** and wrap every one with `ztr("...")` or `ztrn("...", "...", n)` (`shell/netzac/i18n.h`). Do not concatenate translated fragments where a formatted string like `ztr("Size: %1").arg(...)` should be used.
 - **Always Implement ALL Translations**: Whenever you add, modify, or remove any `ztr(...)` / `ztrn(...)` string in C++ (or desktop entry metadata in `share/applications/netzac.desktop`), you **must** update:
   1. The template: `po/zacos9-netzac.pot`

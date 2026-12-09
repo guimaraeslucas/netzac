@@ -8,7 +8,7 @@
 
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Debian%20%7C%20ZacOS%209-685096?style=flat-square)](#cross-platform-support)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-3b2a5e?style=flat-square)](#building-from-source)
-[![Qt 6 WebEngine](https://img.shields.io/badge/Qt-6%20WebEngine-8b72ba?style=flat-square)](#building-from-source)
+[![Qt 6.10 WebEngine](https://img.shields.io/badge/Qt-6.10%20WebEngine-8b72ba?style=flat-square)](#building-from-source)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-8b3a82?style=flat-square)](LICENCE)
 
 [Features](#features) • [Screenshots](#screenshots) • [Cross-Platform Support](#cross-platform-support) • [Building from Source](#building-from-source) • [Built-in Pages](#built-in-pages--resources) • [Credits](#credits--community)
@@ -32,7 +32,7 @@ Netzac is designed to run natively across three desktop environments:
 | Platform | Packaging & Integration | Notes |
 |---|---|---|
 | **Windows (10 / 11 x64)** | Portable `.zip` & Inno Setup `.exe` installer | Native `StartMenuInternet` / Default Apps registration, Windows Credential Manager password storage, PowerShell/CMD terminal support, and `.qm` translations. |
-| **Debian (Trixie / x86_64 & ARM64)** | `.deb` package (`zacos9-extra-netzac`) or standalone Meson build | `xdg-settings` / `xdg-mime` default browser integration, Wayland/XWayland & `pixman` mitigations, and GNU `gettext` (`dcgettext`) localization. |
+| **Debian (Trixie / x86_64 & ARM64)** | `.deb` package (`zacos9-extra-netzac`) or standalone Meson build | Built against the newest **Qt 6** base and **WebEngine** from `trixie-backports`, `xdg-settings` / `xdg-mime` default browser integration, Wayland/XWayland & `pixman` mitigations, and GNU `gettext` (`dcgettext`) localization. |
 | **ZacOS 9** | Native `zacos9` Platinum style & Extras package | Built-in ZacOS Keychain integration, `zacos9-session` compositor support, and `ZacOS 9 System` / `ZacOS 9 Views` fonts. |
 
 ---
@@ -74,10 +74,22 @@ Taken directly from Netzac's built-in `about:welcome` guide and core engine:
 
 ### Debian Trixie / ZacOS 9
 
-Install build dependencies:
+ZacOS 9 enables the **`trixie-backports`** repository by default, and the newest **Qt 6** base and **Qt 6 WebEngine** come from there. On a plain Debian Trixie system, enable it first:
 
 ```sh
-sudo apt install meson ninja-build pkg-config gettext qt6-base-dev qt6-webchannel-dev qt6-webengine-dev -y
+# Already enabled on ZacOS 9; needed on stock Debian Trixie.
+echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/trixie-backports.list
+sudo apt update
+```
+
+Install build dependencies, taking Qt 6 from `trixie-backports`:
+
+```sh
+sudo apt install meson ninja-build pkg-config gettext -y
+sudo apt install -t trixie-backports qt6-base-dev qt6-webchannel-dev qt6-webengine-dev -y
+
+# Confirm the engine version in use (6.10.x from trixie-backports)
+dpkg-query -W -f='${Package} ${Version}\n' qt6-base-dev qt6-webengine-dev
 ```
 
 Configure, compile, and run:
@@ -206,7 +218,7 @@ Built-in `about:` pages are stored as plain HTML templates in `resources/html/<l
 
 GitHub Actions workflows automatically build and attach release artifacts with SHA-256 checksums:
 
-- **Release Debian package**: builds `zacos9-extra-netzac_<version>_amd64.deb` and `zacos9-extra-netzac_<version>_arm64.deb` on Debian Trixie.
+- **Release Debian package**: builds `zacos9-extra-netzac_<version>_amd64.deb` and `zacos9-extra-netzac_<version>_arm64.deb` on Debian Trixie, using the newest **Qt 6 base** and **Qt 6 WebEngine** available in `trixie-backports` (the same repository ZacOS 9 enables by default).
 - **Release Windows package**: builds `zacos9-netzac_<version>_windows-x64.zip` (portable) and `zacos9-netzac_<version>_windows-x64-setup.exe` (Inno Setup installer) on `windows-latest`.
 
 ```sh

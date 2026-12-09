@@ -3979,7 +3979,7 @@ WhatsNewDialog::WhatsNewDialog(
     auto *notesEdit = new QPlainTextEdit(this);
     notesEdit->setReadOnly(true);
     notesEdit->setPlainText(notesText);
-    notesEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 8));
+    notesEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9));
     lay->addWidget(notesEdit, 1);
 
     auto *bottomRow = new QHBoxLayout();
