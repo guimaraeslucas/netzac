@@ -26,6 +26,8 @@ struct PlatinumColors {
     QColor disabled;
 };
 
+void setEmbeddedZacosFontsEnabled(bool enabled);
+bool isEmbeddedZacosFontsEnabled();
 QFont zacosFont(const QString &preferred, int pixelSize, bool bold = false);
 QFont zacosMonoFont(int pixelSize = 12);
 bool hasZacos9Style();

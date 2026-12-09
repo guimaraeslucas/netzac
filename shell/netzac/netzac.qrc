@@ -167,6 +167,10 @@
   <file alias="html/zh_CN/error-404.html">../../resources/html/zh_CN/error-404.html</file>
   <file alias="html/zh_CN/error-500.html">../../resources/html/zh_CN/error-500.html</file>
   <file alias="html/zh_CN/error-generic.html">../../resources/html/zh_CN/error-generic.html</file>
+  <file alias="fonts/ZacOS9System-Regular.ttf">../../zacos-fonts/build/ttf/ZacOS9System-Regular.ttf</file>
+  <file alias="fonts/ZacOS9System-Italic.ttf">../../zacos-fonts/build/ttf/ZacOS9System-Italic.ttf</file>
+  <file alias="fonts/ZacOS9Views-Regular.ttf">../../zacos-fonts/build/ttf/ZacOS9Views-Regular.ttf</file>
+  <file alias="fonts/ZacOS9Views-Italic.ttf">../../zacos-fonts/build/ttf/ZacOS9Views-Italic.ttf</file>
 </qresource>
 <qresource prefix="/terminal">
   <file alias="terminal.html">../../resources/terminal/terminal.html</file>

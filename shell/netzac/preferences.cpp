@@ -630,6 +630,7 @@ NetzacPreferences NetzacPreferences::defaults()
     prefs.scrollbarAccent = QStringLiteral("system");
     prefs.uiTheme = UiTheme::Platinum;
     prefs.uiThemePrompted = false;
+    prefs.useEmbeddedZacosFonts = false;
     prefs.forceCustomFonts = false;
     prefs.proportionalFontStyle = ProportionalFontStyle::SansSerif;
     prefs.serifFont.clear();
@@ -738,6 +739,9 @@ NetzacPreferences NetzacPreferences::load()
     prefs.uiThemePrompted = s.value(
         QStringLiteral("appearance/uiThemePrompted"),
         prefs.uiThemePrompted).toBool();
+    prefs.useEmbeddedZacosFonts = s.value(
+        QStringLiteral("appearance/useEmbeddedZacosFonts"),
+        prefs.useEmbeddedZacosFonts).toBool();
     prefs.forceCustomFonts = s.value(
         QStringLiteral("appearance/forceCustomFonts"),
         prefs.forceCustomFonts).toBool();
@@ -988,6 +992,7 @@ void NetzacPreferences::save() const
         s.setValue(QStringLiteral("appearance/scrollbarAccent"), scrollbarAccent);
         s.setValue(QStringLiteral("appearance/uiTheme"), int(uiTheme));
         s.setValue(QStringLiteral("appearance/uiThemePrompted"), uiThemePrompted);
+        s.setValue(QStringLiteral("appearance/useEmbeddedZacosFonts"), useEmbeddedZacosFonts);
         s.setValue(QStringLiteral("appearance/forceCustomFonts"), forceCustomFonts);
         s.setValue(QStringLiteral("appearance/proportionalFontStyle"), int(proportionalFontStyle));
         s.setValue(QStringLiteral("appearance/serifFont"), serifFont);
@@ -2239,8 +2244,12 @@ void PreferencesBus::handleExternalSync()
     const NetzacPreferences loaded = NetzacPreferences::load();
     loaded.apply(netzacProfile());
     if (auto *app = qobject_cast<QApplication *>(QApplication::instance())) {
-        if (loaded.uiTheme != activeUiTheme() || remoteResetAll)
+        if (loaded.uiTheme != activeUiTheme()
+            || loaded.useEmbeddedZacosFonts != isEmbeddedZacosFontsEnabled()
+            || remoteResetAll) {
+            setEmbeddedZacosFontsEnabled(loaded.useEmbeddedZacosFonts);
             applyZacos9Theme(*app, loaded.uiTheme);
+        }
     }
     emit preferencesChanged(loaded, remoteResetAll);
 }

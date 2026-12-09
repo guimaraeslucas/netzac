@@ -206,6 +206,9 @@ int main(int argc, char *argv[])
     if (!launchScreen)
         launchScreen = QGuiApplication::primaryScreen();
 
+    NetzacPreferences initialPrefs = NetzacPreferences::load();
+    setEmbeddedZacosFontsEnabled(initialPrefs.useEmbeddedZacosFonts);
+
     NetzacSplashScreen splash(launchScreen.data());
     splash.show();
     app.processEvents();
@@ -216,7 +219,6 @@ int main(int argc, char *argv[])
 #else
     const bool systemPrefersDark = false;
 #endif
-    NetzacPreferences initialPrefs = NetzacPreferences::load();
     applyZacos9Theme(app, initialPrefs.uiTheme);
 
     if (!initialPrefs.uiThemePrompted) {

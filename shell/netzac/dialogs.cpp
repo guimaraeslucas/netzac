@@ -827,6 +827,15 @@ QWidget *PreferencesDialog::buildAppearancePage()
     themeRow->addStretch(1);
     lay->addLayout(themeRow);
 
+    auto *embeddedFontsRow = new QHBoxLayout();
+    embeddedFontsRow->setContentsMargins(20, 0, 0, 0);
+    m_embeddedZacosFontsChk = new QCheckBox(ztr("Use built-in ZacOS 9 font set"), page);
+    m_embeddedZacosFontsChk->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11));
+    m_embeddedZacosFontsChk->setChecked(m_prefs.useEmbeddedZacosFonts);
+    embeddedFontsRow->addWidget(m_embeddedZacosFontsChk);
+    embeddedFontsRow->addStretch(1);
+    lay->addLayout(embeddedFontsRow);
+
     auto *themeSep = new QFrame(page);
     themeSep->setFrameShape(QFrame::HLine);
     lay->addWidget(themeSep);
@@ -2377,6 +2386,7 @@ NetzacPreferences PreferencesDialog::preferences() const
     out.energySaverMode = m_energySaverChk->isChecked();
 
     out.uiTheme = static_cast<NetzacPreferences::UiTheme>(m_uiThemePopup->currentData().toInt());
+    out.useEmbeddedZacosFonts = m_embeddedZacosFontsChk->isChecked();
     out.uiLanguage = m_uiLangPopup ? m_uiLangPopup->currentData().toString().trimmed() : m_prefs.uiLanguage;
     if (m_acceptLangList) {
         QStringList langs;

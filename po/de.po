@@ -1598,6 +1598,10 @@ msgid "Use Platinum CSS scrollbars on web pages"
 msgstr "Platinum-CSS-Bildlaufleisten auf Webseiten verwenden"
 
 #: shell/netzac/dialogs.cpp
+msgid "Use built-in ZacOS 9 font set"
+msgstr "Integrierten ZacOS 9-Schriftsatz verwenden"
+
+#: shell/netzac/dialogs.cpp
 msgid "Use custom fonts and force web pages to render with them"
 msgstr "Benutzerdefinierte Schriftarten verwenden und Webseiten damit darstellen"
 

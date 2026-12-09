@@ -1,6 +1,9 @@
 Netzac Navigator 
 ======================
 
+Built-in ZacOS 9 Fonts - 12/09/2026
+Netzac now includes the ZacOS 9 System and ZacOS 9 Views fonts built in, with an option in Appearance preferences to enable or disable them.
+
 Fixed Address Bar Suggestions - 12/09/2026
 Address suggestions now stay anchored directly below the web address bar while typing on all platforms.
 

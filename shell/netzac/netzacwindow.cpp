@@ -4358,6 +4358,7 @@ void NetzacWindow::openPreferencesAtCategory(int categoryIndex)
     const bool prevDisableGpu = m_prefs.disableGpuAcceleration;
     const QString prevUiLanguage = m_prefs.uiLanguage;
     const auto prevTheme = m_prefs.uiTheme;
+    const bool prevEmbeddedFonts = m_prefs.useEmbeddedZacosFonts;
     PreferencesDialog dlg(m_prefs, cur ? cur->currentUrl : QString(), this);
     if (categoryIndex > 0)
         dlg.selectCategory(categoryIndex);
@@ -4365,7 +4366,10 @@ void NetzacWindow::openPreferencesAtCategory(int categoryIndex)
         const NetzacPreferences updated = dlg.preferences();
         updated.save();
         updated.apply(netzacProfile());
-        if (updated.uiTheme != prevTheme || dlg.didResetAll()) {
+        if (updated.uiTheme != prevTheme
+            || updated.useEmbeddedZacosFonts != prevEmbeddedFonts
+            || dlg.didResetAll()) {
+            setEmbeddedZacosFontsEnabled(updated.useEmbeddedZacosFonts);
             if (auto *app = qobject_cast<QApplication *>(QApplication::instance()))
                 applyZacos9Theme(*app, updated.uiTheme);
         }

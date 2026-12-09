@@ -147,6 +147,7 @@ struct NetzacPreferences {
     QString scrollbarAccent;
     UiTheme uiTheme = UiTheme::Platinum;
     bool uiThemePrompted = false;
+    bool useEmbeddedZacosFonts = false;
     bool forceCustomFonts = false;
     ProportionalFontStyle proportionalFontStyle = ProportionalFontStyle::SansSerif;
     QString serifFont;

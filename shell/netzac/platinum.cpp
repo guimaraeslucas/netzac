@@ -6,6 +6,7 @@
 #include <QFontDatabase>
 #include <QImage>
 #include <QLinearGradient>
+#include <QList>
 #include <QPen>
 #include <QPoint>
 #include <QPolygon>
@@ -16,11 +17,72 @@
 #include <QStyleOptionButton>
 #include <QWidget>
 
+namespace {
+
+bool s_useEmbeddedZacosFonts = false;
+QList<int> s_embeddedZacosFontIds;
+
+}  // namespace
+
+void setEmbeddedZacosFontsEnabled(bool enabled)
+{
+    s_useEmbeddedZacosFonts = enabled;
+    if (enabled) {
+        if (s_embeddedZacosFontIds.isEmpty()) {
+            static constexpr const char *kFontPaths[] = {
+                ":/netzac/fonts/ZacOS9System-Regular.ttf",
+                ":/netzac/fonts/ZacOS9System-Italic.ttf",
+                ":/netzac/fonts/ZacOS9Views-Regular.ttf",
+                ":/netzac/fonts/ZacOS9Views-Italic.ttf",
+            };
+            for (const char *path : kFontPaths) {
+                const int id = QFontDatabase::addApplicationFont(QString::fromLatin1(path));
+                if (id >= 0)
+                    s_embeddedZacosFontIds.append(id);
+            }
+        }
+    } else {
+        for (int id : s_embeddedZacosFontIds)
+            QFontDatabase::removeApplicationFont(id);
+        s_embeddedZacosFontIds.clear();
+    }
+}
+
+bool isEmbeddedZacosFontsEnabled()
+{
+    return s_useEmbeddedZacosFonts;
+}
+
 QFont zacosFont(const QString &preferred, int pixelSize, bool bold)
 {
     const QStringList famList = QFontDatabase::families();
     const QSet<QString> available(famList.begin(), famList.end());
     QFont font;
+#if defined(Q_OS_WIN)
+    bool usingZacosFamily = false;
+    if (s_useEmbeddedZacosFonts) {
+        if (available.contains(preferred)) {
+            font = QFont(preferred);
+            usingZacosFamily = true;
+        } else if (available.contains(QStringLiteral("ZacOS 9 System"))) {
+            font = QFont(QStringLiteral("ZacOS 9 System"));
+            usingZacosFamily = true;
+        } else if (available.contains(QStringLiteral("ZacOS 9 Views"))) {
+            font = QFont(QStringLiteral("ZacOS 9 Views"));
+            usingZacosFamily = true;
+        }
+    }
+    if (!usingZacosFamily) {
+        // When embedded ZacOS fonts are disabled on Windows, Tahoma follows the
+        // Platinum metrics much closer than the generic "Sans Serif" alias.
+        font = available.contains(QStringLiteral("Tahoma"))
+            ? QFont(QStringLiteral("Tahoma"))
+            : QFont(QStringLiteral("Sans Serif"));
+    }
+    font.setPixelSize(pixelSize);
+    font.setBold(bold);
+    font.setStyleStrategy(usingZacosFamily ? QFont::NoAntialias : QFont::PreferAntialias);
+#else
     if (available.contains(preferred)) {
         font = QFont(preferred);
     } else if (available.contains(QStringLiteral("ZacOS 9 System"))) {
@@ -28,23 +90,10 @@ QFont zacosFont(const QString &preferred, int pixelSize, bool bold)
     } else if (available.contains(QStringLiteral("ZacOS 9 Views"))) {
         font = QFont(QStringLiteral("ZacOS 9 Views"));
     } else {
-#if defined(Q_OS_WIN)
-        // No ZacOS fonts on Windows: Tahoma follows the Platinum metrics much
-        // closer than the generic "Sans Serif" alias.
-        font = available.contains(QStringLiteral("Tahoma"))
-            ? QFont(QStringLiteral("Tahoma"))
-            : QFont(QStringLiteral("Sans Serif"));
-#else
         font = QFont(QStringLiteral("Sans Serif"));
-#endif
     }
     font.setPixelSize(pixelSize);
     font.setBold(bold);
-#if defined(Q_OS_WIN)
-    // Windows substitutes a different font for the ZacOS families, and the
-    // classic no-antialias strategy turns the small pixel sizes into blobs.
-    font.setStyleStrategy(QFont::PreferAntialias);
-#else
     font.setStyleStrategy(QFont::NoAntialias);
 #endif
     return font;
@@ -170,6 +219,31 @@ QColor blendColor(const QColor &a, const QColor &b, qreal t)
         qRound(a.blue() + (b.blue() - a.blue()) * u));
 }
 
+void refreshWidgetUiFont(QWidget *w)
+{
+    if (!w || !w->testAttribute(Qt::WA_SetFont))
+        return;
+    const QFont cur = w->font();
+    if (cur.fixedPitch())
+        return;
+    const QString fam = cur.family();
+    const bool isUiFont =
+        fam == QLatin1String("ZacOS 9 System")
+        || fam == QLatin1String("ZacOS 9 Views")
+        || fam == QLatin1String("Tahoma")
+        || fam == QLatin1String("Sans Serif");
+    if (!isUiFont)
+        return;
+    const QString preferred =
+        (fam == QLatin1String("ZacOS 9 Views")
+         || (fam != QLatin1String("ZacOS 9 System") && cur.pixelSize() > 0 && cur.pixelSize() <= 9))
+        ? QStringLiteral("ZacOS 9 Views")
+        : QStringLiteral("ZacOS 9 System");
+    QFont updated = zacosFont(preferred, cur.pixelSize() > 0 ? cur.pixelSize() : 12, cur.bold());
+    updated.setItalic(cur.italic());
+    w->setFont(updated);
+}
+
 }  // namespace
 
 bool hasZacos9Style()
@@ -213,6 +287,7 @@ void applyZacos9Theme(QApplication &app, NetzacPreferences::UiTheme theme)
             app.style()->polish(pal);
             app.setPalette(pal);
         }
+        app.setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
         break;
     case NetzacPreferences::UiTheme::Zacos9:
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
@@ -261,12 +336,14 @@ void applyZacos9Theme(QApplication &app, NetzacPreferences::UiTheme theme)
             ? makePrivateWindowPalette(app.palette())
             : app.palette();
         w->setPalette(targetPal);
+        refreshWidgetUiFont(w);
         w->update();
         for (QWidget *child : w->findChildren<QWidget *>()) {
             if (isInsideWebEngineView(child))
                 continue;
             if (isPrivate)
                 child->setPalette(targetPal);
+            refreshWidgetUiFont(child);
             child->update();
         }
     }
