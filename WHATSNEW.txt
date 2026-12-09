@@ -12,3 +12,6 @@ Stay informed about newly added features and improvements whenever you update Ne
 
 Fixed Google Login
 Bug fixes and improvements to the Google login flow
+
+Autocomplete web address bar
+Now when you type in the web address bar, Netzac will suggest possible completions based on your browsing history.
