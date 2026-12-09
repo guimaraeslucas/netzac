@@ -3970,7 +3970,7 @@ WhatsNewDialog::WhatsNewDialog(
             ? ztr("What's New in Netzac")
             : ztr("What's New in Netzac %1").arg(version),
         this);
-    titleLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 13, true));
+    titleLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
     titleLbl->setWordWrap(true);
     topRow->addWidget(iconLbl);
     topRow->addWidget(titleLbl, 1);
@@ -3979,7 +3979,7 @@ WhatsNewDialog::WhatsNewDialog(
     auto *notesEdit = new QPlainTextEdit(this);
     notesEdit->setReadOnly(true);
     notesEdit->setPlainText(notesText);
-    notesEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 12));
+    notesEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 11));
     lay->addWidget(notesEdit, 1);
 
     auto *bottomRow = new QHBoxLayout();
