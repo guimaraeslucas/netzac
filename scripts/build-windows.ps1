@@ -124,10 +124,18 @@ try {
         throw 'ninja not found. Install it with: python -m pip install ninja'
     }
 
+    $mesonArgs = @("--buildtype=$BuildType")
+    if ($Version) {
+        $mesonArgs += "-Dapp_version=$Version"
+    }
+
     if (-not (Test-Path (Join-Path $BuildDir 'build.ninja'))) {
         Write-Step "Configuring ($BuildType)"
-        & $meson setup $BuildDir "--buildtype=$BuildType"
+        & $meson setup $BuildDir @mesonArgs
         if ($LASTEXITCODE -ne 0) { throw 'meson setup failed.' }
+    } elseif ($Version) {
+        & $meson configure $BuildDir "-Dapp_version=$Version"
+        if ($LASTEXITCODE -ne 0) { throw 'meson configure failed.' }
     }
 
     Write-Step 'Building'

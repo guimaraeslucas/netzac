@@ -3963,7 +3963,7 @@ WhatsNewDialog::WhatsNewDialog(
 
     auto *topRow = new QHBoxLayout();
     auto *iconLbl = new QLabel(this);
-    iconLbl->setPixmap(makeAlertIcon(QStringLiteral("info"), 32));
+    iconLbl->setPixmap(makeAlertIcon(QStringLiteral("whatsnew"), 32));
     iconLbl->setAlignment(Qt::AlignTop);
     auto *titleLbl = new QLabel(
         version.isEmpty()

@@ -11,7 +11,7 @@ res_files = qt6.compile_resources(
 netzac_cpp_args = [
   '-DZACOS9_TEXTDOMAIN="' + textdomain + '"',
   '-DZACOS9_LOCALEDIR_DEFAULT="' + localedir + '"',
-  '-DZACOS9_APP_VERSION="' + meson.project_version() + '"',
+  '-DZACOS9_APP_VERSION="' + app_version + '"',
 ]
 netzac_link_args = []
 
@@ -58,13 +58,18 @@ if host_machine.system() == 'windows'
   netzac_icon_path = meson.project_source_root() / 'share' / 'icons' / 'netzac.ico'
   netzac_icon = files('../../share/icons/netzac.ico')
 
-  # VERSIONINFO values. RC wants a comma separated 4 part version.
-  version_parts = meson.project_version().split('.')
-  if version_parts.length() < 3
+  # VERSIONINFO values. RC wants a comma separated 4 part numeric version.
+  rc_base_version = app_version.split('-')[0].split('+')[0].split('~')[0]
+  version_parts = rc_base_version.split('.')
+  if version_parts.length() == 1
+    version_parts += ['0', '0', '0']
+  elif version_parts.length() == 2
     version_parts += ['0', '0']
-  endif
-  if version_parts.length() < 4
+  elif version_parts.length() == 3
     version_parts += ['0']
+  endif
+  if version_parts.length() > 4
+    version_parts = [version_parts[0], version_parts[1], version_parts[2], version_parts[3]]
   endif
 
   # 1. Icon in the .exe plus the VERSIONINFO block shown by Explorer
@@ -75,7 +80,7 @@ if host_machine.system() == 'windows'
     output: 'netzac.rc',
     configuration: {
       'ZACOS9_ICON_PATH': netzac_icon_path,
-      'ZACOS9_VERSION': meson.project_version(),
+      'ZACOS9_VERSION': app_version,
       'ZACOS9_VERSION_QUAD': ','.join(version_parts),
       'ZACOS9_PRODUCT_NAME': product_name,
       'ZACOS9_PRODUCT_DESCRIPTION': product_description,

@@ -11,6 +11,11 @@ product_description = 'Netzac web browser'
 product_company = 'G3Pix Ltda'
 product_copyright = 'Copyright (C) 2026 Lucas Guimarães (@guimaraeslucas)'
 
+app_version = get_option('app_version').strip()
+if app_version == ''
+  app_version = meson.project_version()
+endif
+
 textdomain = get_option('textdomain')
 localedir = get_option('prefix') / get_option('localedir')
 

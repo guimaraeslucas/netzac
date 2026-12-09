@@ -1436,11 +1436,11 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.drawPoint(25, 27);
         p.setPen(gold);
         p.drawPoint(28, 27);
-    } else if (kind == QLatin1String("question")) {
+    } else if (kind == QLatin1String("question") || kind == QLatin1String("whatsnew")) {
         if (size != 32)
             p.scale(qreal(size) / 32.0, qreal(size) / 32.0);
 
-        // Original talking-figure + speech-bubble "?" homage to classic System 1.0
+        // Original talking-figure + speech-bubble homage to classic System 1.0
         // alerts, rendered in Netzac's purple & soft-pink Platinum palette.
         // 1. Shoulders & tunic
         const QPolygon bust({
@@ -1522,21 +1522,42 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.drawLine(19, 14, 27, 14);
         p.drawLine(28, 5, 28, 13);
 
-        // Bold pixel "?"
-        p.setPen(Qt::NoPen);
-        p.setBrush(purple);
-        p.drawRect(20, 4, 5, 2);
-        p.drawRect(19, 5, 2, 2);
-        p.drawRect(24, 5, 2, 3);
-        p.drawRect(22, 8, 3, 1);
-        p.drawRect(22, 9, 2, 2);
-        p.drawRect(22, 12, 2, 2);
-        p.setPen(purpleLight);
-        p.drawLine(21, 4, 23, 4);
-        p.setPen(purpleDark);
-        p.drawLine(25, 6, 25, 7);
-        p.drawPoint(23, 10);
-        p.drawPoint(23, 13);
+        if (kind == QLatin1String("whatsnew")) {
+            // Crisp pixel-art gold star & sparkle inside the speech bubble
+            const QPolygon star({
+                QPoint(22, 4), QPoint(23, 6), QPoint(26, 6), QPoint(24, 8),
+                QPoint(25, 11), QPoint(22, 9), QPoint(19, 11), QPoint(20, 8),
+                QPoint(18, 6), QPoint(21, 6),
+            });
+            p.setPen(goldDark);
+            p.setBrush(gold);
+            p.drawPolygon(star);
+            p.setPen(goldLight);
+            p.drawPoint(22, 5);
+            p.drawLine(19, 6, 21, 6);
+            p.drawPoint(21, 7);
+            // Tiny purple-plum sparkle at top-right of the bubble
+            p.setPen(purple);
+            p.drawPoint(26, 4);
+            p.setPen(pinkLight);
+            p.drawPoint(27, 4);
+        } else {
+            // Bold pixel "?"
+            p.setPen(Qt::NoPen);
+            p.setBrush(purple);
+            p.drawRect(20, 4, 5, 2);
+            p.drawRect(19, 5, 2, 2);
+            p.drawRect(24, 5, 2, 3);
+            p.drawRect(22, 8, 3, 1);
+            p.drawRect(22, 9, 2, 2);
+            p.drawRect(22, 12, 2, 2);
+            p.setPen(purpleLight);
+            p.drawLine(21, 4, 23, 4);
+            p.setPen(purpleDark);
+            p.drawLine(25, 6, 25, 7);
+            p.drawPoint(23, 10);
+            p.drawPoint(23, 13);
+        }
     } else {
         // Both "warning" and "info" (default) use classic Mac OS 8 Platinum 3D beveled triangles
         // with a centered tapered "!" on a 32x32 pixel-art grid.

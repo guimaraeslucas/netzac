@@ -26,7 +26,7 @@ esac
 work=$(mktemp -d /tmp/zacos9-extra-netzac-deb.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 git archive HEAD | tar -x -C "$work" --one-top-level=src
-meson setup "$work/build" "$work/src" --prefix=/usr --sysconfdir=/etc --buildtype=release >"$work/setup.log" 2>&1 ||
+meson setup "$work/build" "$work/src" --prefix=/usr --sysconfdir=/etc --buildtype=release -Dapp_version="$version" >"$work/setup.log" 2>&1 ||
 	{ cat "$work/setup.log" >&2; die "meson setup failed."; }
 ninja -C "$work/build" >"$work/ninja.log" 2>&1 || { cat "$work/ninja.log" >&2; die "the build failed."; }
 stage=$work/stage
