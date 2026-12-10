@@ -33,7 +33,7 @@ Netzac runs on Windows, Debian Linux and ZacOS 9, and is also distributed as a F
 |---|---|---|
 | **Windows (10 / 11 x64)** | Portable `.zip` & Inno Setup `.exe` installer | Native `StartMenuInternet` / Default Apps registration, Windows Credential Manager password storage, PowerShell/CMD terminal support, and `.qm` translations. |
 | **Debian (Trixie / x86_64 & ARM64)** | `.deb` package (`zacos9-extra-netzac`) or standalone Meson build | Built against the newest **Qt 6** base and **WebEngine** from `trixie-backports`, `xdg-settings` / `xdg-mime` default browser integration, Wayland/XWayland & `pixman` mitigations, and GNU `gettext` (`dcgettext`) localization. |
-| **Linux Flatpak (x86_64)** | Single-file `.flatpak` bundle (`br.com.g3pix.netzac`) | Built on the Flathub `org.kde.Platform` **6.11** runtime with the prebuilt `io.qt.qtwebengine.BaseApp`, CUPS printing, GPU devices, host filesystem access, and the integrated terminal running the host shell through `flatpak-spawn --host`. |
+| **Linux Flatpak (x86_64 & ARM64)** | Single-file `.flatpak` bundle (`br.com.g3pix.netzac`) | Built on the Flathub `org.kde.Platform` **6.11** runtime with the prebuilt `io.qt.qtwebengine.BaseApp`, CUPS printing, GPU devices, host filesystem access, and the integrated terminal running the host shell through `flatpak-spawn --host`. |
 | **ZacOS 9** | Native `zacos9` Platinum style & Extras package | Built-in ZacOS Keychain integration, `zacos9-session` compositor support, and `ZacOS 9 System` / `ZacOS 9 Views` fonts. |
 
 ---
@@ -75,21 +75,14 @@ Taken directly from Netzac's built-in `about:welcome` guide and core engine:
 
 ### Debian Trixie / ZacOS 9
 
-ZacOS 9 enables the **`trixie-backports`** repository by default, and the newest **Qt 6** base and **Qt 6 WebEngine** come from there. On a plain Debian Trixie system, enable it first:
+ZacOS 9 use the default **`trixie`** repository, and the **Qt 6** base and **Qt 6 WebEngine** come from there. This means the Qt6 WebEngine isn't the most recent version. That is the reason why we recomend you use the Flatpack version. 
 
-```sh
-# Already enabled on ZacOS 9; needed on stock Debian Trixie.
-echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/trixie-backports.list
-sudo apt update
-```
-
-Install build dependencies, taking Qt 6 from `trixie-backports`:
+Install build dependencies:
 
 ```sh
 sudo apt install meson ninja-build pkg-config gettext -y
 sudo apt install -t trixie-backports qt6-base-dev qt6-webchannel-dev qt6-webengine-dev -y
 
-# Confirm the engine version in use (6.10.x from trixie-backports)
 dpkg-query -W -f='${Package} ${Version}\n' qt6-base-dev qt6-webengine-dev
 ```
 
@@ -119,7 +112,7 @@ To install for the current user or build a `.deb` package:
 ./scripts/build-deb.sh 1.0.0
 ```
 
-### Flatpak (Linux x86_64)
+### Flatpak (Linux x86_64 & ARM64)
 
 The Flatpak manifest uses the Flathub `org.kde.Platform` **6.11** runtime together with the matching `io.qt.qtwebengine.BaseApp`, so Qt 6 WebEngine is provided prebuilt and Chromium is not compiled locally.
 
@@ -243,7 +236,7 @@ GitHub Actions workflows automatically build and attach release artifacts with S
 
 - **Release Debian package**: builds `zacos9-extra-netzac_<version>_amd64.deb` and `zacos9-extra-netzac_<version>_arm64.deb` on Debian Trixie, using the newest **Qt 6 base** and **Qt 6 WebEngine** available in `trixie-backports` (the same repository ZacOS 9 enables by default).
 - **Release Windows package**: builds `zacos9-netzac_<version>_windows-x64.zip` (portable) and `zacos9-netzac_<version>_windows-x64-setup.exe` (Inno Setup installer) on `windows-latest`.
-- **Release Flatpak bundle**: builds `zacos9-netzac_<version>_x86_64.flatpak` on `ubuntu-latest` with the Flathub KDE Qt 6 runtime and `io.qt.qtwebengine.BaseApp`.
+- **Release Flatpak bundle**: builds `zacos9-netzac_<version>_x86_64.flatpak` on `ubuntu-latest` and `zacos9-netzac_<version>_aarch64.flatpak` on `ubuntu-24.04-arm`, both with the Flathub KDE Qt 6 runtime and `io.qt.qtwebengine.BaseApp`.
 
 ```sh
 git tag v1.0.0

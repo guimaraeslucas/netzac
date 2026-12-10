@@ -21,13 +21,22 @@ concurrency:
 
 jobs:
   build-flatpak:
-    name: Build Flatpak bundle (x86_64)
-    runs-on: ubuntu-latest
+    name: Build Flatpak bundle (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    env:
+      ARCH: ${{ matrix.arch }}
     outputs:
       tag: ${{ steps.release.outputs.tag }}
       version: ${{ steps.release.outputs.version }}
-      bundle: ${{ steps.bundle.outputs.name }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -123,7 +132,7 @@ jobs:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           set -eu
-          bundle="zacos9-netzac_${VERSION}_x86_64.flatpak"
+          bundle="zacos9-netzac_${VERSION}_${ARCH}.flatpak"
           flatpak build-bundle \
             --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
             "${RUNNER_TEMP}/netzac-flatpak-repo" "$bundle" br.com.g3pix.netzac master
@@ -187,9 +196,9 @@ jobs:
           echo "Flatpak bundle verified: $BUNDLE"
 
       - name: Upload Flatpak artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
-          name: flatpak-x86_64
+          name: flatpak-${{ matrix.arch }}
           path: |
             ${{ steps.bundle.outputs.name }}
             ${{ steps.bundle.outputs.name }}.sha256
@@ -201,28 +210,29 @@ jobs:
     needs: build-flatpak
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    if: startsWith(github.ref, 'refs/tags/v')
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ needs.build-flatpak.outputs.tag }}
       VERSION: ${{ needs.build-flatpak.outputs.version }}
-      BUNDLE: ${{ needs.build-flatpak.outputs.bundle }}
+      BUNDLE_X86_64: zacos9-netzac_${{ needs.build-flatpak.outputs.version }}_x86_64.flatpak
+      BUNDLE_AARCH64: zacos9-netzac_${{ needs.build-flatpak.outputs.version }}_aarch64.flatpak
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
       - name: Download Flatpak artifacts
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v6
         with:
-          name: flatpak-x86_64
+          pattern: flatpak-*
+          merge-multiple: true
           path: dist
 
       - name: Publish release
         run: |
           set -eu
-          (cd dist && sha256sum -c "$BUNDLE.sha256")
+          (cd dist && sha256sum -c "$BUNDLE_X86_64.sha256" "$BUNDLE_AARCH64.sha256")
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists; uploading assets."
@@ -240,12 +250,13 @@ jobs:
 
           for attempt in 1 2 3 4 5; do
             if gh release upload "$TAG" \
-              "dist/$BUNDLE" "dist/$BUNDLE.sha256" \
+              "dist/$BUNDLE_X86_64" "dist/$BUNDLE_X86_64.sha256" \
+              "dist/$BUNDLE_AARCH64" "dist/$BUNDLE_AARCH64.sha256" \
               --clobber; then
               exit 0
             fi
             echo "Upload attempt $attempt failed; retrying in 10s..." >&2
             sleep 10
           done
-          echo "::error::Could not upload the Flatpak bundle to release $TAG." >&2
+          echo "::error::Could not upload the Flatpak bundles to release $TAG." >&2
           exit 1
