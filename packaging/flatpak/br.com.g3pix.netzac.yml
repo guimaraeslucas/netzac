@@ -43,19 +43,17 @@ modules:
     post-install:
       - mv ${FLATPAK_DEST}/share/applications/netzac.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
       - mv ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/netzac.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
-      - sed -i 's|^Icon=.*|Icon=${FLATPAK_ID}|' ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
+      - sed -i 's|^Icon=.*|Icon=br.com.g3pix.netzac|' ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
     sources:
       - type: dir
         path: ../..
         skip:
           - .git
+          - .flatpak-builder
           - .venv
           - .vscode
           - aqtinstall.log
-          - build
-          - build-windows
           - docs
           - flatpak-build-dir
           - flatpak-repo
           - '*.flatpak'
-          - zacos-fonts
