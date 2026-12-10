@@ -10,6 +10,10 @@ command: zacos9-netzac
 separate-locales: false
 
 build-options:
+  # org.kde.Sdk 6.11 does not ship elfutils (eu-strip). Strip with binutils
+  # and skip the debuginfo-extraction step so the install phase can finish.
+  strip: true
+  no-debuginfo: true
   arch:
     aarch64:
       prepend-pkg-config-path: /app/lib/aarch64-linux-gnu/pkgconfig
