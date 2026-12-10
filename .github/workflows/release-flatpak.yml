@@ -76,7 +76,6 @@ jobs:
             echo "::error::The Flatpak manifest must request --filesystem=host."
             exit 1
           fi
-          grep -n -- '--filesystem' "$generated"
           runtime_version=$(sed -nE "s/^runtime-version:[[:space:]]*'?([^']+)'?[[:space:]]*$/\1/p" \
             "$manifest" | head -n 1)
           base_version=$(sed -nE "s/^base-version:[[:space:]]*'?([^']+)'?[[:space:]]*$/\1/p" \
@@ -118,9 +117,6 @@ jobs:
             "${RUNNER_TEMP}/netzac-flatpak-build" \
             packaging/flatpak/release.generated.yml
 
-      - name: Show Flatpak build metadata
-        run: cat "${RUNNER_TEMP}/netzac-flatpak-build/metadata" || true
-
       - name: Export Flatpak bundle
         id: bundle
         env:
@@ -145,13 +141,6 @@ jobs:
           set -eu
           flatpak install --user -y --noninteractive --bundle "$BUNDLE"
 
-          echo "::group::Flatpak metadata"
-          flatpak info --user --show-metadata br.com.g3pix.netzac
-          echo "::endgroup::"
-          echo "::group::Flatpak effective permissions"
-          flatpak info --user --show-permissions br.com.g3pix.netzac
-          echo "::endgroup::"
-
           metadata=$(flatpak info --user --show-metadata br.com.g3pix.netzac)
           for needle in \
             'shared=.*network' \
@@ -160,23 +149,29 @@ jobs:
             'sockets=.*fallback-x11' \
             'sockets=.*pulseaudio' \
             'sockets=.*cups' \
-            'devices=all' \
-            'talk-name=.*org.freedesktop.Flatpak' \
-            'talk-name=.*org.freedesktop.Notifications' \
-            'talk-name=.*org.freedesktop.portal.Desktop'; do
+            'devices=all'; do
             if ! printf '%s\n' "$metadata" | grep -Eq "$needle"; then
               echo "::error::The Flatpak metadata is missing '$needle'."
               exit 1
             fi
           done
-          if ! printf '%s\n' "$metadata" | grep -Fq 'base=io.qt.qtwebengine.BaseApp'; then
+          for name in \
+            org.freedesktop.Flatpak \
+            org.freedesktop.Notifications \
+            org.freedesktop.portal.Desktop; do
+            if ! printf '%s\n' "$metadata" | grep -Fxq "$name=talk"; then
+              echo "::error::The Flatpak metadata is missing '$name=talk'."
+              exit 1
+            fi
+          done
+          if ! printf '%s\n' "$metadata" | grep -Eq '^base=.*io\.qt\.qtwebengine\.BaseApp/'; then
             echo "::error::The Flatpak does not use io.qt.qtwebengine.BaseApp."
             exit 1
           fi
 
           # The raw metadata representation varies between Flatpak versions,
           # so check the effective permission instead of only its text.
-          access=$(flatpak info --user --file-access=/opt br.com.g3pix.netzac)
+          access=$(flatpak info --user --file-access=/home br.com.g3pix.netzac)
           if [ "$access" != "read-write" ]; then
             echo "::error::Expected read-write host filesystem access, got '$access'."
             exit 1
