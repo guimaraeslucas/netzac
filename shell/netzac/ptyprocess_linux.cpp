@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QSocketNotifier>
+#include <QStandardPaths>
 
 #include <cerrno>
 #include <cstdlib>
@@ -17,6 +18,25 @@
 #include <unistd.h>
 #include <vector>
 
+namespace {
+
+bool runningInsideFlatpak()
+{
+    return QFile::exists(QStringLiteral("/.flatpak-info"))
+        || !qEnvironmentVariableIsEmpty("FLATPAK_ID");
+}
+
+QString flatpakSpawnExecutable()
+{
+    const QString found = QStandardPaths::findExecutable(QStringLiteral("flatpak-spawn"));
+    if (!found.isEmpty())
+        return found;
+    const QString fallback = QStringLiteral("/usr/bin/flatpak-spawn");
+    return QFile::exists(fallback) ? fallback : QString();
+}
+
+}  // namespace
+
 class PtyProcessLinux final : public PtyProcess {
 public:
     explicit PtyProcessLinux(QObject *parent = nullptr) : PtyProcess(parent) {}
@@ -26,15 +46,48 @@ public:
     {
         terminate();
 
-        const QString exe = program.trimmed().isEmpty()
-            ? TerminalSettings::defaultExecutable()
-            : program.trimmed();
+        const bool flatpak = runningInsideFlatpak();
+
+        QString exe;
+        if (!program.trimmed().isEmpty()) {
+            exe = program.trimmed();
+        } else if (flatpak) {
+            // The host shell need not exist inside the sandbox.
+            exe = qEnvironmentVariable("SHELL").trimmed();
+            if (exe.isEmpty())
+                exe = TerminalSettings::defaultExecutable();
+        } else {
+            exe = TerminalSettings::defaultExecutable();
+        }
+        QStringList commandArgs = args;
+
+        // Inside Flatpak the sandbox has its own shell and home. Ask the host
+        // through flatpak-spawn so the terminal uses the real host shell,
+        // user keys and filesystem instead of the sandboxed runtime.
+        if (flatpak) {
+            const QString spawn = flatpakSpawnExecutable();
+            if (!spawn.isEmpty()) {
+                QStringList hostArgs;
+                hostArgs << QStringLiteral("--host")
+                         << QStringLiteral("--env=TERM=xterm-256color")
+                         << QStringLiteral("--watch-bus")
+                         << QStringLiteral("--")
+                         << exe;
+                for (const QString &a : commandArgs) {
+                    if (!a.isEmpty())
+                        hostArgs << a;
+                }
+                commandArgs = hostArgs;
+                exe = spawn;
+            }
+        }
+
         const QByteArray exeBytes = QFile::encodeName(exe);
 
         std::vector<std::string> argStorage;
-        argStorage.reserve(static_cast<size_t>(args.size()) + 1);
+        argStorage.reserve(static_cast<size_t>(commandArgs.size()) + 1);
         argStorage.emplace_back(exeBytes.constData(), static_cast<size_t>(exeBytes.size()));
-        for (const QString &a : args) {
+        for (const QString &a : commandArgs) {
             if (!a.isEmpty()) {
                 const QByteArray ba = a.toLocal8Bit();
                 argStorage.emplace_back(ba.constData(), static_cast<size_t>(ba.size()));

@@ -1,0 +1,61 @@
+# Flatpak manifest for Netzac Navigator.
+# The release workflow rewrites the app_version value below with the release tag.
+app-id: br.com.g3pix.netzac
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+base: io.qt.qtwebengine.BaseApp
+base-version: '6.11'
+command: zacos9-netzac
+separate-locales: false
+
+build-options:
+  arch:
+    aarch64:
+      prepend-pkg-config-path: /app/lib/aarch64-linux-gnu/pkgconfig
+    x86_64:
+      prepend-pkg-config-path: /app/lib/x86_64-linux-gnu/pkgconfig
+
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --socket=cups
+  - --allow=per-app-dev-shm
+  - --device=all
+  - --filesystem=host
+  - --talk-name=org.freedesktop.Flatpak
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.portal.Desktop
+  - --env=QTWEBENGINEPROCESS_PATH=/app/bin/QtWebEngineProcess
+  - --env=QTWEBENGINE_DICTIONARIES_PATH=/app/qtwebengine_dictionaries
+
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
+
+modules:
+  - name: netzac
+    buildsystem: meson
+    config-opts:
+      - -Dapp_version=1.0.0
+    post-install:
+      - mv ${FLATPAK_DEST}/share/applications/netzac.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
+      - mv ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/netzac.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+      - sed -i 's|^Icon=.*|Icon=${FLATPAK_ID}|' ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - .venv
+          - .vscode
+          - aqtinstall.log
+          - build
+          - build-windows
+          - docs
+          - flatpak-build-dir
+          - flatpak-repo
+          - '*.flatpak'
+          - zacos-fonts

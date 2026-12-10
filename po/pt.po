@@ -356,6 +356,10 @@ msgstr "Descer"
 msgid "DuckDuckGo"
 msgstr "DuckDuckGo"
 
+#: shell/netzac/bookmarks.cpp shell/netzac/preferences.cpp
+msgid "E-Maculation"
+msgstr "E-Maculation"
+
 #: shell/netzac/netzacwindow.cpp
 msgid "Edit"
 msgstr "Editar"
@@ -984,10 +988,6 @@ msgstr "Abas e Links"
 msgid "Target URL:"
 msgstr "URL de Destino:"
 
-#: shell/netzac/bookmarks.cpp shell/netzac/preferences.cpp
-msgid "The Old Net"
-msgstr "The Old Net"
-
 #: shell/netzac/netzacwindow.cpp
 msgid "Toggle Calm mode (hold to choose Calm Mode or Reader Mode)"
 msgstr "Alternar Modo Calmo (segure para escolher entre Modo Calmo e Modo de Leitura)"
@@ -1053,16 +1053,8 @@ msgid "When Netzac Starts:"
 msgstr "Ao Iniciar o Netzac:"
 
 #: shell/netzac/preferences.cpp
-msgid "Wiby"
-msgstr "Wiby"
-
-#: shell/netzac/preferences.cpp
 msgid "Wiby (Old Web)"
 msgstr "Wiby (Web Antiga)"
-
-#: shell/netzac/bookmarks.cpp
-msgid "Wiby - Old Web Search"
-msgstr "Wiby - Busca na Web Antiga"
 
 #: shell/netzac/preferences.cpp
 msgid "Wikipedia"

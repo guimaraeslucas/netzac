@@ -1,0 +1,232 @@
+name: Release Flatpak bundle
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, without the leading "v" (for example 1.0.0)'
+        required: true
+        default: '1.0.0'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-flatpak-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-flatpak:
+    name: Build Flatpak bundle (x86_64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
+      bundle: ${{ steps.bundle.outputs.name }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release version
+        id: release
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          if [ "$EVENT_NAME" = push ] || [ "$EVENT_NAME" = release ]; then
+            tag=$REF_NAME
+          else
+            tag=v${INPUT_VERSION#v}
+          fi
+          version=${tag#v}
+          case "$version" in
+            [0-9]*) ;;
+            *) echo "::error::Version '$version' must start with a digit."; exit 1 ;;
+          esac
+          case "$version" in
+            *[!A-Za-z0-9.+~]*) echo "::error::Version '$version' contains invalid characters."; exit 1 ;;
+          esac
+          printf 'tag=%s\nversion=%s\n' "$tag" "$version" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare Flatpak manifest
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -eu
+          manifest=packaging/flatpak/br.com.g3pix.netzac.yml
+          generated=packaging/flatpak/release.generated.yml
+          sed -E "s/^([[:space:]]*-[[:space:]]*-Dapp_version=).*/\1${VERSION}/" \
+            "$manifest" > "$generated"
+          if ! grep -q -- "-Dapp_version=${VERSION}" "$generated"; then
+            echo "::error::Could not set the application version in the Flatpak manifest."
+            exit 1
+          fi
+          runtime_version=$(sed -nE "s/^runtime-version:[[:space:]]*'?([^']+)'?[[:space:]]*$/\1/p" \
+            "$manifest" | head -n 1)
+          base_version=$(sed -nE "s/^base-version:[[:space:]]*'?([^']+)'?[[:space:]]*$/\1/p" \
+            "$manifest" | head -n 1)
+          if [ -z "$runtime_version" ] || [ "$runtime_version" != "$base_version" ]; then
+            echo "::error::runtime-version ('$runtime_version') and base-version ('$base_version') must match."
+            exit 1
+          fi
+          echo "FLATPAK_RUNTIME_VERSION=$runtime_version" >> "$GITHUB_ENV"
+
+      - name: Install Flatpak tooling
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder
+          flatpak --version
+          flatpak-builder --version
+
+      - name: Install KDE Qt 6 and Qt WebEngine runtimes
+        run: |
+          set -eu
+          flatpak remote-add --if-not-exists --user flathub \
+            https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub \
+            "org.kde.Platform//${FLATPAK_RUNTIME_VERSION}" \
+            "org.kde.Sdk//${FLATPAK_RUNTIME_VERSION}" \
+            "io.qt.qtwebengine.BaseApp//${FLATPAK_RUNTIME_VERSION}"
+          flatpak list --user --runtime --columns=ref
+
+      - name: Build Flatpak repository
+        run: |
+          set -eu
+          flatpak-builder \
+            --user \
+            --force-clean \
+            --disable-rofiles-fuse \
+            --install-deps-from=flathub \
+            --repo="${RUNNER_TEMP}/netzac-flatpak-repo" \
+            "${RUNNER_TEMP}/netzac-flatpak-build" \
+            packaging/flatpak/release.generated.yml
+
+      - name: Export Flatpak bundle
+        id: bundle
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -eu
+          bundle="zacos9-netzac_${VERSION}_x86_64.flatpak"
+          flatpak build-bundle \
+            --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
+            "${RUNNER_TEMP}/netzac-flatpak-repo" "$bundle" br.com.g3pix.netzac master
+          if [ ! -s "$bundle" ]; then
+            echo "::error::Expected bundle '$bundle' was not produced."
+            exit 1
+          fi
+          sha256sum "$bundle" > "$bundle.sha256"
+          echo "name=$bundle" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Flatpak bundle
+        env:
+          BUNDLE: ${{ steps.bundle.outputs.name }}
+        run: |
+          set -eu
+          flatpak install --user -y --noninteractive --bundle "$BUNDLE"
+
+          metadata=$(flatpak info --user --show-metadata br.com.g3pix.netzac)
+          for needle in \
+            'shared=.*network' \
+            'shared=.*ipc' \
+            'sockets=.*wayland' \
+            'sockets=.*fallback-x11' \
+            'sockets=.*pulseaudio' \
+            'sockets=.*cups' \
+            'devices=all' \
+            'filesystems=host' \
+            'talk-name=.*org.freedesktop.Flatpak' \
+            'talk-name=.*org.freedesktop.Notifications' \
+            'talk-name=.*org.freedesktop.portal.Desktop'; do
+            if ! printf '%s\n' "$metadata" | grep -Eq "$needle"; then
+              echo "::error::The Flatpak metadata is missing '$needle'."
+              exit 1
+            fi
+          done
+          if ! printf '%s\n' "$metadata" | grep -Fq 'base=io.qt.qtwebengine.BaseApp'; then
+            echo "::error::The Flatpak does not use io.qt.qtwebengine.BaseApp."
+            exit 1
+          fi
+
+          app_path=$(flatpak info --user --show-location br.com.g3pix.netzac)
+          test -x "$app_path/files/bin/zacos9-netzac"
+          test -f "$app_path/files/share/applications/br.com.g3pix.netzac.desktop"
+          test -f "$app_path/files/share/icons/hicolor/scalable/apps/br.com.g3pix.netzac.svg"
+          grep -q '^Icon=br.com.g3pix.netzac$' \
+            "$app_path/files/share/applications/br.com.g3pix.netzac.desktop"
+          test -f "$app_path/files/share/locale/pt/LC_MESSAGES/zacos9-netzac.mo"
+          echo "Flatpak bundle verified: $BUNDLE"
+
+      - name: Upload Flatpak artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-x86_64
+          path: |
+            ${{ steps.bundle.outputs.name }}
+            ${{ steps.bundle.outputs.name }}.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-release:
+    name: Publish release
+    needs: build-flatpak
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: startsWith(github.ref, 'refs/tags/v')
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.build-flatpak.outputs.tag }}
+      VERSION: ${{ needs.build-flatpak.outputs.version }}
+      BUNDLE: ${{ needs.build-flatpak.outputs.bundle }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Download Flatpak artifacts
+        uses: actions/download-artifact@v5
+        with:
+          name: flatpak-x86_64
+          path: dist
+
+      - name: Publish release
+        run: |
+          set -eu
+          (cd dist && sha256sum -c "$BUNDLE.sha256")
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; uploading assets."
+          elif git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
+            # The Debian and Windows workflows may create the same release concurrently.
+            gh release create "$TAG" \
+              --title "Netzac Navigator $VERSION" \
+              --generate-notes || true
+          else
+            gh release create "$TAG" \
+              --title "Netzac Navigator $VERSION" \
+              --generate-notes \
+              --target "$GITHUB_SHA" || true
+          fi
+
+          for attempt in 1 2 3 4 5; do
+            if gh release upload "$TAG" \
+              "dist/$BUNDLE" "dist/$BUNDLE.sha256" \
+              --clobber; then
+              exit 0
+            fi
+            echo "Upload attempt $attempt failed; retrying in 10s..." >&2
+            sleep 10
+          done
+          echo "::error::Could not upload the Flatpak bundle to release $TAG." >&2
+          exit 1

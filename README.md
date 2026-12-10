@@ -27,12 +27,13 @@
 
 ## Cross-Platform Support
 
-Netzac is designed to run natively across three desktop environments:
+Netzac runs on Windows, Debian Linux and ZacOS 9, and is also distributed as a Flatpak bundle for Linux:
 
 | Platform | Packaging & Integration | Notes |
 |---|---|---|
 | **Windows (10 / 11 x64)** | Portable `.zip` & Inno Setup `.exe` installer | Native `StartMenuInternet` / Default Apps registration, Windows Credential Manager password storage, PowerShell/CMD terminal support, and `.qm` translations. |
 | **Debian (Trixie / x86_64 & ARM64)** | `.deb` package (`zacos9-extra-netzac`) or standalone Meson build | Built against the newest **Qt 6** base and **WebEngine** from `trixie-backports`, `xdg-settings` / `xdg-mime` default browser integration, Wayland/XWayland & `pixman` mitigations, and GNU `gettext` (`dcgettext`) localization. |
+| **Linux Flatpak (x86_64)** | Single-file `.flatpak` bundle (`br.com.g3pix.netzac`) | Built on the Flathub `org.kde.Platform` **6.11** runtime with the prebuilt `io.qt.qtwebengine.BaseApp`, CUPS printing, GPU devices, host filesystem access, and the integrated terminal running the host shell through `flatpak-spawn --host`. |
 | **ZacOS 9** | Native `zacos9` Platinum style & Extras package | Built-in ZacOS Keychain integration, `zacos9-session` compositor support, and `ZacOS 9 System` / `ZacOS 9 Views` fonts. |
 
 ---
@@ -118,6 +119,26 @@ To install for the current user or build a `.deb` package:
 ./scripts/build-deb.sh 1.0.0
 ```
 
+### Flatpak (Linux x86_64)
+
+The Flatpak manifest uses the Flathub `org.kde.Platform` **6.11** runtime together with the matching `io.qt.qtwebengine.BaseApp`, so Qt 6 WebEngine is provided prebuilt and Chromium is not compiled locally.
+
+```sh
+flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
+flatpak install --user -y flathub \
+  org.kde.Platform//6.11 org.kde.Sdk//6.11 io.qt.qtwebengine.BaseApp//6.11
+
+flatpak-builder --user --force-clean --disable-rofiles-fuse \
+  --install-deps-from=flathub --repo=flatpak-repo flatpak-build-dir \
+  packaging/flatpak/br.com.g3pix.netzac.yml
+
+flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
+  flatpak-repo netzac.flatpak br.com.g3pix.netzac master
+flatpak install --user netzac.flatpak
+```
+
+Inside the Flatpak sandbox, `about:terminal` detects `/.flatpak-info` / `FLATPAK_ID` and starts the host shell with `flatpak-spawn --host`, so `bash`, `ssh`, user keys, and host files behave as on a native install. Native Debian and Windows builds keep their existing shell launch path.
+
 ### Windows (MSVC 2022 + Qt 6 WebEngine)
 
 Windows builds use **Meson + Ninja** with **MSVC 2022** and **Qt 6 WebEngine**, followed by `windeployqt` to produce a self-contained folder that runs without a Qt installation. `scripts\build-windows.ps1` can also generate a portable `.zip` archive (`-Zip`) and an Inno Setup 6 installer (`-Installer`, via `scripts\netzac.iss`).
@@ -153,6 +174,8 @@ netzac/
 ├── meson.build
 ├── meson_options.txt
 ├── package.conf                      # ZacOS 9 Extras packaging metadata
+├── packaging/
+│   └── flatpak/br.com.g3pix.netzac.yml # Flathub KDE Qt 6 + QtWebEngine manifest
 ├── share/
 │   ├── applications/netzac.desktop
 │   └── icons/
@@ -220,6 +243,7 @@ GitHub Actions workflows automatically build and attach release artifacts with S
 
 - **Release Debian package**: builds `zacos9-extra-netzac_<version>_amd64.deb` and `zacos9-extra-netzac_<version>_arm64.deb` on Debian Trixie, using the newest **Qt 6 base** and **Qt 6 WebEngine** available in `trixie-backports` (the same repository ZacOS 9 enables by default).
 - **Release Windows package**: builds `zacos9-netzac_<version>_windows-x64.zip` (portable) and `zacos9-netzac_<version>_windows-x64-setup.exe` (Inno Setup installer) on `windows-latest`.
+- **Release Flatpak bundle**: builds `zacos9-netzac_<version>_x86_64.flatpak` on `ubuntu-latest` with the Flathub KDE Qt 6 runtime and `io.qt.qtwebengine.BaseApp`.
 
 ```sh
 git tag v1.0.0

@@ -183,7 +183,11 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("Netzac Navigator"));
     app.setApplicationVersion(QStringLiteral(ZACOS9_APP_VERSION));
-    app.setDesktopFileName(QStringLiteral("netzac"));
+    // Flatpak exports the desktop file and icon under the application ID.
+    const QString desktopFileName = qEnvironmentVariableIsEmpty("FLATPAK_ID")
+        ? QStringLiteral("netzac")
+        : qEnvironmentVariable("FLATPAK_ID");
+    app.setDesktopFileName(desktopFileName);
     installI18nTranslations(app, configuredLang);
 #if defined(Q_OS_WIN)
     // Windows has no icon theme: prefer the icon embedded in the executable,

@@ -580,16 +580,14 @@ QVector<NetzacPreferences::PersonalToolbarItem> NetzacPreferences::defaultPerson
     return {
         {ztr("Home"), QStringLiteral("about:netzac"), QStringLiteral("home"), false, {}},
         {ztr("Google"), QStringLiteral("https://google.com"), QStringLiteral("search"), false, {}},
-        {ztr("Wiby"), QStringLiteral("https://wiby.me"), QStringLiteral("guide"), false, {}},
+        {ztr("ZacOS 9"), QStringLiteral("https://github.com/chromasystemprofessional/Zac-OS-9"), QStringLiteral("guide"), false, {}},
         {ztr("Macintosh Repository"), QStringLiteral("https://www.macintoshrepository.org/"), QStringLiteral("page"), false, {}},
-        {ztr("The Old Net"), QStringLiteral("https://theoldnet.com"), QStringLiteral("page"), false, {}},
+        {ztr("E-Maculation"), QStringLiteral("https://www.emaculation.com/forum/"), QStringLiteral("page"), false, {}},
         {ztr("Internet"), QString(), QStringLiteral("folder"), true, {
-            {ztr("Wiby"), QStringLiteral("https://wiby.me")},
             {ztr("Macintosh Repository"), QStringLiteral("https://www.macintoshrepository.org/")},
             {ztr("NPR Text"), QStringLiteral("https://text.npr.org")},
             {ztr("CNN Lite"), QStringLiteral("https://lite.cnn.com")},
             {ztr("Wikipedia"), QStringLiteral("https://en.wikipedia.org")},
-            {ztr("The Old Net"), QStringLiteral("https://theoldnet.com")},
             {ztr("Internet Archive"), QStringLiteral("https://web.archive.org")},
         }},
     };

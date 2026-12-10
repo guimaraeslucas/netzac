@@ -118,9 +118,9 @@ BookmarkStorage::BookmarkList BookmarkStorage::defaultBookmarks()
 {
     return {
         {ztr("Welcome to Netzac"), QStringLiteral("about:welcome")},
-        {ztr("Wiby - Old Web Search"), QStringLiteral("https://wiby.me")},
+        {ztr("ZacOS 9"), QStringLiteral("https://github.com/chromasystemprofessional/Zac-OS-9")},
         {ztr("68k.news - Headlines"), QStringLiteral("http://68k.news")},
-        {ztr("The Old Net"), QStringLiteral("https://theoldnet.com")},
+        {ztr("E-Maculation"), QStringLiteral("https://www.emaculation.com/forum/")},
         {ztr("NPR Text Only"), QStringLiteral("https://text.npr.org")},
     };
 }

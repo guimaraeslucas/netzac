@@ -1,6 +1,9 @@
 Netzac Navigator 
 ======================
 
+Updated Default Toolbar and Bookmarks - 12/09/2026
+Replaced Wiby and The Old Net in the default personal toolbar and bookmarks with links to ZacOS 9 and the E-Maculation forum.
+
 Built-in ZacOS 9 Fonts - 12/09/2026
 Netzac now includes the ZacOS 9 System and ZacOS 9 Views fonts built in, with an option in Appearance preferences to enable or disable them.
 

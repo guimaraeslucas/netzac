@@ -356,6 +356,10 @@ msgstr "下へ"
 msgid "DuckDuckGo"
 msgstr "DuckDuckGo"
 
+#: shell/netzac/bookmarks.cpp shell/netzac/preferences.cpp
+msgid "E-Maculation"
+msgstr "E-Maculation"
+
 #: shell/netzac/netzacwindow.cpp
 msgid "Edit"
 msgstr "編集"
@@ -984,10 +988,6 @@ msgstr "タブとリンク"
 msgid "Target URL:"
 msgstr "リンク先 URL:"
 
-#: shell/netzac/bookmarks.cpp shell/netzac/preferences.cpp
-msgid "The Old Net"
-msgstr "The Old Net"
-
 #: shell/netzac/netzacwindow.cpp
 msgid "Toggle Calm mode (hold to choose Calm Mode or Reader Mode)"
 msgstr "カームモードを切り替え（長押しでカームモードまたはリーダーモードを選択）"
@@ -1053,16 +1053,8 @@ msgid "When Netzac Starts:"
 msgstr "Netzac 起動時:"
 
 #: shell/netzac/preferences.cpp
-msgid "Wiby"
-msgstr "Wiby"
-
-#: shell/netzac/preferences.cpp
 msgid "Wiby (Old Web)"
 msgstr "Wiby (オールドウェブ)"
-
-#: shell/netzac/bookmarks.cpp
-msgid "Wiby - Old Web Search"
-msgstr "Wiby - オールドウェブ検索"
 
 #: shell/netzac/preferences.cpp
 msgid "Wikipedia"
