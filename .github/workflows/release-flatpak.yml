@@ -70,6 +70,13 @@ jobs:
             echo "::error::Could not set the application version in the Flatpak manifest."
             exit 1
           fi
+          # Keep the explicit host request: Flatpak 1.17 tightened the host
+          # access defaults, and Netzac needs full host access.
+          if ! grep -Eq '^[[:space:]]*-[[:space:]]*--filesystem=host[[:space:]]*$' "$generated"; then
+            echo "::error::The Flatpak manifest must request --filesystem=host."
+            exit 1
+          fi
+          grep -n -- '--filesystem' "$generated"
           runtime_version=$(sed -nE "s/^runtime-version:[[:space:]]*'?([^']+)'?[[:space:]]*$/\1/p" \
             "$manifest" | head -n 1)
           base_version=$(sed -nE "s/^base-version:[[:space:]]*'?([^']+)'?[[:space:]]*$/\1/p" \
@@ -111,6 +118,9 @@ jobs:
             "${RUNNER_TEMP}/netzac-flatpak-build" \
             packaging/flatpak/release.generated.yml
 
+      - name: Show Flatpak build metadata
+        run: cat "${RUNNER_TEMP}/netzac-flatpak-build/metadata" || true
+
       - name: Export Flatpak bundle
         id: bundle
         env:
@@ -135,6 +145,13 @@ jobs:
           set -eu
           flatpak install --user -y --noninteractive --bundle "$BUNDLE"
 
+          echo "::group::Flatpak metadata"
+          flatpak info --user --show-metadata br.com.g3pix.netzac
+          echo "::endgroup::"
+          echo "::group::Flatpak effective permissions"
+          flatpak info --user --show-permissions br.com.g3pix.netzac
+          echo "::endgroup::"
+
           metadata=$(flatpak info --user --show-metadata br.com.g3pix.netzac)
           for needle in \
             'shared=.*network' \
@@ -144,7 +161,6 @@ jobs:
             'sockets=.*pulseaudio' \
             'sockets=.*cups' \
             'devices=all' \
-            'filesystems=host' \
             'talk-name=.*org.freedesktop.Flatpak' \
             'talk-name=.*org.freedesktop.Notifications' \
             'talk-name=.*org.freedesktop.portal.Desktop'; do
@@ -155,6 +171,14 @@ jobs:
           done
           if ! printf '%s\n' "$metadata" | grep -Fq 'base=io.qt.qtwebengine.BaseApp'; then
             echo "::error::The Flatpak does not use io.qt.qtwebengine.BaseApp."
+            exit 1
+          fi
+
+          # The raw metadata representation varies between Flatpak versions,
+          # so check the effective permission instead of only its text.
+          access=$(flatpak info --user --file-access=/opt br.com.g3pix.netzac)
+          if [ "$access" != "read-write" ]; then
+            echo "::error::Expected read-write host filesystem access, got '$access'."
             exit 1
           fi
 
