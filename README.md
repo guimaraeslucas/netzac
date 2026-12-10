@@ -127,10 +127,11 @@ flatpak-builder --user --force-clean --disable-rofiles-fuse \
 
 flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
   flatpak-repo netzac.flatpak br.com.g3pix.netzac master
+  
 flatpak install --user netzac.flatpak
 ```
 
-Inside the Flatpak sandbox, `about:terminal` detects `/.flatpak-info` / `FLATPAK_ID` and starts the host shell with `flatpak-spawn --host`, so `bash`, `ssh`, user keys, and host files behave as on a native install. Native Debian and Windows builds keep their existing shell launch path.
+Inside the Flatpak sandbox, `about:terminal` detects `/.flatpak-info` / `FLATPAK_ID`, starts the host shell with `flatpak-spawn --host`, and allocates the terminal on the host with `script(1)`. The host keeps its normal prompt, colors, job control, and window resizing, and `bash`, `ssh`, user keys, and host files behave as on a native install. Native Debian and Windows builds keep their existing shell launch path.
 
 ### Windows (MSVC 2022 + Qt 6 WebEngine)
 

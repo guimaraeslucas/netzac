@@ -15,6 +15,7 @@
 #include <string>
 #include <sys/ioctl.h>
 #include <sys/wait.h>
+#include <termios.h>
 #include <unistd.h>
 #include <vector>
 
@@ -35,6 +36,13 @@ QString flatpakSpawnExecutable()
     return QFile::exists(fallback) ? fallback : QString();
 }
 
+QString shellQuote(const QString &value)
+{
+    QString quoted = value;
+    quoted.replace(QLatin1Char('\''), QStringLiteral("'\\''"));
+    return QLatin1Char('\'') + quoted + QLatin1Char('\'');
+}
+
 }  // namespace
 
 class PtyProcessLinux final : public PtyProcess {
@@ -49,17 +57,13 @@ public:
         const bool flatpak = runningInsideFlatpak();
 
         QString exe;
-        if (!program.trimmed().isEmpty()) {
+        if (!program.trimmed().isEmpty())
             exe = program.trimmed();
-        } else if (flatpak) {
-            // The host shell need not exist inside the sandbox.
-            exe = qEnvironmentVariable("SHELL").trimmed();
-            if (exe.isEmpty())
-                exe = TerminalSettings::defaultExecutable();
-        } else {
+        else if (!flatpak)
             exe = TerminalSettings::defaultExecutable();
-        }
+
         QStringList commandArgs = args;
+        bool rawTransport = false;
 
         // Inside Flatpak the sandbox has its own shell and home. Ask the host
         // through flatpak-spawn so the terminal uses the real host shell,
@@ -67,18 +71,36 @@ public:
         if (flatpak) {
             const QString spawn = flatpakSpawnExecutable();
             if (!spawn.isEmpty()) {
+                QString hostCommand = exe.isEmpty()
+                    ? QStringLiteral("exec \"${SHELL:-/bin/bash}\"")
+                    : QStringLiteral("exec ") + shellQuote(exe);
+                for (const QString &a : args) {
+                    if (!a.isEmpty())
+                        hostCommand += QLatin1Char(' ') + shellQuote(a);
+                }
+
+                // The pty created inside the sandbox cannot become the
+                // controlling terminal of the host session. Allocate a real
+                // host pty with script(1) so the shell gets a prompt, colors
+                // and job control. stty sane undoes the raw mode copied from
+                // the sandbox-side transport pty.
                 QStringList hostArgs;
                 hostArgs << QStringLiteral("--host")
                          << QStringLiteral("--env=TERM=xterm-256color")
+                         << QStringLiteral("--env=COLORTERM=truecolor")
                          << QStringLiteral("--watch-bus")
                          << QStringLiteral("--")
-                         << exe;
-                for (const QString &a : commandArgs) {
-                    if (!a.isEmpty())
-                        hostArgs << a;
-                }
+                         << QStringLiteral("/usr/bin/script")
+                         << QStringLiteral("-q")
+                         << QStringLiteral("-e")
+                         << QStringLiteral("-c")
+                         << QStringLiteral("stty sane; ") + hostCommand
+                         << QStringLiteral("/dev/null");
                 commandArgs = hostArgs;
                 exe = spawn;
+                rawTransport = true;
+            } else {
+                exe = TerminalSettings::defaultExecutable();
             }
         }
 
@@ -113,6 +135,15 @@ public:
         }
 
         if (childPid_ == 0) {
+            if (rawTransport) {
+                // The sandbox-side pty is only a transport to the host pty.
+                // Keep it raw so Ctrl+C, arrows and Tab reach the host shell.
+                struct termios term {};
+                if (::tcgetattr(STDIN_FILENO, &term) == 0) {
+                    ::cfmakeraw(&term);
+                    ::tcsetattr(STDIN_FILENO, TCSANOW, &term);
+                }
+            }
             ::setenv("TERM", "xterm-256color", 1);
             ::setenv("COLORTERM", "truecolor", 1);
             if (!homeBytes.isEmpty()) {
