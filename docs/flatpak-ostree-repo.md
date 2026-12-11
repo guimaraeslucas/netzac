@@ -44,6 +44,11 @@ Workflow: `.github/workflows/publish-flatpak-repo.yml`.
   regenerates static deltas and the signed summary, writes
   `repo/netzac.flatpakrepo`, pushes the merged repo back to the
   `flatpak-repo` branch, and uploads it as the GitHub Pages artifact.
+- Empty directories: Git and the artifact store do not keep them.
+  After each restore from the branch and after each artifact
+  download, the workflow recreates `refs/remotes` and the other
+  empty OSTree directories. Without them, `ostree refs` fails with
+  `Listing refs: opendir(refs/remotes): No such file or directory`.
 - Deploy: GitHub Pages serves the artifact.
 - Verify: a separate job installs the app from the live Pages URL.
   This proves the remote, the signature and the download work.
