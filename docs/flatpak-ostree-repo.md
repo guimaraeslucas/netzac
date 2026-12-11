@@ -45,10 +45,12 @@ Workflow: `.github/workflows/publish-flatpak-repo.yml`.
   `repo/netzac.flatpakrepo`, pushes the merged repo back to the
   `flatpak-repo` branch, and uploads it as the GitHub Pages artifact.
 - Empty directories: Git and the artifact store do not keep them.
-  After each restore from the branch and after each artifact
-  download, the workflow recreates `refs/remotes` and the other
-  empty OSTree directories. Without them, `ostree refs` fails with
+  After a restore from the branch, and after each artifact download,
+  the workflow recreates `refs/remotes` and the other empty OSTree
+  directories. Without them, `ostree refs` fails with
   `Listing refs: opendir(refs/remotes): No such file or directory`.
+  On the first build there is no repo to restore: the directory stays
+  empty so that `flatpak build-export` can create a new OSTree repo.
 - Deploy: GitHub Pages serves the artifact.
 - Verify: a separate job installs the app from the live Pages URL.
   This proves the remote, the signature and the download work.
