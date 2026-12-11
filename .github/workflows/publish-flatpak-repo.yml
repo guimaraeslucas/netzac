@@ -246,6 +246,10 @@ jobs:
         with:
           name: ostree-repo-${{ matrix.arch }}
           path: .ostree-repo-${{ matrix.arch }}
+          # The repo directory starts with a dot, so every file in it
+          # counts as a hidden file. upload-artifact excludes hidden
+          # files by default and finds nothing without this flag.
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
 
