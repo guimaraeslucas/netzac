@@ -370,6 +370,35 @@ jobs:
             combined-repo
           ls -l combined-repo/netzac.flatpakrepo combined-repo/summary combined-repo/summary.sig
 
+      - name: Prepare the GitHub Pages tree
+        run: |
+          set -eu
+          # The site is a project site served from https://<user>.github.io/netzac/,
+          # so every file must sit under a "repo" directory inside the Pages
+          # artifact. Without this the remote file would be published as
+          # /netzac/netzac.flatpakrepo and the documented URL would return 404.
+          rm -rf pages
+          mkdir -p pages/repo
+          cp -a combined-repo/. pages/repo/
+          # A small landing page, so the site root does not return 404.
+          {
+            printf '%s\n' \
+              '<!doctype html>' \
+              '<html lang="en">' \
+              '<head><meta charset="utf-8"><title>Netzac Flatpak repository</title></head>' \
+              '<body>' \
+              '<h1>Netzac Flatpak repository</h1>' \
+              '<p>Add the remote once, then install and update with Flatpak:</p>' \
+              "<pre>flatpak remote-add --user netzac ${PAGES_URL}/netzac.flatpakrepo</pre>" \
+              '<p><a href="repo/netzac.flatpakrepo">netzac.flatpakrepo</a></p>' \
+              '</body>' \
+              '</html>'
+          } > pages/index.html
+          test -s pages/repo/netzac.flatpakrepo
+          test -s pages/repo/summary
+          test -s pages/repo/summary.sig
+          find pages -maxdepth 1 -mindepth 1 | sort
+
       - name: Push merged repo back to the flatpak-repo branch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -397,7 +426,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: combined-repo
+          path: pages
 
   deploy:
     name: Deploy to GitHub Pages

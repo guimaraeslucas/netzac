@@ -23,6 +23,7 @@ flatpak remote-delete --user netzac
 
 - Remote file: <https://guimaraeslucas.github.io/netzac/repo/netzac.flatpakrepo>
 - Repository: <https://guimaraeslucas.github.io/netzac/repo/>
+- Site root: <https://guimaraeslucas.github.io/netzac/> (small landing page)
 - Check the installed app: `flatpak info --user br.com.g3pix.netzac`
 - Check the remote: `flatpak remote-list --user`
 
@@ -44,6 +45,11 @@ Workflow: `.github/workflows/publish-flatpak-repo.yml`.
   regenerates static deltas and the signed summary, writes
   `repo/netzac.flatpakrepo`, pushes the merged repo back to the
   `flatpak-repo` branch, and uploads it as the GitHub Pages artifact.
+  The artifact holds a small `index.html` at the site root and the
+  repository in a `repo/` directory, because a project site is
+  served under `/netzac/`. Publishing the repository at the artifact
+  root would put it at `/netzac/netzac.flatpakrepo`, and the
+  documented `/netzac/repo/netzac.flatpakrepo` URL would return 404.
 - Empty directories: Git and the artifact store do not keep them.
   After a restore from the branch, and after each artifact download,
   the workflow recreates `refs/remotes` and the other empty OSTree
