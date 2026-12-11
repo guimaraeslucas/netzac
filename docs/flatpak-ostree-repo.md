@@ -87,14 +87,30 @@ branches (<https://github.com/flathub/io.qt.qtwebengine.BaseApp>).
 
 ## Remaining step before the first deploy
 
-The workflow is ready to push. One human step is still required:
-add these two repository secrets in Settings -> Secrets and
-variables -> Actions:
+The workflow is ready to push. Two human steps are still
+required.
+
+First, add these two repository secrets in Settings -> Secrets
+and variables -> Actions:
 
 - `FLATPAK_GPG_PRIVATE_KEY`
 - `FLATPAK_GPG_PUBLIC_KEY_B64`
 
 Without them the workflow fails fast with a clear error and
-nothing is signed or published. Also set GitHub Pages to use
-"GitHub Actions" as its build source in Settings -> Pages, then
-run the workflow manually from the Actions tab.
+nothing is signed or published.
+
+Second, let the workflow write to the repository. The publish
+job pushes the `flatpak-repo` branch with `contents: write`, so
+the token must have write access. Open Settings -> Actions ->
+General -> Workflow permissions and select **Read and write
+permissions**, then click Save.
+
+If the automatic token still cannot push, create a fine-grained
+personal access token with **Contents: Read and write** for this
+repository and add it as the secret `FLATPAK_REPO_TOKEN`. The
+workflow uses that secret instead of the automatic token when it
+exists.
+
+Also set GitHub Pages to use "GitHub Actions" as its build
+source in Settings -> Pages, then run the workflow manually from
+the Actions tab.

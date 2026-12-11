@@ -401,15 +401,35 @@ jobs:
 
       - name: Push merged repo back to the flatpak-repo branch
         env:
-          GH_TOKEN: ${{ github.token }}
+          # The GITHUB_TOKEN can push only when the repository allows
+          # write access for workflows. A fine-grained token with
+          # "Contents: Read and write", stored as FLATPAK_REPO_TOKEN,
+          # is used instead when it exists.
+          GH_TOKEN: ${{ secrets.FLATPAK_REPO_TOKEN || github.token }}
         run: |
           set -eu
           work="$RUNNER_TEMP/publish-repo"
-          git clone --depth 1 \
-            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-            "$work" 2>/dev/null || git clone \
-            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-            "$work"
+          # Fail early with a clear message when the token is read-only.
+          # A push with a read-only token only prints
+          # "Permission to <repo>.git denied to github-actions[bot]".
+          if ! curl -fsSL \
+              -H "Authorization: token ${GH_TOKEN}" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}" |
+              grep -Eq '"push": *true'; then
+            printf '%s\n' \
+              '::error::The token has no write access to the repository, so it cannot push the flatpak-repo branch.' \
+              '::error::Allow write access for workflows: Settings -> Actions -> General -> Workflow permissions -> "Read and write permissions", then run the workflow again.' \
+              '::error::Alternative: create a fine-grained token with "Contents: Read and write" for this repository and store it as the secret FLATPAK_REPO_TOKEN.'
+            exit 1
+          fi
+          if ! git clone --depth 1 \
+              "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+              "$work"; then
+            printf '%s\n' \
+              '::error::Cannot clone the repository with the push token.' \
+              '::error::Check the FLATPAK_REPO_TOKEN secret, or remove it to use the automatic token.'
+            exit 1
+          fi
           git -C "$work" checkout -B flatpak-repo
           find "$work" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -a combined-repo/. "$work"/
@@ -418,9 +438,15 @@ jobs:
           git -C "$work" add -A
           if git -C "$work" diff --cached --quiet; then
             echo "No changes to the flatpak-repo branch."
-          else
-            git -C "$work" commit -m "Publish Flatpak OSTree repo from ${GITHUB_SHA}"
-            git -C "$work" push origin flatpak-repo
+            exit 0
+          fi
+          git -C "$work" commit -m "Publish Flatpak OSTree repo from ${GITHUB_SHA}"
+          if ! git -C "$work" push origin flatpak-repo; then
+            printf '%s\n' \
+              '::error::The token cannot push to the flatpak-repo branch.' \
+              '::error::Allow write access for workflows: Settings -> Actions -> General -> Workflow permissions -> "Read and write permissions", then run the workflow again.' \
+              '::error::Alternative: create a fine-grained token with "Contents: Read and write" for this repository and store it as the secret FLATPAK_REPO_TOKEN.'
+            exit 1
           fi
 
       - name: Upload Pages artifact
