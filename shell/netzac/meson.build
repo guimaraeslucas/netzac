@@ -131,3 +131,10 @@ executable('zacos9-netzac',
   install: true,
   install_tag: 'netzac',
 )
+
+if host_machine.system() != 'windows'
+  install_symlink('netzac',
+    pointing_to: 'zacos9-netzac',
+    install_dir: get_option('bindir'),
+    install_tag: 'netzac')
+endif

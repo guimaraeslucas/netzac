@@ -17,7 +17,7 @@
 
 ---
 
-**Netzac Navigator** (`zacos9-netzac`) is a lightweight, privacy-focused desktop web browser for **Windows**, **Debian Linux**, and **ZacOS 9**. Built natively in **C++17** with **Qt 6 WebEngine**, it combines modern Chromium web compatibility with the tactile Platinum look of classic **Netscape Navigator 4.0** for **Mac OS 7/8**, complete with `ZacOS 9 System` / `ZacOS 9 Views` typography, crisp pixel-art iconography, and zero telemetry.
+**Netzac Navigator** (`netzac`, also installed as `zacos9-netzac`) is a lightweight, privacy-focused desktop web browser for **Windows**, **Debian Linux**, and **ZacOS 9**. Built natively in **C++17** with **Qt 6 WebEngine**, it combines modern Chromium web compatibility with the tactile Platinum look of classic **Netscape Navigator 4.0** for **Mac OS 7/8**, complete with `ZacOS 9 System` / `ZacOS 9 Views` typography, crisp pixel-art iconography, and zero telemetry.
 
 <div align="center">
   <img src="docs/screenshots/welcome.png" width="760" alt="Netzac Navigator Welcome page (about:welcome) showing Platinum UI, left tab bar, Mac-style Sites Sidebar, and feature cards">
@@ -94,6 +94,8 @@ ninja -C build
 ./build/shell/netzac/zacos9-netzac
 ```
 
+On Linux, after installation the browser is available as both `netzac` and `zacos9-netzac`.
+
 To test translations before installing system-wide:
 
 ```sh
@@ -130,6 +132,8 @@ flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo
   
 flatpak install --user netzac.flatpak
 ```
+
+The Flatpak exports `/app/bin/netzac`, and the app menu entry is shown as **Netzac**. Launch it from the desktop or with `flatpak run br.com.g3pix.netzac`.
 
 Inside the Flatpak sandbox, `about:terminal` detects `/.flatpak-info` / `FLATPAK_ID`, starts the host shell with `flatpak-spawn --host`, and allocates the terminal on the host with `script(1)`. The host keeps its normal prompt, colors, job control, and window resizing, and `bash`, `ssh`, user keys, and host files behave as on a native install. Native Debian and Windows builds keep their existing shell launch path.
 
@@ -172,6 +176,7 @@ netzac/
 │   └── flatpak/br.com.g3pix.netzac.yml # Flathub KDE Qt 6 + QtWebEngine manifest
 ├── share/
 │   ├── applications/netzac.desktop
+│   ├── metainfo/br.com.g3pix.netzac.metainfo.xml
 │   └── icons/
 │       ├── netzac-throbber.svg       # Animated throbber SVG logo
 │       ├── netzac.ico

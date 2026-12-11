@@ -188,8 +188,14 @@ jobs:
 
           app_path=$(flatpak info --user --show-location br.com.g3pix.netzac)
           test -x "$app_path/files/bin/zacos9-netzac"
+          test -L "$app_path/files/bin/netzac"
+          test "$(readlink "$app_path/files/bin/netzac")" = "zacos9-netzac"
+          grep -q '^command=netzac$' <<<"$metadata"
           test -f "$app_path/files/share/applications/br.com.g3pix.netzac.desktop"
           test -f "$app_path/files/share/icons/hicolor/scalable/apps/br.com.g3pix.netzac.svg"
+          test -f "$app_path/files/share/metainfo/br.com.g3pix.netzac.metainfo.xml"
+          grep -q '^Name=Netzac$' \
+            "$app_path/files/share/applications/br.com.g3pix.netzac.desktop"
           grep -q '^Icon=br.com.g3pix.netzac$' \
             "$app_path/files/share/applications/br.com.g3pix.netzac.desktop"
           test -f "$app_path/files/share/locale/pt/LC_MESSAGES/zacos9-netzac.mo"

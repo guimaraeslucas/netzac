@@ -6,7 +6,7 @@ runtime-version: '6.11'
 sdk: org.kde.Sdk
 base: io.qt.qtwebengine.BaseApp
 base-version: '6.11'
-command: zacos9-netzac
+command: netzac
 separate-locales: false
 
 build-options:
@@ -44,6 +44,7 @@ modules:
     buildsystem: meson
     config-opts:
       - -Dapp_version=1.0.0
+      - -Dflatpak=true
     post-install:
       - mv ${FLATPAK_DEST}/share/applications/netzac.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
       - mv ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/netzac.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg

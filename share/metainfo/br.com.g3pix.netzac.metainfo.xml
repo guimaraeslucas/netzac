@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>br.com.g3pix.netzac</id>
+  <name>Netzac</name>
+  <summary>Classic Platinum web browser for ZacOS 9</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>Netzac is a classic web browser that recreates the Netscape Navigator experience with the ZacOS 9 Platinum look.</p>
+    <p>It uses the Chromium engine to show modern web pages and keeps your browsing data private.</p>
+  </description>
+  <launchable type="desktop-id">br.com.g3pix.netzac.desktop</launchable>
+  <provides>
+    <binary>netzac</binary>
+    <binary>zacos9-netzac</binary>
+  </provides>
+  <url type="homepage">https://github.com/guimaraeslucas/netzac</url>
+  <developer id="br.com.g3pix">
+    <name>G3Pix Ltda</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+</component>

@@ -1309,7 +1309,7 @@ void NetzacPreferences::ensureDesktopEntryRegistered()
 
     const QString exePath = QCoreApplication::applicationFilePath();
     const QString execLine = exePath.isEmpty()
-        ? QStringLiteral("zacos9-netzac %u")
+        ? QStringLiteral("netzac %u")
         : (QStringLiteral("\"") + exePath + QStringLiteral("\" %u"));
 
     QDir().mkpath(userApps);
@@ -1322,6 +1322,7 @@ void NetzacPreferences::ensureDesktopEntryRegistered()
             << "Comment=Browse the World Wide Web in classic Platinum style\n"
             << "Exec=" << execLine << "\n"
             << "Icon=netzac\n"
+            << "StartupWMClass=Netzac Navigator\n"
             << "Terminal=false\n"
             << "Categories=Network;WebBrowser;\n"
             << "MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;x-scheme-handler/about;\n";

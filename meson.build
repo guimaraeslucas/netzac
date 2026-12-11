@@ -35,3 +35,9 @@ install_data('share/applications/netzac.desktop',
 install_data('share/icons/hicolor/scalable/apps/netzac.svg',
   install_dir: get_option('datadir') / 'icons' / 'hicolor' / 'scalable' / 'apps',
   install_tag: 'netzac')
+
+if get_option('flatpak')
+  install_data('share/metainfo/br.com.g3pix.netzac.metainfo.xml',
+    install_dir: get_option('datadir') / 'metainfo',
+    install_tag: 'netzac')
+endif

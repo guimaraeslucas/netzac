@@ -1,6 +1,11 @@
 Netzac Navigator 
 ======================
 
+Flatpak Bundle for Linux - 12/10/2026
+Netzac is now available as a single-file Flatpak bundle for Linux on x86_64 and ARM64. It includes printing, audio, GPU acceleration, access to your files, and an integrated terminal that runs your real host shell with its normal prompt, colors, job control and window resizing.
+
+Netzac Command and App Name - 12/10/2026
+Netzac can now be started with the netzac command, and the Flatpak app menu shows just Netzac instead of the application ID.
 
 Updated Default Toolbar and Bookmarks - 12/09/2026
 Replaced Wiby and The Old Net in the default personal toolbar and bookmarks with links to ZacOS 9 and the E-Maculation forum.
