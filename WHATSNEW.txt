@@ -1,6 +1,8 @@
 Netzac Navigator 
 ======================
 
+Automatic Flatpak updates via GitHub Pages - 12/10/2026
+Netzac now updates automatically through its own signed Flatpak repository on GitHub Pages: add the repository once and every new version arrives with flatpak update.
 
 Updated Default Toolbar and Bookmarks - 12/09/2026
 Replaced Wiby and The Old Net in the default personal toolbar and bookmarks with links to ZacOS 9 and the E-Maculation forum.

@@ -12,3 +12,9 @@
 # Local tooling used by scripts/build-windows.ps1
 /.venv/
 aqtinstall.log
+
+# Flatpak OSTree repo publishing (publish-flatpak-repo.yml)
+/.ostree-repo-x86_64/
+/.ostree-repo-aarch64/
+/combined-repo/
+/previous-repo/
