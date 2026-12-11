@@ -171,6 +171,11 @@ jobs:
           export GNUPGHOME="$RUNNER_TEMP/gnupg"
           mkdir -p "$GNUPGHOME"
           chmod 700 "$GNUPGHOME"
+          # Persist GNUPGHOME: each workflow step runs in a new shell.
+          # Without this, later steps use the default homedir (~/.gnupg),
+          # which is empty, and flatpak-builder fails with
+          # "No gpg key found with ID <key-id> (homedir: <default>)".
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
           printf '%s' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --yes --import
           gpg_key_id=$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^sec:/ {print $5; exit}')
           if [ -z "$gpg_key_id" ]; then
@@ -272,6 +277,11 @@ jobs:
           export GNUPGHOME="$RUNNER_TEMP/gnupg"
           mkdir -p "$GNUPGHOME"
           chmod 700 "$GNUPGHOME"
+          # Persist GNUPGHOME: each workflow step runs in a new shell.
+          # Without this, later steps use the default homedir (~/.gnupg),
+          # which is empty, and flatpak-builder fails with
+          # "No gpg key found with ID <key-id> (homedir: <default>)".
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
           printf '%s' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --yes --import
           gpg_key_id=$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^sec:/ {print $5; exit}')
           if [ -z "$gpg_key_id" ]; then
