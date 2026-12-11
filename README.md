@@ -137,6 +137,18 @@ The Flatpak exports `/app/bin/netzac`, and the app menu entry is shown as **Netz
 
 Inside the Flatpak sandbox, `about:terminal` detects `/.flatpak-info` / `FLATPAK_ID`, starts the host shell with `flatpak-spawn --host`, and allocates the terminal on the host with `script(1)`. The host keeps its normal prompt, colors, job control, and window resizing, and `bash`, `ssh`, user keys, and host files behave as on a native install. Native Debian and Windows builds keep their existing shell launch path.
 
+#### Flatpak repository with automatic updates
+
+Netzac also ships a signed OSTree repository on GitHub Pages. Add it once, then update with `flatpak update`:
+
+```sh
+flatpak remote-add --user netzac https://guimaraeslucas.github.io/netzac/repo/netzac.flatpakrepo
+flatpak install --user netzac br.com.g3pix.netzac
+flatpak update
+```
+
+See [docs/flatpak-ostree-repo.md](docs/flatpak-ostree-repo.md). The repository is built by `.github/workflows/publish-flatpak-repo.yml` on every push to `main` that touches the Flatpak manifest and on version tags, and it is signed with GPG.
+
 ### Windows (MSVC 2022 + Qt 6 WebEngine)
 
 Windows builds use **Meson + Ninja** with **MSVC 2022** and **Qt 6 WebEngine**, followed by `windeployqt` to produce a self-contained folder that runs without a Qt installation. `scripts\build-windows.ps1` can also generate a portable `.zip` archive (`-Zip`) and an Inno Setup 6 installer (`-Installer`, via `scripts\netzac.iss`).
@@ -169,6 +181,11 @@ The deployed folder is written to `build-windows\dist`. Use `-SkipDeploy` to com
 
 ```text
 netzac/
+├── .github/workflows/
+│   ├── publish-flatpak-repo.yml      # Signed OSTree repo to GitHub Pages
+│   └── release-flatpak.yml           # Single-file .flatpak bundles
+├── docs/
+│   └── flatpak-ostree-repo.md        # OSTree repo: install, updates, design
 ├── meson.build
 ├── meson_options.txt
 ├── package.conf                      # ZacOS 9 Extras packaging metadata
@@ -243,6 +260,7 @@ GitHub Actions workflows automatically build and attach release artifacts with S
 - **Release Debian package**: builds `zacos9-extra-netzac_<version>_amd64.deb` and `zacos9-extra-netzac_<version>_arm64.deb` on Debian Trixie, using the newest **Qt 6 base** and **Qt 6 WebEngine** available in `trixie-backports` (the same repository ZacOS 9 enables by default).
 - **Release Windows package**: builds `zacos9-netzac_<version>_windows-x64.zip` (portable) and `zacos9-netzac_<version>_windows-x64-setup.exe` (Inno Setup installer) on `windows-latest`.
 - **Release Flatpak bundle**: builds `zacos9-netzac_<version>_x86_64.flatpak` on `ubuntu-latest` and `zacos9-netzac_<version>_aarch64.flatpak` on `ubuntu-24.04-arm`, both with the Flathub KDE Qt 6 runtime and `io.qt.qtwebengine.BaseApp`.
+- **Release Flatpak OSTree repository**: publishes a signed OSTree repository to GitHub Pages (`https://guimaraeslucas.github.io/netzac/repo/`), so users who add the `netzac` remote get updates with `flatpak update`. See [docs/flatpak-ostree-repo.md](docs/flatpak-ostree-repo.md).
 
 ```sh
 git tag v1.0.0

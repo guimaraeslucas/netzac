@@ -61,4 +61,6 @@ modules:
           - docs
           - flatpak-build-dir
           - flatpak-repo
+          - .ostree-repo-x86_64
+          - .ostree-repo-aarch64
           - '*.flatpak'
