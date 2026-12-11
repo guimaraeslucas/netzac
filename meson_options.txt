@@ -1,6 +1,0 @@
-option('textdomain', type: 'string', value: 'zacos9-netzac',
-  description: 'Gettext domain for the standalone ZacOS-Extras package')
-option('app_version', type: 'string', value: '',
-  description: 'Override application version embedded in the binary and Windows VERSIONINFO')
-option('flatpak', type: 'boolean', value: false,
-  description: 'Install Flatpak-only metadata (AppStream metainfo)')
