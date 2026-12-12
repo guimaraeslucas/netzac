@@ -28,6 +28,15 @@
 #endif
 #endif
 
+#if defined(Q_OS_LINUX) && defined(ZACOS9_HAVE_QT_DBUS) && QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#include <QDBusObjectPath>
+#include <QHash>
+#include <utility>
+#endif
+
 namespace {
 
 bool s_useEmbeddedZacosFonts = false;
@@ -2024,4 +2033,109 @@ void setPlatinumWindowPosition(QWidget *window, const QPoint &frameTopLeft)
 }
 #else
 void setPlatinumWindowPosition(QWidget *, const QPoint &) {}
+#endif
+
+#if defined(Q_OS_LINUX) && defined(ZACOS9_HAVE_QT_DBUS) && QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+namespace {
+
+struct WaylandAppMenuEntry {
+    quint32 winId = 0;
+    QString objectPath;
+};
+
+QHash<const QWidget *, WaylandAppMenuEntry> s_waylandAppMenus;
+quint32 s_nextAppMenuWinId = 1;
+quint32 s_maxSeenMenuBarId = 0;
+
+void sendAppMenuRegistrarCall(
+    const QDBusConnection &bus,
+    const QString &method,
+    quint32 winId,
+    const QString &objectPath = QString())
+{
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        QStringLiteral("com.canonical.AppMenu.Registrar"),
+        QStringLiteral("/com/canonical/AppMenu/Registrar"),
+        QStringLiteral("com.canonical.AppMenu.Registrar"),
+        method);
+    msg << winId;
+    if (!objectPath.isEmpty())
+        msg << QDBusObjectPath(objectPath);
+    bus.send(msg);
+}
+
+}  // namespace
+
+void registerWaylandAppMenu(QWidget *window)
+{
+    if (!window || !QGuiApplication::platformName().startsWith(QLatin1String("wayland")))
+        return;
+
+    const QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return;
+
+    const QDBusConnectionInterface *iface = bus.interface();
+    if (!iface || !iface->isServiceRegistered(QStringLiteral("com.canonical.AppMenu.Registrar")))
+        return;
+
+    for (auto it = s_waylandAppMenus.begin(); it != s_waylandAppMenus.end(); ) {
+        if (!bus.objectRegisteredAt(it.value().objectPath))
+            it = s_waylandAppMenus.erase(it);
+        else
+            ++it;
+    }
+
+    if (const auto it = s_waylandAppMenus.constFind(window); it != s_waylandAppMenus.cend()) {
+        sendAppMenuRegistrarCall(
+            bus,
+            QStringLiteral("RegisterWindow"),
+            it.value().winId,
+            it.value().objectPath);
+        return;
+    }
+
+    const quint32 limit = qMin<quint32>(1024, qMax<quint32>(s_maxSeenMenuBarId + 32, 64));
+    QString foundPath;
+    for (quint32 i = 1; i <= limit; ++i) {
+        const QString candidate = QStringLiteral("/MenuBar/%1").arg(i);
+        if (!bus.objectRegisteredAt(candidate))
+            continue;
+        s_maxSeenMenuBarId = qMax(s_maxSeenMenuBarId, i);
+        bool claimed = false;
+        for (const WaylandAppMenuEntry &entry : std::as_const(s_waylandAppMenus)) {
+            if (entry.objectPath == candidate) {
+                claimed = true;
+                break;
+            }
+        }
+        if (!claimed)
+            foundPath = candidate;
+    }
+    if (foundPath.isEmpty())
+        return;
+
+    const quint32 winId = s_nextAppMenuWinId++;
+    s_waylandAppMenus.insert(window, WaylandAppMenuEntry{winId, foundPath});
+    sendAppMenuRegistrarCall(bus, QStringLiteral("RegisterWindow"), winId, foundPath);
+}
+
+void unregisterWaylandAppMenu(QWidget *window)
+{
+    if (!window)
+        return;
+    const auto it = s_waylandAppMenus.find(window);
+    if (it == s_waylandAppMenus.end())
+        return;
+    const quint32 winId = it.value().winId;
+    s_waylandAppMenus.erase(it);
+
+    const QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return;
+    sendAppMenuRegistrarCall(bus, QStringLiteral("UnregisterWindow"), winId);
+}
+#else
+void registerWaylandAppMenu(QWidget *) {}
+void unregisterWaylandAppMenu(QWidget *) {}
 #endif

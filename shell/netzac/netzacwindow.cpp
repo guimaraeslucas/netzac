@@ -556,6 +556,7 @@ NetzacWindow::NetzacWindow(
 
 NetzacWindow::~NetzacWindow()
 {
+    unregisterWaylandAppMenu(this);
     for (BrowserTab &tab : m_tabs) {
         if (tab.showingTerminal || !tab.terminalBridge.isNull())
             detachTerminalFromPage(tab.page, tab.view, &tab.terminalBridge);
@@ -642,6 +643,7 @@ void NetzacWindow::closeEvent(QCloseEvent *event)
             NetzacPreferences::saveLastTabs(tabUrls, m_currentTabIndex);
         }
     }
+    unregisterWaylandAppMenu(this);
     QMainWindow::closeEvent(event);
 }
 
@@ -2554,6 +2556,8 @@ void NetzacWindow::changeEvent(QEvent *event)
         return;
 
     if (event->type() == QEvent::ActivationChange) {
+        if (isActiveWindow() && !isMinimized())
+            registerWaylandAppMenu(this);
         const bool appActive = isActiveWindow() || (QApplication::activeWindow() != nullptr);
         if (appActive && !isMinimized())
             onWindowFocusGained();
@@ -2576,6 +2580,11 @@ void NetzacWindow::changeEvent(QEvent *event)
 void NetzacWindow::showEvent(QShowEvent *event)
 {
     QMainWindow::showEvent(event);
+    registerWaylandAppMenu(this);
+    QTimer::singleShot(0, this, [this]() {
+        if (isVisible())
+            registerWaylandAppMenu(this);
+    });
     if (event && !event->spontaneous())
         QTimer::singleShot(0, this, &NetzacWindow::refreshChromeBackingStore);
 }

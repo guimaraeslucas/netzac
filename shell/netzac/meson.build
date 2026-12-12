@@ -58,6 +58,11 @@ else
     netzac_deps += [wayland_client_dep]
     netzac_cpp_args += ['-DZACOS9_HAVE_WAYLAND_CLIENT=1']
   endif
+  qt6_dbus_dep = dependency('qt6', modules: ['DBus'], required: false)
+  if qt6_dbus_dep.found()
+    netzac_deps += [qt6_dbus_dep]
+    netzac_cpp_args += ['-DZACOS9_HAVE_QT_DBUS=1']
+  endif
 endif
 
 if host_machine.system() == 'windows'

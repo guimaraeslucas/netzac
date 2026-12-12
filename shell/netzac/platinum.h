@@ -55,3 +55,5 @@ void drawPlatinumBevelButton(
     const QWidget *widget = nullptr);
 
 void setPlatinumWindowPosition(QWidget *window, const QPoint &frameTopLeft);
+void registerWaylandAppMenu(QWidget *window);
+void unregisterWaylandAppMenu(QWidget *window);
