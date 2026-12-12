@@ -57,6 +57,12 @@ Workflow: `.github/workflows/publish-flatpak-repo.yml`.
   `Listing refs: opendir(refs/remotes): No such file or directory`.
   On the first build there is no repo to restore: the directory stays
   empty so that `flatpak build-export` can create a new OSTree repo.
+- Workflow files: the push to `flatpak-repo` keeps the `.github`
+  directory that it clones from the default branch, so the commit
+  never creates, changes or deletes files under `.github/workflows`.
+  The `GITHUB_TOKEN` cannot push such a commit, and the failure
+  looks like `Permission to <repo>.git denied to
+  github-actions[bot]` (403).
 - Deploy: GitHub Pages serves the artifact.
 - Verify: a separate job installs the app from the live Pages URL.
   This proves the remote, the signature and the download work.
@@ -99,11 +105,11 @@ and variables -> Actions:
 Without them the workflow fails fast with a clear error and
 nothing is signed or published.
 
-Second, let the workflow write to the repository. The publish
-job pushes the `flatpak-repo` branch with `contents: write`, so
-the token must have write access. Open Settings -> Actions ->
-General -> Workflow permissions and select **Read and write
-permissions**, then click Save.
+Second, confirm that the workflow may write to the repository.
+The publish job pushes the `flatpak-repo` branch with
+`contents: write`, so the token needs write access. Open
+Settings -> Actions -> General -> Workflow permissions, select
+**Read and write permissions** and click Save.
 
 If the automatic token still cannot push, create a fine-grained
 personal access token with **Contents: Read and write** for this
