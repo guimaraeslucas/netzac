@@ -81,7 +81,7 @@ jobs:
           trap 'chown -R "$HOST_UID:$HOST_GID" build 2>/dev/null || true' EXIT
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            build-essential ca-certificates dpkg-dev git gettext meson ninja-build \
+            build-essential ca-certificates dpkg-dev git gettext libwayland-dev meson ninja-build \
             pkg-config qt6-base-dev qt6-webchannel-dev qt6-webengine-dev xz-utils
           git config --global --add safe.directory /src
           ./scripts/build-deb.sh "$VERSION"

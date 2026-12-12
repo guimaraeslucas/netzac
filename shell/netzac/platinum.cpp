@@ -4,6 +4,7 @@
 
 #include <QApplication>
 #include <QFontDatabase>
+#include <QGuiApplication>
 #include <QImage>
 #include <QLinearGradient>
 #include <QList>
@@ -16,6 +17,16 @@
 #include <QStyleHints>
 #include <QStyleOptionButton>
 #include <QWidget>
+#include <QWindow>
+
+#if defined(Q_OS_LINUX) && defined(ZACOS9_HAVE_WAYLAND_CLIENT) && QT_CONFIG(wayland)
+#include <QtGui/qguiapplication_platform.h>
+#include <cstring>
+#include <wayland-client.h>
+#if QT_VERSION < QT_VERSION_CHECK(6, 9, 0) && __has_include(<qpa/qplatformnativeinterface.h>)
+#include <qpa/qplatformnativeinterface.h>
+#endif
+#endif
 
 namespace {
 
@@ -1880,3 +1891,137 @@ void drawPlatinumBevelButton(
 
     painter.restore();
 }
+
+#if defined(Q_OS_LINUX) && defined(ZACOS9_HAVE_WAYLAND_CLIENT) && QT_CONFIG(wayland)
+namespace {
+
+const wl_interface *kPlatinumShellTypes[] = {
+    &wl_surface_interface,
+    nullptr,
+    nullptr,
+};
+
+const wl_message kPlatinumShellRequests[3] = {
+    {"set_window_style", "ou", kPlatinumShellTypes},
+    {"set_window_position", "oii", kPlatinumShellTypes},
+    {"destroy", "", nullptr},
+};
+
+const wl_message kPlatinumShellEvents[1] = {
+    {"window_position", "oii", kPlatinumShellTypes},
+};
+
+const wl_interface kPlatinumShellInterface = {
+    "platinum_shell_v1",
+    1,
+    3,
+    kPlatinumShellRequests,
+    1,
+    kPlatinumShellEvents,
+};
+
+wl_display *s_wlDisplay = nullptr;
+wl_proxy *s_platinumShell = nullptr;
+uint32_t s_platinumShellName = 0;
+bool s_platinumShellInit = false;
+
+void onWindowPosition(void *, wl_proxy *, wl_surface *, int32_t, int32_t) {}
+
+using WaylandListenerFn = void (*)(void);
+WaylandListenerFn kPlatinumShellListeners[] = {
+    reinterpret_cast<WaylandListenerFn>(&onWindowPosition),
+};
+
+void onRegistryGlobal(
+    void *,
+    wl_registry *registry,
+    uint32_t name,
+    const char *interface,
+    uint32_t version)
+{
+    if (interface && std::strcmp(interface, kPlatinumShellInterface.name) == 0 && !s_platinumShell) {
+        const uint32_t bindVersion = version < 1u ? version : 1u;
+        if (bindVersion == 0)
+            return;
+        s_platinumShell = static_cast<wl_proxy *>(
+            wl_registry_bind(registry, name, &kPlatinumShellInterface, bindVersion));
+        s_platinumShellName = name;
+        if (s_platinumShell)
+            wl_proxy_add_listener(s_platinumShell, kPlatinumShellListeners, nullptr);
+    }
+}
+
+void onRegistryGlobalRemove(void *, wl_registry *, uint32_t name)
+{
+    if (s_platinumShell && name == s_platinumShellName) {
+        wl_proxy_destroy(s_platinumShell);
+        s_platinumShell = nullptr;
+        s_platinumShellName = 0;
+    }
+}
+
+const wl_registry_listener kRegistryListener = {
+    onRegistryGlobal,
+    onRegistryGlobalRemove,
+};
+
+void ensurePlatinumShell()
+{
+    if (s_platinumShellInit)
+        return;
+    auto *waylandApp = qGuiApp
+        ? qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>()
+        : nullptr;
+    if (!waylandApp)
+        return;
+    wl_display *dpy = waylandApp->display();
+    if (!dpy)
+        return;
+    s_platinumShellInit = true;
+    s_wlDisplay = dpy;
+    if (wl_registry *registry = wl_display_get_registry(dpy)) {
+        wl_registry_add_listener(registry, &kRegistryListener, nullptr);
+        wl_display_roundtrip(dpy);
+    }
+}
+
+}  // namespace
+
+void setPlatinumWindowPosition(QWidget *window, const QPoint &frameTopLeft)
+{
+    if (!window || !window->windowHandle())
+        return;
+    if (!QGuiApplication::platformName().startsWith(QLatin1String("wayland")))
+        return;
+    ensurePlatinumShell();
+    if (!s_wlDisplay || !s_platinumShell)
+        return;
+
+    wl_surface *surface = nullptr;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+    surface = reinterpret_cast<wl_surface *>(window->windowHandle()->winId());
+#elif __has_include(<qpa/qplatformnativeinterface.h>)
+    if (auto *native = QGuiApplication::platformNativeInterface()) {
+        surface = static_cast<wl_surface *>(
+            native->nativeResourceForWindow("surface", window->windowHandle()));
+    }
+#else
+    Q_UNUSED(frameTopLeft);
+#endif
+    if (!surface)
+        return;
+
+    wl_proxy_marshal_flags(
+        s_platinumShell,
+        1,
+        nullptr,
+        wl_proxy_get_version(s_platinumShell),
+        0,
+        surface,
+        static_cast<int32_t>(frameTopLeft.x()),
+        static_cast<int32_t>(frameTopLeft.y()));
+    wl_display_flush(s_wlDisplay);
+}
+#else
+void setPlatinumWindowPosition(QWidget *, const QPoint &) {}
+#endif

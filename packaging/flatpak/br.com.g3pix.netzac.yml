@@ -27,9 +27,13 @@ finish-args:
   - --socket=fallback-x11
   - --socket=pulseaudio
   - --socket=cups
+  # zacos9-menubar matches com.canonical.AppMenu.Registrar by host PID;
+  # xdg-dbus-proxy masks the client's PID with its own, so talk directly.
+  - --socket=session-bus
   - --allow=per-app-dev-shm
   - --device=all
   - --filesystem=host
+  - --talk-name=com.canonical.AppMenu.Registrar
   - --talk-name=org.freedesktop.Flatpak
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.freedesktop.portal.Desktop

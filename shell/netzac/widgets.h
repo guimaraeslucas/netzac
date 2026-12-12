@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 
 #include <QComboBox>
 #include <QFrame>
@@ -33,6 +34,7 @@ class QPropertyAnimation;
 class QResizeEvent;
 class QShowEvent;
 class QVBoxLayout;
+class WaylandLayerSplash;
 
 class PlatinumNavButton : public QPushButton {
     Q_OBJECT
@@ -133,7 +135,13 @@ class NetzacSplashScreen : public QWidget {
 
 public:
     explicit NetzacSplashScreen(QScreen *targetScreen = nullptr, QWidget *parent = nullptr);
+    ~NetzacSplashScreen() override;
     void centerOnScreen(QScreen *targetScreen = nullptr);
+
+public slots:
+    void showSplash();
+    void hideSplash();
+    void closeSplash();
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -144,9 +152,12 @@ private slots:
     void advanceFrame();
 
 private:
+    void paintSplash(QPainter &painter, int w, int h) const;
+
     int m_frame = 0;
     QPointer<QScreen> m_targetScreen;
     QTimer m_timer;
+    std::unique_ptr<WaylandLayerSplash> m_waylandSplash;
 };
 
 class PlatinumDropArrowButton : public QPushButton {

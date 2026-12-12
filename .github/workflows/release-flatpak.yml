@@ -158,6 +158,7 @@ jobs:
             'sockets=.*fallback-x11' \
             'sockets=.*pulseaudio' \
             'sockets=.*cups' \
+            'sockets=.*session-bus' \
             'devices=all'; do
             if ! printf '%s\n' "$metadata" | grep -Eq "$needle"; then
               echo "::error::The Flatpak metadata is missing '$needle'."
@@ -165,6 +166,7 @@ jobs:
             fi
           done
           for name in \
+            com.canonical.AppMenu.Registrar \
             org.freedesktop.Flatpak \
             org.freedesktop.Notifications \
             org.freedesktop.portal.Desktop; do

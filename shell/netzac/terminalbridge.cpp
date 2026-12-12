@@ -99,14 +99,15 @@ void TerminalBridge::restart(const QString &program, const QStringList &args, in
     m_utf8Decoder = QStringDecoder(QStringDecoder::Utf8);
     if (!m_pty)
         return;
-    const QString exe = program.trimmed().isEmpty()
-        ? TerminalSettings::defaultExecutable()
-        : program.trimmed();
-    m_started = m_pty->start(exe, args, m_cols, m_rows);
+    const QString trimmedProgram = program.trimmed();
+    m_started = m_pty->start(trimmedProgram, args, m_cols, m_rows);
     if (!m_started) {
+        const QString exeDisplay = trimmedProgram.isEmpty()
+            ? TerminalSettings::defaultExecutable()
+            : trimmedProgram;
         emit dataReceived(
             QStringLiteral("\r\n\x1b[31m")
-            + ztr("Failed to start shell: %1").arg(exe)
+            + ztr("Failed to start shell: %1").arg(exeDisplay)
             + QStringLiteral("\x1b[0m\r\n"));
         emit processExited(127);
     }
@@ -138,13 +139,13 @@ bool TerminalBridge::launchCurrentShell(int cols, int rows)
 {
     if (!m_pty)
         return false;
-    const QString exe = m_settings.resolvedExecutable();
+    const QString configuredExe = m_settings.executable.trimmed();
     const QStringList args = m_settings.parsedArgs();
-    m_started = m_pty->start(exe, args, qMax(1, cols), qMax(1, rows));
+    m_started = m_pty->start(configuredExe, args, qMax(1, cols), qMax(1, rows));
     if (!m_started) {
         emit dataReceived(
             QStringLiteral("\r\n\x1b[31m")
-            + ztr("Failed to start shell: %1").arg(exe)
+            + ztr("Failed to start shell: %1").arg(m_settings.resolvedExecutable())
             + QStringLiteral("\x1b[0m\r\n"));
         emit processExited(127);
     }

@@ -71,9 +71,26 @@ public:
         if (flatpak) {
             const QString spawn = flatpakSpawnExecutable();
             if (!spawn.isEmpty()) {
-                QString hostCommand = exe.isEmpty()
-                    ? QStringLiteral("exec \"${SHELL:-/bin/bash}\"")
-                    : QStringLiteral("exec ") + shellQuote(exe);
+                QString hostCommand;
+                if (exe.isEmpty()) {
+                    // Flatpak resets SHELL to /bin/sh inside the sandbox and
+                    // the host session-helper may not carry the user's shell.
+                    hostCommand = QStringLiteral(
+                        "sh_bin=\"${SHELL:-}\"; "
+                        "if [ -z \"$sh_bin\" ] || [ \"$sh_bin\" = \"/bin/sh\" ] || [ ! -x \"$sh_bin\" ]; then "
+                        "pw_sh=\"$(getent passwd \"$(id -un)\" 2>/dev/null | cut -d: -f7)\"; "
+                        "case \"$pw_sh\" in \"\"|*/nologin|*/false) ;; *) if [ -x \"$pw_sh\" ]; then sh_bin=\"$pw_sh\"; fi ;; esac; "
+                        "fi; "
+                        "if [ -z \"$sh_bin\" ] || [ \"$sh_bin\" = \"/bin/sh\" ] || [ ! -x \"$sh_bin\" ]; then "
+                        "if [ -x /bin/bash ]; then sh_bin=/bin/bash; "
+                        "elif [ -x /usr/bin/bash ]; then sh_bin=/usr/bin/bash; "
+                        "else sh_bin=/bin/sh; fi; "
+                        "fi; "
+                        "export SHELL=\"$sh_bin\"; "
+                        "exec \"$sh_bin\"");
+                } else {
+                    hostCommand = QStringLiteral("exec ") + shellQuote(exe);
+                }
                 for (const QString &a : args) {
                     if (!a.isEmpty())
                         hostCommand += QLatin1Char(' ') + shellQuote(a);

@@ -11,6 +11,8 @@
 #include <QString>
 
 class QApplication;
+class QPoint;
+class QWidget;
 
 struct PlatinumColors {
     QColor window;
@@ -51,3 +53,5 @@ void drawPlatinumBevelButton(
     bool down,
     bool hovered,
     const QWidget *widget = nullptr);
+
+void setPlatinumWindowPosition(QWidget *window, const QPoint &frameTopLeft);

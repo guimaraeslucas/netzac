@@ -1,10 +1,15 @@
 #pragma once
 
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QSettings>
 #include <QString>
 #include <QStringList>
+
+#if defined(Q_OS_LINUX)
+#include <unistd.h>
+#endif
 
 struct TerminalSettings {
     QString executable;
@@ -17,6 +22,36 @@ struct TerminalSettings {
 #if defined(Q_OS_WIN)
         return QStringLiteral("powershell.exe");
 #else
+#if defined(Q_OS_LINUX)
+        const bool inFlatpak = QFileInfo::exists(QStringLiteral("/.flatpak-info"))
+            || !qEnvironmentVariableIsEmpty("FLATPAK_ID");
+        if (inFlatpak) {
+            const QString envShell = qEnvironmentVariable("SHELL").trimmed();
+            if (!envShell.isEmpty() && envShell != QLatin1String("/bin/sh"))
+                return envShell;
+            QFile passwdFile(QStringLiteral("/run/host/etc/passwd"));
+            if (passwdFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+                const QString uidStr = QString::number(static_cast<unsigned long>(::getuid()));
+                while (!passwdFile.atEnd()) {
+                    const QString line = QString::fromLocal8Bit(passwdFile.readLine()).trimmed();
+                    if (line.isEmpty() || line.startsWith(QLatin1Char('#')))
+                        continue;
+                    const QStringList fields = line.split(QLatin1Char(':'));
+                    if (fields.size() >= 7 && fields.at(2) == uidStr) {
+                        const QString loginShell = fields.at(6).trimmed();
+                        if (!loginShell.isEmpty()
+                            && loginShell != QLatin1String("/bin/sh")
+                            && !loginShell.endsWith(QLatin1String("/nologin"))
+                            && !loginShell.endsWith(QLatin1String("/false"))) {
+                            return loginShell;
+                        }
+                        break;
+                    }
+                }
+            }
+            return QStringLiteral("/bin/bash");
+        }
+#endif
         const QString envShell = qEnvironmentVariable("SHELL").trimmed();
         if (!envShell.isEmpty()) {
             const QFileInfo fi(envShell);

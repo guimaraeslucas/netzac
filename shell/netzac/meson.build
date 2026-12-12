@@ -34,6 +34,7 @@ netzac_sources = [
   'platinum.cpp',
   'preferences.cpp',
   'terminalbridge.cpp',
+  'waylandsplash.cpp',
   'widgets.cpp',
   'zacos9theme.cpp',
   'dialogs.cpp',
@@ -51,6 +52,11 @@ else
   util_dep = cpp.find_library('util', required: false)
   if util_dep.found()
     netzac_deps += [util_dep]
+  endif
+  wayland_client_dep = dependency('wayland-client', required: false)
+  if wayland_client_dep.found()
+    netzac_deps += [wayland_client_dep]
+    netzac_cpp_args += ['-DZACOS9_HAVE_WAYLAND_CLIENT=1']
   endif
 endif
 

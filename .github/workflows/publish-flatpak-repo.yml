@@ -478,7 +478,7 @@ jobs:
           fi
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: pages
 
@@ -495,7 +495,7 @@ jobs:
       url: https://guimaraeslucas.github.io/netzac/repo/netzac.flatpakrepo
     steps:
       - name: Deploy to GitHub Pages
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   verify:
     name: Verify the live Pages remote

@@ -80,7 +80,7 @@ ZacOS 9 use the default **`trixie`** repository, and the **Qt 6** base and **Qt 
 Install build dependencies:
 
 ```sh
-sudo apt install meson ninja-build pkg-config gettext -y
+sudo apt install meson ninja-build pkg-config gettext libwayland-dev -y
 sudo apt install -t trixie-backports qt6-base-dev qt6-webchannel-dev qt6-webengine-dev -y
 
 dpkg-query -W -f='${Package} ${Version}\n' qt6-base-dev qt6-webengine-dev

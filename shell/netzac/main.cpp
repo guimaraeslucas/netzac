@@ -112,6 +112,7 @@ void centerTopLevelOnScreen(QWidget &widget, QScreen *screen)
         avail.x() + qMax(0, (avail.width() - sz.width()) / 2),
         avail.y() + qMax(0, (avail.height() - sz.height()) / 2));
     widget.move(topLeft);
+    setPlatinumWindowPosition(&widget, topLeft);
 }
 
 }  // namespace
@@ -214,7 +215,7 @@ int main(int argc, char *argv[])
     setEmbeddedZacosFontsEnabled(initialPrefs.useEmbeddedZacosFonts);
 
     NetzacSplashScreen splash(launchScreen.data());
-    splash.show();
+    splash.showSplash();
     app.processEvents();
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
@@ -226,18 +227,21 @@ int main(int argc, char *argv[])
     applyZacos9Theme(app, initialPrefs.uiTheme);
 
     if (!initialPrefs.uiThemePrompted) {
-        splash.hide();
+        splash.hideSplash();
         app.setQuitOnLastWindowClosed(false);
         WelcomeThemeDialog welcomeDlg(initialPrefs.uiTheme, systemPrefersDark);
         welcomeDlg.adjustSize();
         centerTopLevelOnScreen(welcomeDlg, launchScreen.data());
+        QTimer::singleShot(0, &welcomeDlg, [&welcomeDlg, launchScreen]() {
+            centerTopLevelOnScreen(welcomeDlg, launchScreen.data());
+        });
         if (welcomeDlg.exec() == QDialog::Accepted)
             initialPrefs.uiTheme = welcomeDlg.selectedTheme();
         app.setQuitOnLastWindowClosed(true);
         initialPrefs.uiThemePrompted = true;
         initialPrefs.save();
         applyZacos9Theme(app, initialPrefs.uiTheme);
-        splash.show();
+        splash.showSplash();
         app.processEvents();
     }
 
@@ -285,6 +289,6 @@ int main(int argc, char *argv[])
     centerTopLevelOnScreen(window, targetScreen);
     window.raise();
     window.activateWindow();
-    QTimer::singleShot(0, &splash, &QWidget::close);
+    QTimer::singleShot(0, &splash, &NetzacSplashScreen::closeSplash);
     return app.exec();
 }

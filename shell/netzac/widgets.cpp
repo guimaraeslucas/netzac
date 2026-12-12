@@ -2,6 +2,7 @@
 
 #include "i18n.h"
 #include "platinum.h"
+#include "waylandsplash.h"
 #include "zacos9theme.h"
 
 #include <QAbstractItemView>
@@ -2681,8 +2682,15 @@ static constexpr int kSplashWidth = 276;
 static constexpr int kSplashHeight = 412;
 
 NetzacSplashScreen::NetzacSplashScreen(QScreen *targetScreen, QWidget *parent)
-    : QWidget(parent, Qt::SplashScreen | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint)
+    : QWidget(
+          parent,
+          Qt::SplashScreen | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
+#if defined(Q_OS_LINUX)
+              | Qt::BypassWindowManagerHint
+#endif
+          )
     , m_targetScreen(targetScreen)
+    , m_waylandSplash(std::make_unique<WaylandLayerSplash>())
 {
     resize(kSplashWidth, kSplashHeight);
     setFixedSize(kSplashWidth, kSplashHeight);
@@ -2690,11 +2698,63 @@ NetzacSplashScreen::NetzacSplashScreen(QScreen *targetScreen, QWidget *parent)
     centerOnScreen(m_targetScreen.data());
     m_timer.setInterval(50);
     connect(&m_timer, &QTimer::timeout, this, &NetzacSplashScreen::advanceFrame);
-    m_timer.start();
+}
+
+NetzacSplashScreen::~NetzacSplashScreen()
+{
+    if (m_waylandSplash)
+        m_waylandSplash->close();
+}
+
+void NetzacSplashScreen::showSplash()
+{
+    QScreen *scr = m_targetScreen.data();
+    if (!scr)
+        scr = QGuiApplication::screenAt(QCursor::pos());
+    if (!scr)
+        scr = QGuiApplication::primaryScreen();
+    m_targetScreen = scr;
+
+    if (m_waylandSplash) {
+        const int scale = qMax(1, qRound(scr ? scr->devicePixelRatio() : 1.0));
+        const bool ok = m_waylandSplash->show(
+            kSplashWidth,
+            kSplashHeight,
+            scale,
+            [this](QPainter &p, int w, int h) { paintSplash(p, w, h); });
+        if (ok) {
+            if (!m_timer.isActive())
+                m_timer.start();
+            return;
+        }
+    }
+
+    show();
+    centerOnScreen(m_targetScreen.data());
+}
+
+void NetzacSplashScreen::hideSplash()
+{
+    m_timer.stop();
+    if (m_waylandSplash && m_waylandSplash->isActive())
+        m_waylandSplash->close();
+    if (isVisible())
+        hide();
+}
+
+void NetzacSplashScreen::closeSplash()
+{
+    m_timer.stop();
+    if (m_waylandSplash && m_waylandSplash->isActive())
+        m_waylandSplash->close();
+    if (isVisible())
+        close();
 }
 
 void NetzacSplashScreen::centerOnScreen(QScreen *targetScreen)
 {
+    if (m_waylandSplash && m_waylandSplash->isActive())
+        return;
     QScreen *scr = targetScreen ? targetScreen : m_targetScreen.data();
     if (!scr)
         scr = QGuiApplication::screenAt(QCursor::pos());
@@ -2717,12 +2777,17 @@ void NetzacSplashScreen::centerOnScreen(QScreen *targetScreen)
         avail.x() + (avail.width() - sz.width()) / 2,
         avail.y() + (avail.height() - sz.height()) / 2);
     move(topLeft);
+    setPlatinumWindowPosition(this, topLeft);
 }
 
 void NetzacSplashScreen::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
     centerOnScreen(m_targetScreen.data());
+    QTimer::singleShot(0, this, [this]() {
+        if (isVisible())
+            centerOnScreen(m_targetScreen.data());
+    });
     if (!m_timer.isActive())
         m_timer.start();
 }
@@ -2736,14 +2801,21 @@ void NetzacSplashScreen::hideEvent(QHideEvent *event)
 void NetzacSplashScreen::advanceFrame()
 {
     m_frame = (m_frame + 1) % 48;
+    if (m_waylandSplash && m_waylandSplash->isActive()) {
+        m_waylandSplash->present([this](QPainter &p, int w, int h) { paintSplash(p, w, h); });
+        return;
+    }
     update();
 }
 
 void NetzacSplashScreen::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter p(this);
-    const int w = width();
-    const int h = height();
+    paintSplash(p, width(), height());
+}
+
+void NetzacSplashScreen::paintSplash(QPainter &p, int w, int h) const
+{
     const int footerH = 48;
     const QRect skyRect(0, 0, w, h - footerH);
 
