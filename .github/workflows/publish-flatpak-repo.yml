@@ -522,7 +522,7 @@ jobs:
 
   verify:
     name: Verify the live Pages remote
-    needs: deploy
+    needs: [deploy, build]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -571,5 +571,6 @@ jobs:
           flatpak list --user --app
           flatpak info --user "$APP_ID"
           app_path=$(flatpak info --user --show-location "$APP_ID")
+          test -n "$VERSION"
           grep -q "version=\"${VERSION}\"" "$app_path/files/share/metainfo/${APP_ID}.metainfo.xml"
           echo "Verified: $APP_ID ($VERSION) installs from $flatpakrepo_url"
