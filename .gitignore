@@ -14,6 +14,12 @@
 aqtinstall.log
 
 # Flatpak OSTree repo publishing (publish-flatpak-repo.yml)
+/.flatpak-builder/
+/build-dir/
+/repo/
+/ostree-prev/
+/.git-repo-push/
+/*.flatpak
 /.ostree-repo-x86_64/
 /.ostree-repo-aarch64/
 /combined-repo/

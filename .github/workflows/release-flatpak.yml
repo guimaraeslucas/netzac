@@ -95,6 +95,38 @@ jobs:
           fi
           echo "FLATPAK_RUNTIME_VERSION=$runtime_version" >> "$GITHUB_ENV"
 
+          python3 - "$VERSION" "share/metainfo/br.com.g3pix.netzac.metainfo.xml" <<'PY'
+          import datetime
+          import sys
+          import xml.etree.ElementTree as ET
+
+          version, path = sys.argv[1], sys.argv[2]
+          today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+          tree = ET.parse(path)
+          root = tree.getroot()
+          releases = root.find("releases")
+          if releases is None:
+              releases = ET.Element("releases")
+              cr = root.find("content_rating")
+              if cr is not None:
+                  idx = list(root).index(cr)
+                  root.insert(idx, releases)
+              else:
+                  root.append(releases)
+          existing = list(releases)
+          if not (existing and existing[0].get("version") == version):
+              for elem in existing:
+                  if elem.get("version") == version:
+                      releases.remove(elem)
+              rel = ET.Element("release", {"version": version, "date": today})
+              releases.insert(0, rel)
+          ET.indent(tree, space="  ")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          with open(path, "a", encoding="utf-8") as fh:
+              fh.write("\n")
+          PY
+          grep -q "version=\"${VERSION}\"" "share/metainfo/br.com.g3pix.netzac.metainfo.xml"
+
       - name: Install Flatpak tooling
         run: |
           set -eu
@@ -204,7 +236,7 @@ jobs:
           echo "Flatpak bundle verified: $BUNDLE"
 
       - name: Upload Flatpak artifacts
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: flatpak-${{ matrix.arch }}
           path: |

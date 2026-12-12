@@ -34,17 +34,18 @@ on every install and update.
 
 Workflow: `.github/workflows/publish-flatpak-repo.yml`.
 
-- Trigger: push to `main` that touches the Flatpak manifest or the
-  workflow, version tags (`v*`), or manual run.
+- Trigger: version tags (`v*`), or manual run (`workflow_dispatch`, with an
+  optional `reset_repo` flag to start from an empty OSTree repository).
 - Build: one job per architecture (`x86_64`, `aarch64`). Each job
   restores the previous OSTree repo from the `flatpak-repo` branch,
   builds incrementally into it with `flatpak-builder --repo`, signs
   the commit, and generates static deltas. `--force-clean` cleans
   only the build directory, never the repo.
-- Publish: merges both architectures with `ostree pull-local`,
-  regenerates static deltas and the signed summary, writes
-  `repo/netzac.flatpakrepo`, pushes the merged repo back to the
-  `flatpak-repo` branch, and uploads it as the GitHub Pages artifact.
+- Publish: merges each architecture's own refs cleanly with `ostree pull-local`
+  and `ostree prune --refs-only`, regenerates static deltas and the signed
+  summary, writes `repo/netzac.flatpakrepo`, pushes the merged repo to the
+  `flatpak-repo` orphan branch as a single clean commit, and uploads it as
+  the GitHub Pages artifact.
   The artifact holds a small `index.html` at the site root and the
   repository in a `repo/` directory, because a project site is
   served under `/netzac/`. Publishing the repository at the artifact
@@ -57,12 +58,11 @@ Workflow: `.github/workflows/publish-flatpak-repo.yml`.
   `Listing refs: opendir(refs/remotes): No such file or directory`.
   On the first build there is no repo to restore: the directory stays
   empty so that `flatpak build-export` can create a new OSTree repo.
-- Workflow files: the push to `flatpak-repo` keeps the `.github`
-  directory that it clones from the default branch, so the commit
-  never creates, changes or deletes files under `.github/workflows`.
-  The `GITHUB_TOKEN` cannot push such a commit, and the failure
-  looks like `Permission to <repo>.git denied to
-  github-actions[bot]` (403).
+- `flatpak-repo` branch: maintained as a single-commit orphan branch
+  containing only the merged OSTree repository and `netzac.flatpakrepo`
+  (no source tree or `.github/` history). The publish job force-pushes the
+  freshly pruned snapshot after each release so the branch stays compact
+  while retaining the OSTree commit history inside the repository objects.
 - Deploy: GitHub Pages serves the artifact.
 - Verify: a separate job installs the app from the live Pages URL.
   This proves the remote, the signature and the download work.
@@ -99,8 +99,8 @@ required.
 First, add these two repository secrets in Settings -> Secrets
 and variables -> Actions:
 
-- `FLATPAK_GPG_PRIVATE_KEY`
-- `FLATPAK_GPG_PUBLIC_KEY_B64`
+- `FLATPAK_GPG_PRIVATE_KEY`: ASCII-armored private GPG key (`gpg --export-secret-keys --armor <KEY_ID>`).
+- `FLATPAK_GPG_PUBLIC_KEY_B64`: base64-encoded binary public GPG key (`gpg --export <KEY_ID> | base64 -w0`). Never use a private key here.
 
 Without them the workflow fails fast with a clear error and
 nothing is signed or published.

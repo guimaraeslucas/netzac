@@ -45,11 +45,6 @@ name: Publish Flatpak OSTree repo
 
 on:
   push:
-    branches:
-      - main
-    #paths:
-    #  - packaging/flatpak/br.com.g3pix.netzac.yml
-    #  - .github/workflows/publish-flatpak-repo.yml
     tags:
       - 'v*'
   workflow_dispatch:
@@ -59,6 +54,11 @@ on:
         required: true
         default: '1.0.0'
         type: string
+      reset_repo:
+        description: 'Start from an empty OSTree repo and recreate flatpak-repo as a clean orphan branch'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -89,6 +89,8 @@ jobs:
             runner: ubuntu-latest
           - arch: aarch64
             runner: ubuntu-24.04-arm
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       ARCH: ${{ matrix.arch }}
     steps:
@@ -150,6 +152,38 @@ jobs:
           fi
           echo "FLATPAK_RUNTIME_VERSION=$runtime_version" >> "$GITHUB_ENV"
 
+          python3 - "$VERSION" "share/metainfo/${APP_ID}.metainfo.xml" <<'PY'
+          import datetime
+          import sys
+          import xml.etree.ElementTree as ET
+
+          version, path = sys.argv[1], sys.argv[2]
+          today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+          tree = ET.parse(path)
+          root = tree.getroot()
+          releases = root.find("releases")
+          if releases is None:
+              releases = ET.Element("releases")
+              cr = root.find("content_rating")
+              if cr is not None:
+                  idx = list(root).index(cr)
+                  root.insert(idx, releases)
+              else:
+                  root.append(releases)
+          existing = list(releases)
+          if not (existing and existing[0].get("version") == version):
+              for elem in existing:
+                  if elem.get("version") == version:
+                      releases.remove(elem)
+              rel = ET.Element("release", {"version": version, "date": today})
+              releases.insert(0, rel)
+          ET.indent(tree, space="  ")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          with open(path, "a", encoding="utf-8") as fh:
+              fh.write("\n")
+          PY
+          grep -q "version=\"${VERSION}\"" "share/metainfo/${APP_ID}.metainfo.xml"
+
       - name: Install Flatpak tooling
         run: |
           set -eu
@@ -199,10 +233,17 @@ jobs:
       - name: Restore previous OSTree repo
         env:
           GH_TOKEN: ${{ github.token }}
+          RESET_REPO: ${{ inputs.reset_repo == true }}
         run: |
           set -eu
           prev="$RUNNER_TEMP/previous-repo"
           repo_dir=".ostree-repo-${ARCH}"
+          if [ "$RESET_REPO" = "true" ]; then
+            echo "Reset requested; starting from a fresh empty OSTree repo."
+            rm -rf "$repo_dir"
+            mkdir -p "$repo_dir"
+            exit 0
+          fi
           if git clone --depth 1 --branch flatpak-repo \
               "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
               "$prev" 2>/dev/null; then
@@ -216,15 +257,10 @@ jobs:
             # comparing the new commit with the previous commits.
             cp -a "$prev" "$repo_dir"
             # The clone carries a .git directory: it is not part of the OSTree
-            # repo and it makes the artifact larger. It also blocks the copy
-            # back in the publish job, where .git objects are read-only.
+            # repo and it makes the artifact larger.
             # Git stores objects read-only, so make them writable first.
             chmod -R u+w "$repo_dir/.git" 2>/dev/null || true
             rm -rf "$repo_dir/.git"
-            # The flatpak-repo branch keeps a .github directory, because the
-            # GITHUB_TOKEN cannot push commits that change files under
-            # .github/workflows. It is not part of the OSTree repo, so drop it
-            # here to keep the repo and its artifact clean.
             rm -rf "$repo_dir/.github"
             # Git does not keep empty directories, so a repo restored from
             # the flatpak-repo branch loses refs/remotes and the other empty
@@ -261,13 +297,12 @@ jobs:
             "${RUNNER_TEMP}/netzac-flatpak-build" \
             packaging/flatpak/publish.generated.yml
           flatpak build-update-repo \
-            --generate-static-deltas \
             --gpg-sign="$GPG_KEY_ID" \
             "$REPO_DIR"
           ostree --repo="$REPO_DIR" refs | sort
 
       - name: Upload OSTree repo artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: ostree-repo-${{ matrix.arch }}
           path: .ostree-repo-${{ matrix.arch }}
@@ -321,7 +356,7 @@ jobs:
           gpg --batch --list-keys "$gpg_key_id"
 
       - name: Download per-arch OSTree repos
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v6
         with:
           pattern: ostree-repo-*
           path: repos
@@ -349,21 +384,41 @@ jobs:
             echo "::error::Secret FLATPAK_GPG_PUBLIC_KEY_B64 is not set. Add it in Settings -> Secrets and variables -> Actions. See docs/flatpak-ostree-repo.md."
             exit 1
           fi
-          if ! printf '%s' "$FLATPAK_GPG_PUBLIC_KEY_B64" | base64 -d >/dev/null 2>&1; then
+          if ! printf '%s' "$FLATPAK_GPG_PUBLIC_KEY_B64" | base64 -d > "$RUNNER_TEMP/flatpak-public.gpg" 2>/dev/null; then
             echo "::error::FLATPAK_GPG_PUBLIC_KEY_B64 is not valid base64."
             exit 1
           fi
-          # Start from the x86_64 repo so the merged repo keeps its exact
-          # config, then pull the aarch64 refs into it. Refs differ by
-          # architecture, so the merge cannot conflict.
-          cp -a repos/ostree-repo-x86_64 combined-repo
-          # Older artifacts still contain the .git directory of the branch
-          # clone. Drop it: the merged repo only needs the OSTree data, and a
-          # stray .git would be copied over the clone .git in the push step.
-          # Git stores objects read-only, so make them writable first.
-          chmod -R u+w combined-repo/.git 2>/dev/null || true
-          rm -rf combined-repo/.git
-          ostree --repo=combined-repo pull-local repos/ostree-repo-aarch64
+          if grep -aEq "BEGIN PGP|PRIVATE KEY" "$RUNNER_TEMP/flatpak-public.gpg"; then
+            echo "::error::FLATPAK_GPG_PUBLIC_KEY_B64 must be a base64-encoded binary public key (gpg --export), not armored or a private key."
+            exit 1
+          fi
+          packets=$(gpg --batch --list-packets "$RUNNER_TEMP/flatpak-public.gpg" 2>&1 || true)
+          if printf '%s\n' "$packets" | grep -qi "secret key packet"; then
+            echo "::error::FLATPAK_GPG_PUBLIC_KEY_B64 contains a secret key! Replace it immediately with gpg --export <KEY_ID> | base64 -w0."
+            exit 1
+          fi
+          if ! printf '%s\n' "$packets" | grep -qi "public key packet"; then
+            echo "::error::FLATPAK_GPG_PUBLIC_KEY_B64 does not contain a valid GPG public key packet."
+            exit 1
+          fi
+
+          # Initialize a clean merged repo and pull only each architecture's
+          # own refs so neither build can overwrite the other's ref tips.
+          rm -rf combined-repo
+          ostree --repo=combined-repo init --mode=archive-z2
+          mapfile -t x86_refs < <(ostree --repo=repos/ostree-repo-x86_64 refs | grep -E '/x86_64(/|$)')
+          if [ "${#x86_refs[@]}" -eq 0 ]; then
+            echo "::error::No x86_64 refs found in repos/ostree-repo-x86_64."
+            exit 1
+          fi
+          ostree --repo=combined-repo pull-local --depth=-1 repos/ostree-repo-x86_64 "${x86_refs[@]}"
+          mapfile -t arm_refs < <(ostree --repo=repos/ostree-repo-aarch64 refs | grep -E '/aarch64(/|$)')
+          if [ "${#arm_refs[@]}" -eq 0 ]; then
+            echo "::error::No aarch64 refs found in repos/ostree-repo-aarch64."
+            exit 1
+          fi
+          ostree --repo=combined-repo pull-local --depth=-1 repos/ostree-repo-aarch64 "${arm_refs[@]}"
+          ostree --repo=combined-repo prune --refs-only
           ostree --repo=combined-repo refs | sort
           # Write the remote description without leading indentation: the
           # YAML block scalar would otherwise add spaces to every line, and
@@ -423,56 +478,24 @@ jobs:
           # "Contents: Read and write", stored as FLATPAK_REPO_TOKEN,
           # is used instead when it exists.
           GH_TOKEN: ${{ secrets.FLATPAK_REPO_TOKEN || github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -eu
           work="$RUNNER_TEMP/publish-repo"
-          if ! git clone --depth 1 \
-              "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-              "$work"; then
-            printf '%s\n' \
-              '::error::Cannot clone the repository with the push token.' \
-              '::error::Check the FLATPAK_REPO_TOKEN secret, or remove it to use the automatic token.'
-            exit 1
-          fi
-          # Print the token permission for diagnostics only. The repository
-          # "permissions" field does not always match the rights git gets,
-          # so a wrong guess must not block a working push.
-          if curl -fsSL -H "Authorization: token ${GH_TOKEN}" \
-              "https://api.github.com/repos/${GITHUB_REPOSITORY}" \
-              > "$RUNNER_TEMP/repo-permissions.json"; then
-            grep -o '"push": *[a-z]*' "$RUNNER_TEMP/repo-permissions.json" |
-              head -n 1 |
-              sed 's/^/Token /' || true
-          fi
-          # Base the new commit on the current flatpak-repo tip when the
-          # branch exists, so every run adds a fast-forward commit. On the
-          # first run the default branch is the base, and it also brings the
-          # .github files that must stay untouched.
-          if git -C "$work" fetch --depth 1 origin flatpak-repo 2>/dev/null; then
-            git -C "$work" checkout -B flatpak-repo FETCH_HEAD
-          else
-            git -C "$work" checkout -B flatpak-repo
-          fi
-          # Keep .github. The GITHUB_TOKEN cannot push a commit that
-          # creates, changes or deletes files under .github/workflows, and
-          # a push that deletes them fails with
-          # "Permission to <repo>.git denied to github-actions[bot]".
-          find "$work" -mindepth 1 -maxdepth 1 \
-            ! -name .git ! -name .github -exec rm -rf {} +
+          rm -rf "$work"
+          mkdir -p "$work"
+          git -C "$work" init -b flatpak-repo
+          git -C "$work" remote add origin \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           cp -a combined-repo/. "$work"/
           git -C "$work" config user.name 'github-actions[bot]'
           git -C "$work" config user.email 'github-actions[bot]@users.noreply.github.com'
           git -C "$work" add -A
-          if git -C "$work" diff --cached --quiet; then
-            echo "No changes to the flatpak-repo branch."
-            exit 0
-          fi
-          git -C "$work" commit -m "Publish Flatpak OSTree repo from ${GITHUB_SHA}"
-          if ! git -C "$work" push origin flatpak-repo; then
+          git -C "$work" commit -m "Publish Flatpak OSTree repo v${VERSION} (${GITHUB_SHA})"
+          if ! git -C "$work" push --force origin flatpak-repo; then
             printf '%s\n' \
               '::error::The token cannot push to the flatpak-repo branch.' \
               '::error::Check Settings -> Actions -> General -> Workflow permissions -> "Read and write permissions".' \
-              '::error::If it is already read and write, make sure the pushed commit does not change files under .github/workflows.' \
               '::error::Alternative: create a fine-grained token with "Contents: Read and write" for this repository and store it as the secret FLATPAK_REPO_TOKEN.'
             exit 1
           fi
@@ -507,10 +530,12 @@ jobs:
         run: |
           set -eu
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flatpak
+          sudo apt-get install -y --no-install-recommends flatpak gnupg
           flatpak --version
 
       - name: Wait for the Pages URL, then install from the live remote
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -eu
           flatpakrepo_url="${PAGES_URL}/netzac.flatpakrepo"
@@ -524,6 +549,17 @@ jobs:
           done
           test -s /tmp/netzac.flatpakrepo
           grep -q '^GPGKey=' /tmp/netzac.flatpakrepo
+          sed -n 's/^GPGKey=//p' /tmp/netzac.flatpakrepo | base64 -d > /tmp/netzac-verify.gpg
+          if grep -aEq "BEGIN PGP|PRIVATE KEY" /tmp/netzac-verify.gpg; then
+            echo "::error::Published netzac.flatpakrepo contains armored or private key data."
+            exit 1
+          fi
+          packets=$(gpg --batch --list-packets /tmp/netzac-verify.gpg 2>&1 || true)
+          if printf '%s\n' "$packets" | grep -qi "secret key packet"; then
+            echo "::error::Published netzac.flatpakrepo contains a secret key packet."
+            exit 1
+          fi
+          printf '%s\n' "$packets" | grep -qi "public key packet"
           flatpak remote-add --if-not-exists --user flathub \
             https://flathub.org/repo/flathub.flatpakrepo
           flatpak remote-add --user --if-not-exists netzac "$flatpakrepo_url"
@@ -534,4 +570,6 @@ jobs:
           flatpak install --user -y --noninteractive netzac "$APP_ID"
           flatpak list --user --app
           flatpak info --user "$APP_ID"
-          echo "Verified: $APP_ID installs from $flatpakrepo_url"
+          app_path=$(flatpak info --user --show-location "$APP_ID")
+          grep -q "version=\"${VERSION}\"" "$app_path/files/share/metainfo/${APP_ID}.metainfo.xml"
+          echo "Verified: $APP_ID ($VERSION) installs from $flatpakrepo_url"
