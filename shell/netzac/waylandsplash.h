@@ -1,5 +1,8 @@
 #pragma once
 
+#include <QtGlobal>
+
+#include <cstdint>
 #include <functional>
 
 class QPainter;

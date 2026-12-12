@@ -47,9 +47,9 @@ on:
   push:
     branches:
       - main
-    paths:
-      - packaging/flatpak/br.com.g3pix.netzac.yml
-      - .github/workflows/publish-flatpak-repo.yml
+    #paths:
+    #  - packaging/flatpak/br.com.g3pix.netzac.yml
+    #  - .github/workflows/publish-flatpak-repo.yml
     tags:
       - 'v*'
   workflow_dispatch:
