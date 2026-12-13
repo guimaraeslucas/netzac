@@ -440,7 +440,7 @@ QFont LauncherWindow::sysFont(bool bold) const
 
 QFont LauncherWindow::viewsFont(bool bold) const
 {
-    return selectLauncherFont(QStringLiteral("ZacOS 9 Views"), 8, bold);
+    return selectLauncherFont(QStringLiteral("ZacOS 9 Views"), 9, bold);
 }
 
 QFont LauncherWindow::monoFont() const

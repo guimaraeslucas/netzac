@@ -194,11 +194,11 @@ AboutDialog::AboutDialog(QWidget *parent)
 
     auto *info = new QVBoxLayout();
     auto *title = new QLabel(ztr("Netzac Navigator"), this);
-    title->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
+    title->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12, true));
     auto *versionLbl = new QLabel(
         ztr("Version %1").arg(QStringLiteral(NETZAC_VERSION_DISPLAY)),
         this);
-    versionLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11));
+    versionLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
     const QString repoUrl = QStringLiteral("https://github.com/guimaraeslucas/netzac");
     const QString rawAbout = ztr(
         "Netzac Navigator (ZacOS 9)\n\n"
@@ -225,8 +225,8 @@ AboutDialog::AboutDialog(QWidget *parent)
         }
     });
     info->addWidget(title);
-    info->addWidget(versionLbl);
     info->addWidget(sub);
+    info->addWidget(versionLbl);
     top->addLayout(info, 1);
     lay->addLayout(top);
 
@@ -836,7 +836,7 @@ QWidget *PreferencesDialog::buildAppearancePage()
     auto *embeddedFontsRow = new QHBoxLayout();
     embeddedFontsRow->setContentsMargins(20, 0, 0, 0);
     m_embeddedZacosFontsChk = new QCheckBox(ztr("Use built-in ZacOS 9 font set"), page);
-    m_embeddedZacosFontsChk->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11));
+    m_embeddedZacosFontsChk->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9));
     m_embeddedZacosFontsChk->setChecked(m_prefs.useEmbeddedZacosFonts);
     embeddedFontsRow->addWidget(m_embeddedZacosFontsChk);
     embeddedFontsRow->addStretch(1);

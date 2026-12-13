@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import math
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
@@ -67,7 +68,20 @@ class PfontDef:
     baseline: int = 12
     cap: int = 9
     xheight: int = 6
+    accent_gap: int = 1
     glyphs: List[GlyphDef] = field(default_factory=list)
+    marks: Dict[str, List[str]] = field(default_factory=dict)
+
+
+MARKS = {
+    "0300": "grave",
+    "0301": "acute",
+    "0302": "circumflex",
+    "0303": "tilde",
+    "0308": "diaeresis",
+    "030A": "ring",
+    "0327": "cedilla",
+}
 
 
 @dataclass
@@ -123,32 +137,94 @@ def detect_scale_info(path: Path) -> Tuple[str, int, bool]:
     return "100", 100, False
 
 
+def compose_accents(pfont: PfontDef) -> None:
+    """Compose accented Latin glyphs (0xC0..0x17F) from base glyphs and marks."""
+    by_cp: Dict[int, GlyphDef] = {
+        g.codepoint: g for g in pfont.glyphs if g.codepoint is not None
+    }
+    gap = pfont.accent_gap
+    for cp in range(0xC0, 0x180):
+        if cp in by_cp:
+            continue
+        parts = unicodedata.decomposition(chr(cp)).split()
+        if len(parts) != 2 or parts[1] not in MARKS or MARKS[parts[1]] not in pfont.marks:
+            continue
+        base_cp = int(parts[0], 16)
+        if base_cp == ord("i"):
+            base_cp = 0x0131  # dotless i
+        base = by_cp.get(base_cp)
+        if not base:
+            continue
+        mark = pfont.marks[MARKS[parts[1]]]
+        mw, mh = len(mark[0]), len(mark)
+        ink_cols = [x for r in base.rows for x, c in enumerate(r) if c == "#"]
+        if not ink_cols:
+            continue
+        ink_min, ink_max = min(ink_cols), max(ink_cols)
+        pad = max(0, mw - (ink_max - ink_min + 1))
+        lp, rp = pad // 2, pad - pad // 2
+        padded_rows = ["." * lp + r + "." * rp for r in base.rows]
+        padded_adv = base.advance + pad
+        ink_cols = [x for r in padded_rows for x, c in enumerate(r) if c == "#"]
+        ink_min, ink_max = min(ink_cols), max(ink_cols)
+        mx = (ink_min + ink_max + 1 - mw) // 2
+        mx = max(0, min(mx, padded_adv - mw))
+        rows = {base.top + i: list(r) for i, r in enumerate(padded_rows)}
+        bottom = base.top + len(padded_rows) - 1
+        if MARKS[parts[1]] == "cedilla":
+            y0 = max(1, bottom + 1)
+        else:
+            y0 = base.top - gap - mh
+        for i, r in enumerate(mark):
+            y = y0 + i
+            row = rows.setdefault(y, ["."] * padded_adv)
+            for j, c in enumerate(r):
+                if c == "#":
+                    row[mx + j] = "#"
+        top = min(rows)
+        if top < -pfont.baseline or max(rows) > pfont.height - pfont.baseline - 1:
+            continue
+        out = ["".join(rows.get(y, ["."] * padded_adv)) for y in range(top, max(rows) + 1)]
+        _, gname = resolve_token(f"U+{cp:04X}")
+        composed = GlyphDef(
+            codepoint=cp,
+            glyph_name=gname,
+            advance=padded_adv,
+            top=top,
+            rows=out,
+        )
+        pfont.glyphs.append(composed)
+        by_cp[cp] = composed
+
+
 def parse_pfont(path: Path) -> PfontDef:
     """Parse a .pfont file.
 
     Format: "char C ADVANCE TOP", where TOP is the bitmap row relative to the
     baseline (0 is the row immediately above it) and the following rows go
-    down from TOP. Any command that is not "char" (for example "mark") ends
-    the current glyph, so accent bitmaps are not appended to the previous
-    glyph.
+    down from TOP. Comment lines start with ';'.
     """
     _, rank, _ = detect_scale_info(path)
     pfont = PfontDef(source_path=path, scale_rank=rank, scale=rank / 100.0)
     current: Optional[GlyphDef] = None
+    current_mark: Optional[str] = None
 
     for raw_line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = raw_line.split(";", 1)[0].strip()
-        if not line:
+        line = raw_line.rstrip("\r\n")
+        if not line.strip() or line.lstrip().startswith(";"):
             continue
 
         if set(line).issubset({"#", "."}):
             if current is not None:
                 current.rows.append(line)
+            elif current_mark is not None:
+                pfont.marks.setdefault(current_mark, []).append(line)
             continue
 
         parts = line.split()
         cmd = parts[0]
         current = None
+        current_mark = None
 
         if cmd == "font" and len(parts) >= 2:
             pfont.family_name = " ".join(parts[1:])
@@ -160,6 +236,11 @@ def parse_pfont(path: Path) -> PfontDef:
             pfont.cap = int(parts[1])
         elif cmd == "xheight" and len(parts) >= 2:
             pfont.xheight = int(parts[1])
+        elif cmd == "accent-gap" and len(parts) >= 2:
+            pfont.accent_gap = int(parts[1])
+        elif cmd == "mark" and len(parts) >= 2:
+            current_mark = parts[1]
+            pfont.marks[current_mark] = []
         elif cmd == "char" and len(parts) >= 4:
             token = parts[1]
             advance = int(parts[2])
@@ -174,6 +255,7 @@ def parse_pfont(path: Path) -> PfontDef:
             )
             pfont.glyphs.append(current)
 
+    compose_accents(pfont)
     return pfont
 
 
@@ -487,6 +569,28 @@ def emit_scaled_glyph_outlines(
 
     top = candidate.glyph.top
 
+    if italic and not smooth and not round_corners:
+        for i, row in enumerate(candidate.glyph.rows):
+            y_down = top + i
+            dx = (-y_down) // 2 if y_down <= 0 else -((y_down + 1) // 2)
+            j = 0
+            while j < len(row):
+                if row[j] != "#":
+                    j += 1
+                    continue
+                k = j
+                while k < len(row) and row[k] == "#":
+                    k += 1
+                rectangle(
+                    pen,
+                    (j + dx) * px_units,
+                    (k + dx) * px_units,
+                    (-y_down) * px_units,
+                    (-y_down + 1) * px_units,
+                )
+                j = k
+        return
+
     def vertex_to_xy(vertex: Tuple[int, int]) -> Tuple[float, float]:
         row, col = vertex
         y_down = top + row
@@ -597,8 +701,12 @@ def build_font(
     """
     best_glyphs = select_best_glyphs(pfonts, explicit_round, prefer)
 
-    # Line metrics: use the highest-resolution file as the reference.
-    ref_pf = max(pfonts, key=lambda p: (p.scale_rank, p.height))
+    # Line metrics: use the native file when prefer="native" so ascent/descent
+    # stay exact on the pixel grid (e.g. 900 upem for Views, 1200 for System).
+    if prefer == "native":
+        ref_pf = min(pfonts, key=lambda p: (p.scale_rank, p.height))
+    else:
+        ref_pf = max(pfonts, key=lambda p: (p.scale_rank, p.height))
     ref_height = max(ref_pf.height, 1)
     ref_baseline = ref_pf.baseline
     ref_cap = ref_pf.cap
@@ -904,10 +1012,10 @@ def main() -> None:
     parser.add_argument(
         "--design-size",
         type=float,
-        default=12.0,
+        default=None,
         help=(
             "Nominal design size in px: 12 for System, 9 for Views "
-            "(default: 12)"
+            "(default: auto-detected from font name, else 12)"
         ),
     )
     parser.add_argument(
@@ -1042,6 +1150,12 @@ def main() -> None:
 
     family_name = family_name_from_pfonts(loaded_pfonts)
     base_name = re.sub(r"[^A-Za-z0-9-]", "", family_name.replace(" ", ""))
+    design_size = args.design_size
+    if design_size is None:
+        if "views" in family_name.lower() or any("views-9" in p.name.lower() for p in args.inputs):
+            design_size = 9.0
+        else:
+            design_size = 12.0
     if args.family_name is not None:
         print(
             "[WARNING] --family-name is deprecated and ignored; using the "
@@ -1057,7 +1171,7 @@ def main() -> None:
     units_per_em = (
         args.upm
         if args.upm is not None
-        else max(1, otRound(args.design_size * 100))
+        else max(1, otRound(design_size * 100))
     )
 
     is_collection = output.suffix.lower() == ".ttc"
@@ -1071,7 +1185,7 @@ def main() -> None:
             explicit_round=explicit_round,
             units_per_em=units_per_em,
             round_ratio=round_ratio,
-            design_size=args.design_size,
+            design_size=design_size,
             prefer=prefer,
             smooth=args.smooth,
             smooth_style=args.smooth_style,
@@ -1090,7 +1204,7 @@ def main() -> None:
             explicit_round=explicit_round,
             units_per_em=units_per_em,
             round_ratio=round_ratio,
-            design_size=args.design_size,
+            design_size=design_size,
             prefer=prefer,
             smooth=args.smooth,
             smooth_style=args.smooth_style,
@@ -1122,7 +1236,7 @@ def main() -> None:
                 pf=pf,
                 output_ttf=path,
                 family_name=family_name,
-                design_size=args.design_size,
+                design_size=design_size,
             )
             print(f"[OK] Exact font written to: {path}")
 
@@ -1140,7 +1254,7 @@ def main() -> None:
             explicit_round=explicit_round,
             units_per_em=units_per_em,
             round_ratio=round_ratio,
-            design_size=args.design_size,
+            design_size=design_size,
             prefer=prefer,
             smooth=args.smooth,
             smooth_style=args.smooth_style,

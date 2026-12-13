@@ -1,5 +1,8 @@
 Netzac Navigator 
 ======================
+Legible Built-in ZacOS 9 Fonts - 12/13/2026
+Regenerated the built-in ZacOS 9 Views and System fonts to match ZacOS 9's native pixel grid, making small toolbar, status bar, and label text at size 9 and below crisp and readable on both ZacOS 9 and Windows.
+
 Automatic Updates, Version Display, and Debian Flatpak Launcher - 12/13/2026
 Netzac now displays the active version on the startup loading screen and in the About dialog, checks daily for new releases automatically on Windows and in Flatpak, and ships a lightweight Debian package that installs the official Netzac Flatpak edition while preserving your existing Debian preferences, bookmarks, history, and browser profile.
 
