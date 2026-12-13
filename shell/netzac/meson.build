@@ -1,5 +1,5 @@
 moc_files = qt6.compile_moc(
-  headers: ['adblocker.h', 'calmmode.h', 'hibernation.h', 'preferences.h', 'ptyprocess.h', 'terminalbridge.h', 'widgets.h', 'dialogs.h', 'webview.h', 'netzacwindow.h'],
+  headers: ['adblocker.h', 'calmmode.h', 'hibernation.h', 'preferences.h', 'ptyprocess.h', 'terminalbridge.h', 'updater.h', 'widgets.h', 'dialogs.h', 'webview.h', 'netzacwindow.h'],
   dependencies: qt6_dep,
 )
 
@@ -11,7 +11,6 @@ res_files = qt6.compile_resources(
 netzac_cpp_args = [
   '-DZACOS9_TEXTDOMAIN="' + textdomain + '"',
   '-DZACOS9_LOCALEDIR_DEFAULT="' + localedir + '"',
-  '-DZACOS9_APP_VERSION="' + app_version + '"',
 ]
 netzac_link_args = []
 
@@ -34,6 +33,7 @@ netzac_sources = [
   'platinum.cpp',
   'preferences.cpp',
   'terminalbridge.cpp',
+  'updater.cpp',
   'waylandsplash.cpp',
   'widgets.cpp',
   'zacos9theme.cpp',
@@ -135,6 +135,7 @@ endif
 
 executable('zacos9-netzac',
   netzac_sources,
+  include_directories: root_inc,
   dependencies: netzac_deps,
   cpp_args: netzac_cpp_args,
   link_args: netzac_link_args,

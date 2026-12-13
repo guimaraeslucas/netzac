@@ -1,9 +1,12 @@
+#include "debianmigration.h"
 #include "dialogs.h"
 #include "hibernation.h"
 #include "i18n.h"
+#include "netzac_version.h"
 #include "netzacwindow.h"
 #include "platinum.h"
 #include "preferences.h"
+#include "updater.h"
 #include "widgets.h"
 
 #include <QApplication>
@@ -119,6 +122,10 @@ void centerTopLevelOnScreen(QWidget &widget, QScreen *screen)
 
 int main(int argc, char *argv[])
 {
+#if defined(Q_OS_LINUX)
+    if (QFileInfo::exists(QStringLiteral("/.flatpak-info")))
+        migrateDebianUserDataToFlatpak(true);
+#endif
     const QString configuredLang = NetzacPreferences::configuredUiLanguage();
     initI18n(configuredLang);
 
@@ -183,7 +190,7 @@ int main(int argc, char *argv[])
 
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("Netzac Navigator"));
-    app.setApplicationVersion(QStringLiteral(ZACOS9_APP_VERSION));
+    app.setApplicationVersion(QStringLiteral(NETZAC_VERSION));
     // Flatpak exports the desktop file and icon under the application ID.
     const QString desktopFileName = qEnvironmentVariableIsEmpty("FLATPAK_ID")
         ? QStringLiteral("netzac")
@@ -290,5 +297,24 @@ int main(int argc, char *argv[])
     window.raise();
     window.activateWindow();
     QTimer::singleShot(0, &splash, &NetzacSplashScreen::closeSplash);
+
+#if defined(Q_OS_WIN)
+    QObject::connect(
+        UpdateManager::instance(),
+        &UpdateManager::updateAvailable,
+        &window,
+        [&window](const UpdateInfo &info) {
+            QWidget *parentWin = QApplication::activeWindow();
+            if (!parentWin)
+                parentWin = &window;
+            UpdateAvailableDialog prompt(info, parentWin);
+            if (prompt.exec() == QDialog::Accepted) {
+                auto *dlDlg = new UpdateDownloadDialog(UpdateManager::instance(), info, parentWin);
+                dlDlg->open();
+            }
+        });
+#endif
+    UpdateManager::instance()->start();
+
     return app.exec();
 }

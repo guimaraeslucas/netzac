@@ -1,6 +1,7 @@
 #pragma once
 
 #include "preferences.h"
+#include "updater.h"
 
 #include <QDialog>
 #include <QElapsedTimer>
@@ -480,3 +481,36 @@ private:
     QPushButton *m_cancelBtn = nullptr;
 };
 #endif
+
+class UpdateAvailableDialog : public PlatinumDialog {
+    Q_OBJECT
+
+public:
+    explicit UpdateAvailableDialog(const UpdateInfo &info, QWidget *parent = nullptr);
+};
+
+class UpdateDownloadDialog : public PlatinumDialog {
+    Q_OBJECT
+
+public:
+    UpdateDownloadDialog(UpdateManager *manager, const UpdateInfo &info, QWidget *parent = nullptr);
+
+public slots:
+    void reject() override;
+
+private:
+    void onProgress(qint64 received, qint64 total);
+    void onDownloadFinished(const QString &filePath);
+    void onDownloadFailed(const QString &error);
+    void onInstallClicked();
+
+    UpdateManager *m_manager = nullptr;
+    QLabel *m_statusLbl = nullptr;
+    PlatinumProgressBar *m_progressBar = nullptr;
+    QLabel *m_bytesLbl = nullptr;
+    QPushButton *m_installBtn = nullptr;
+    QPushButton *m_cancelCloseBtn = nullptr;
+    QString m_downloadedFile;
+    bool m_readyToInstall = false;
+    bool m_finished = false;
+};

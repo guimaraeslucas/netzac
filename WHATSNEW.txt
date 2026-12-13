@@ -1,6 +1,7 @@
 Netzac Navigator 
 ======================
-
+Automatic Updates, Version Display, and Debian Flatpak Launcher - 12/13/2026
+Netzac now displays the active version on the startup loading screen and in the About dialog, checks daily for new releases automatically on Windows and in Flatpak, and ships a lightweight Debian package that installs the official Netzac Flatpak edition while preserving your existing Debian preferences, bookmarks, history, and browser profile.
 
 Improved ZacOS 9 Flatpak & Splash Integration - 12/12/2026
 The Flatpak version now displays Netzac's full menus in the ZacOS 9 global menu bar and opens the integrated terminal in your default host shell such as Bash, while the startup loading screen now opens frameless and centered on ZacOS 9 in both the Debian package and Flatpak.
@@ -25,7 +26,6 @@ Netzac now registers itself with Windows Default Apps automatically and guides y
 
 What's New Window
 Stay informed about newly added features and improvements whenever you update Netzac to a newer version.
-
 
 Fixed Google Login
 Bug fixes and improvements to the Google login flow

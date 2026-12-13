@@ -3,6 +3,7 @@
 #include "adblocker.h"
 #include "bookmarks.h"
 #include "i18n.h"
+#include "netzac_version.h"
 #include "netzacwindow.h"
 #include "platinum.h"
 #include "widgets.h"
@@ -178,7 +179,7 @@ AboutDialog::AboutDialog(QWidget *parent)
     : PlatinumDialog(parent)
 {
     setWindowTitle(ztr("About Netzac"));
-    setFixedSize(460, 310);
+    setFixedSize(460, 330);
 
     auto *lay = new QVBoxLayout(this);
     lay->setContentsMargins(14, 14, 14, 12);
@@ -193,7 +194,11 @@ AboutDialog::AboutDialog(QWidget *parent)
 
     auto *info = new QVBoxLayout();
     auto *title = new QLabel(ztr("Netzac Navigator"), this);
-    title->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12, true));
+    title->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
+    auto *versionLbl = new QLabel(
+        ztr("Version %1").arg(QStringLiteral(NETZAC_VERSION_DISPLAY)),
+        this);
+    versionLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11));
     const QString repoUrl = QStringLiteral("https://github.com/guimaraeslucas/netzac");
     const QString rawAbout = ztr(
         "Netzac Navigator (ZacOS 9)\n\n"
@@ -220,6 +225,7 @@ AboutDialog::AboutDialog(QWidget *parent)
         }
     });
     info->addWidget(title);
+    info->addWidget(versionLbl);
     info->addWidget(sub);
     top->addLayout(info, 1);
     lay->addLayout(top);
@@ -4588,3 +4594,226 @@ void WebAuthDialog::updateForState(QWebEngineWebAuthUxRequest::WebAuthUxState st
     }
 }
 #endif
+
+namespace {
+
+QString formatUpdateByteCount(qint64 bytes)
+{
+    if (bytes < 0)
+        return ztr("Unknown");
+    if (bytes < 1024)
+        return ztr("%1 B").arg(bytes);
+    const double kb = double(bytes) / 1024.0;
+    if (kb < 1024.0)
+        return ztr("%1 KB").arg(QString::number(kb, 'f', 1));
+    const double mb = kb / 1024.0;
+    return ztr("%1 MB").arg(QString::number(mb, 'f', 1));
+}
+
+}  // namespace
+
+UpdateAvailableDialog::UpdateAvailableDialog(const UpdateInfo &info, QWidget *parent)
+    : PlatinumDialog(parent)
+{
+    setWindowTitle(ztr("Software Update"));
+    setMinimumWidth(440);
+
+    auto *lay = new QVBoxLayout(this);
+    lay->setContentsMargins(14, 14, 14, 12);
+    lay->setSpacing(10);
+
+    auto *top = new QHBoxLayout();
+    top->setSpacing(12);
+    auto *iconLbl = new QLabel(this);
+    iconLbl->setPixmap(makeAlertIcon(QStringLiteral("info"), 32));
+    iconLbl->setFixedSize(32, 32);
+    top->addWidget(iconLbl, 0, Qt::AlignTop);
+
+    auto *textCol = new QVBoxLayout();
+    textCol->setSpacing(6);
+
+    auto *headingLbl = new QLabel(
+        ztr("A new version of Netzac Navigator is available."),
+        this);
+    headingLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
+    headingLbl->setWordWrap(true);
+    textCol->addWidget(headingLbl);
+
+    auto *bodyLbl = new QLabel(
+        ztr("Netzac %1 is ready to download. You are currently running %2.")
+            .arg(info.versionDisplay, QStringLiteral(NETZAC_VERSION_DISPLAY)),
+        this);
+    bodyLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11));
+    bodyLbl->setWordWrap(true);
+    textCol->addWidget(bodyLbl);
+
+    QString metaText = ztr("Installer: %1").arg(info.installerName);
+    if (info.installerSize > 0)
+        metaText += QStringLiteral("  (%1)").arg(formatUpdateByteCount(info.installerSize));
+    auto *metaLbl = new QLabel(metaText, this);
+    metaLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 8));
+    metaLbl->setWordWrap(true);
+    textCol->addWidget(metaLbl);
+
+    top->addLayout(textCol, 1);
+    lay->addLayout(top);
+
+    auto *sep = new QFrame(this);
+    sep->setFrameShape(QFrame::HLine);
+    sep->setFrameShadow(QFrame::Sunken);
+    lay->addWidget(sep);
+
+    auto *btnRow = new QHBoxLayout();
+    btnRow->addStretch(1);
+    QPushButton *laterBtn = makeDialogButton(ztr("Remind Me Later"), false, this);
+    connect(laterBtn, &QPushButton::clicked, this, &QDialog::reject);
+    QPushButton *updateBtn = makeDialogButton(ztr("Download and Update"), true, this);
+    connect(updateBtn, &QPushButton::clicked, this, &QDialog::accept);
+    btnRow->addWidget(laterBtn);
+    btnRow->addWidget(updateBtn);
+    lay->addLayout(btnRow);
+
+    adjustSize();
+}
+
+UpdateDownloadDialog::UpdateDownloadDialog(
+    UpdateManager *manager,
+    const UpdateInfo &info,
+    QWidget *parent)
+    : PlatinumDialog(parent)
+    , m_manager(manager)
+{
+    setWindowTitle(ztr("Downloading Update"));
+    setMinimumWidth(440);
+    setAttribute(Qt::WA_DeleteOnClose, true);
+
+    auto *lay = new QVBoxLayout(this);
+    lay->setContentsMargins(14, 14, 14, 12);
+    lay->setSpacing(10);
+
+    auto *top = new QHBoxLayout();
+    top->setSpacing(12);
+    auto *iconLbl = new QLabel(this);
+    iconLbl->setPixmap(makeAlertIcon(QStringLiteral("info"), 32));
+    iconLbl->setFixedSize(32, 32);
+    top->addWidget(iconLbl, 0, Qt::AlignTop);
+
+    auto *col = new QVBoxLayout();
+    col->setSpacing(6);
+
+    auto *titleLbl = new QLabel(
+        ztr("Downloading Netzac Navigator %1").arg(info.versionDisplay),
+        this);
+    titleLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
+    titleLbl->setWordWrap(true);
+    col->addWidget(titleLbl);
+
+    m_statusLbl = new QLabel(ztr("Connecting to GitHub Releases..."), this);
+    m_statusLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11));
+    m_statusLbl->setWordWrap(true);
+    col->addWidget(m_statusLbl);
+
+    m_progressBar = new PlatinumProgressBar(this);
+    m_progressBar->setRange(0, 100);
+    m_progressBar->setIndeterminate(true);
+    col->addWidget(m_progressBar);
+
+    m_bytesLbl = new QLabel(ztr("Preparing download..."), this);
+    m_bytesLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 8));
+    col->addWidget(m_bytesLbl);
+
+    top->addLayout(col, 1);
+    lay->addLayout(top);
+
+    auto *btnRow = new QHBoxLayout();
+    btnRow->addStretch(1);
+    m_installBtn = makeDialogButton(ztr("Install Now"), true, this);
+    m_installBtn->hide();
+    connect(m_installBtn, &QPushButton::clicked, this, &UpdateDownloadDialog::onInstallClicked);
+    m_cancelCloseBtn = makeDialogButton(ztr("Cancel"), false, this);
+    connect(m_cancelCloseBtn, &QPushButton::clicked, this, &UpdateDownloadDialog::reject);
+    btnRow->addWidget(m_installBtn);
+    btnRow->addWidget(m_cancelCloseBtn);
+    lay->addLayout(btnRow);
+
+    if (m_manager) {
+        connect(m_manager, &UpdateManager::downloadProgress, this, &UpdateDownloadDialog::onProgress);
+        connect(m_manager, &UpdateManager::downloadStatusChanged, this, [this](const QString &status) {
+            if (m_statusLbl)
+                m_statusLbl->setText(status);
+        });
+        connect(m_manager, &UpdateManager::downloadFinished, this, &UpdateDownloadDialog::onDownloadFinished);
+        connect(m_manager, &UpdateManager::downloadFailed, this, &UpdateDownloadDialog::onDownloadFailed);
+        m_manager->startDownload(info);
+    }
+
+    adjustSize();
+}
+
+void UpdateDownloadDialog::onProgress(qint64 received, qint64 total)
+{
+    if (total > 0) {
+        const int pct = qBound(0, int((received * 100) / total), 100);
+        m_progressBar->setIndeterminate(false);
+        m_progressBar->setValue(pct);
+        m_bytesLbl->setText(
+            ztr("%1 of %2 (%3%)")
+                .arg(formatUpdateByteCount(received), formatUpdateByteCount(total))
+                .arg(pct));
+    } else {
+        m_progressBar->setIndeterminate(true);
+        m_bytesLbl->setText(ztr("%1 downloaded").arg(formatUpdateByteCount(received)));
+    }
+}
+
+void UpdateDownloadDialog::onDownloadFinished(const QString &filePath)
+{
+    m_finished = true;
+    m_readyToInstall = true;
+    m_downloadedFile = filePath;
+    m_progressBar->setIndeterminate(false);
+    m_progressBar->setValue(100);
+    m_statusLbl->setText(
+        ztr("Download complete. Netzac will close now to launch the installer."));
+    m_bytesLbl->setText(QFileInfo(filePath).fileName());
+    m_installBtn->show();
+    m_installBtn->setDefault(true);
+    m_cancelCloseBtn->setText(ztr("Later"));
+    adjustSize();
+}
+
+void UpdateDownloadDialog::onDownloadFailed(const QString &error)
+{
+    m_finished = true;
+    m_readyToInstall = false;
+    m_progressBar->setIndeterminate(false);
+    m_progressBar->setValue(0);
+    m_statusLbl->setText(ztr("Update download failed: %1").arg(error));
+    m_bytesLbl->clear();
+    m_cancelCloseBtn->setText(ztr("Close"));
+    adjustSize();
+}
+
+void UpdateDownloadDialog::onInstallClicked()
+{
+    if (!m_readyToInstall || m_downloadedFile.isEmpty())
+        return;
+    QString err;
+    if (!UpdateManager::launchWindowsInstallerAndQuit(m_downloadedFile, &err)) {
+        PlatinumAlertDialog(
+            ztr("Update Error"),
+            err.isEmpty() ? ztr("Could not start the installer.") : err,
+            QStringLiteral("warning"),
+            this)
+            .exec();
+        return;
+    }
+    accept();
+}
+
+void UpdateDownloadDialog::reject()
+{
+    if (!m_finished && m_manager)
+        m_manager->cancelDownload();
+    PlatinumDialog::reject();
+}

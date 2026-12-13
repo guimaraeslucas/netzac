@@ -1,0 +1,56 @@
+#!/bin/sh
+set -e
+
+APP_ID="br.com.g3pix.netzac"
+REMOTE_NAME="netzac"
+
+case "$1" in
+  remove|purge)
+    if command -v flatpak >/dev/null 2>&1; then
+      # 1. System-wide Flatpak cleanup
+      if flatpak info --system "$APP_ID" >/dev/null 2>&1; then
+        flatpak uninstall --system -y --noninteractive "$APP_ID" || true
+      fi
+      if [ "$1" = "purge" ]; then
+        if flatpak remote-list --system --columns=name 2>/dev/null | grep -Fxq "$REMOTE_NAME"; then
+          flatpak remote-delete --system --force "$REMOTE_NAME" || true
+        fi
+      fi
+
+      # 2. Per-user Flatpak cleanup for local user accounts (UID >= 1000)
+      while IFS=: read -r username _ uid _ _ home _; do
+        case "$uid" in
+          ''|*[!0-9]*) continue ;;
+        esac
+        if [ "$uid" -lt 1000 ] || [ "$uid" -ge 65534 ]; then
+          continue
+        fi
+        if [ -z "$home" ] || [ ! -d "$home/.local/share/flatpak" ]; then
+          continue
+        fi
+        su -s /bin/sh "$username" -c \
+          "flatpak info --user '$APP_ID' >/dev/null 2>&1 && flatpak uninstall --user -y --noninteractive '$APP_ID'" || true
+        if [ "$1" = "purge" ]; then
+          su -s /bin/sh "$username" -c \
+            "flatpak remote-list --user --columns=name 2>/dev/null | grep -Fxq '$REMOTE_NAME' && flatpak remote-delete --user --force '$REMOTE_NAME'" || true
+        fi
+      done < /etc/passwd
+    fi
+
+    if [ "$1" = "purge" ]; then
+      while IFS=: read -r _ _ uid _ _ home _; do
+        case "$uid" in
+          ''|*[!0-9]*) continue ;;
+        esac
+        if [ "$uid" -lt 1000 ] || [ "$uid" -ge 65534 ] || [ -z "$home" ]; then
+          continue
+        fi
+        rm -f "$home/.config/NetZac/deb-bootstrapper.conf" || true
+      done < /etc/passwd
+    fi
+    ;;
+  upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+    ;;
+esac
+
+exit 0

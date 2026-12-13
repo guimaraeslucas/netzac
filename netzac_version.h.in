@@ -1,0 +1,16 @@
+#pragma once
+
+#define NETZAC_VERSION "@NETZAC_VERSION@"
+#define NETZAC_VERSION_DISPLAY "v@NETZAC_VERSION@"
+#ifndef ZACOS9_APP_VERSION
+#define ZACOS9_APP_VERSION NETZAC_VERSION
+#endif
+
+#define NETZAC_GITHUB_OWNER "guimaraeslucas"
+#define NETZAC_GITHUB_REPO "netzac"
+#define NETZAC_FLATPAK_APP_ID "br.com.g3pix.netzac"
+#define NETZAC_FLATPAK_REPO_NAME "netzac"
+#define NETZAC_FLATPAK_REPO_URL "https://guimaraeslucas.github.io/netzac/repo/netzac.flatpakrepo"
+#define NETZAC_FLATHUB_REPO_URL "https://flathub.org/repo/flathub.flatpakrepo"
+#define NETZAC_DEB_VERSION_HOST_PATH "/usr/share/netzac/deb-version"
+#define NETZAC_DEB_VERSION_FLATPAK_PATH "/run/host/usr/share/netzac/deb-version"

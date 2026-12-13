@@ -2472,3 +2472,323 @@ msgstr "\"%1\" adicionado à barra lateral de sites"
 #: shell/netzac/netzacwindow.cpp
 msgid "Close Other Tabs"
 msgstr "Fechar outras abas"
+
+#: shell/netzac/dialogs.cpp
+msgid "%1 B"
+msgstr "%1 B"
+
+#: shell/netzac/dialogs.cpp
+msgid "%1 KB"
+msgstr "%1 KB"
+
+#: shell/netzac/dialogs.cpp
+msgid "%1 MB"
+msgstr "%1 MB"
+
+#: shell/netzac/dialogs.cpp
+msgid "%1 downloaded"
+msgstr "%1 baixados"
+
+#: shell/netzac/dialogs.cpp
+msgid "%1 of %2 (%3%)"
+msgstr "%1 de %2 (%3%)"
+
+#: shell/netzac/dialogs.cpp
+msgid "A new version of Netzac Navigator is available."
+msgstr "Uma nova versão do Netzac Navigator está disponível."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "A newer Debian package was installed. Syncing your Netzac Flatpak installation before launching..."
+msgstr "Um pacote Debian mais recente foi instalado. Sincronizando sua instalação Flatpak do Netzac antes de iniciar..."
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Administrator authorization was cancelled or could not be completed (exit code %1)."
+msgstr "A autorização de administrador foi cancelada ou não pôde ser concluída (código de saída %1)."
+
+#: shell/netzac/dialogs.cpp
+msgid "Connecting to GitHub Releases..."
+msgstr "Conectando ao GitHub Releases..."
+
+#: shell/netzac/updater.cpp
+msgid "Could not download checksum file: %1"
+msgstr "Não foi possível baixar o arquivo de soma de verificação: %1"
+
+#: shell/netzac/updater.cpp
+msgid "Could not finalize downloaded installer file."
+msgstr "Não foi possível finalizar o arquivo do instalador baixado."
+
+#: shell/netzac/updater.cpp
+msgid "Could not locate the temporary downloads folder."
+msgstr "Não foi possível localizar a pasta temporária de downloads."
+
+#: shell/netzac/updater.cpp
+msgid "Could not open downloaded installer for verification."
+msgstr "Não foi possível abrir o instalador baixado para verificação."
+
+#: shell/netzac/dialogs.cpp
+msgid "Could not start the installer."
+msgstr "Não foi possível iniciar o instalador."
+
+#: shell/netzac/updater.cpp
+msgid "Could not write to temporary file: %1"
+msgstr "Não foi possível gravar no arquivo temporário: %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Download and Update"
+msgstr "Baixar e atualizar"
+
+#: shell/netzac/dialogs.cpp
+msgid "Download complete. Netzac will close now to launch the installer."
+msgstr "Download concluído. O Netzac será fechado agora para iniciar o instalador."
+
+#: shell/netzac/updater.cpp
+msgid "Downloaded installer file is empty."
+msgstr "O arquivo do instalador baixado está vazio."
+
+#: shell/netzac/updater.cpp
+msgid "Downloaded installer file is missing or empty."
+msgstr "O arquivo do instalador baixado está ausente ou vazio."
+
+#: shell/netzac/updater.cpp
+msgid "Downloading %1..."
+msgstr "Baixando %1..."
+
+#: shell/netzac/dialogs.cpp
+msgid "Downloading Netzac Navigator %1"
+msgstr "Baixando Netzac Navigator %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Downloading Update"
+msgstr "Baixando atualização"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Downloading and installing Netzac Navigator..."
+msgstr "Baixando e instalando o Netzac Navigator..."
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Downloading and installing Qt 6 WebEngine runtime..."
+msgstr "Baixando e instalando o runtime Qt 6 WebEngine..."
+
+#: shell/netzac/updater.cpp
+msgid "Failed reading installer during checksum verification."
+msgstr "Falha ao ler o instalador durante a verificação da soma de verificação."
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Failed to allocate a pseudo-terminal: %1"
+msgstr "Falha ao alocar um pseudoterminal: %1"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Failed to start installer process: %1"
+msgstr "Falha ao iniciar o processo do instalador: %1"
+
+#: shell/netzac/updater.cpp
+msgid "Failed writing installer to disk: %1"
+msgstr "Falha ao gravar o instalador no disco: %1"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Flatpak exited with code %1. Check your network connection and try again."
+msgstr "O Flatpak encerrou com o código %1. Verifique sua conexão de rede e tente novamente."
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Flatpak exited with code %1: %2"
+msgstr "O Flatpak encerrou com o código %1: %2"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Flatpak is not installed on this system. Please install the 'flatpak' package and try again."
+msgstr "O Flatpak não está instalado neste sistema. Instale o pacote 'flatpak' e tente novamente."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Hide Details"
+msgstr "Ocultar detalhes"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Install & Launch"
+msgstr "Instalar e iniciar"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Install Netzac Navigator"
+msgstr "Instalar Netzac Navigator"
+
+#: shell/netzac/dialogs.cpp
+msgid "Install Now"
+msgstr "Instalar agora"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Installation could not be completed."
+msgstr "Não foi possível concluir a instalação."
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Installation was cancelled."
+msgstr "A instalação foi cancelada."
+
+#: shell/netzac/updater.cpp
+msgid "Installer SHA-256 verification failed."
+msgstr "Falha na verificação SHA-256 do instalador."
+
+#: shell/netzac/dialogs.cpp
+msgid "Installer: %1"
+msgstr "Instalador: %1"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Installing..."
+msgstr "Instalando..."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Installs for all users on this computer (--system). Prompts once for an administrator password."
+msgstr "Instala para todos os usuários deste computador (--system). Solicita a senha de administrador uma única vez."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Installs only for your user account (--user). No administrator password is required."
+msgstr "Instala apenas para a sua conta de usuário (--user). Nenhuma senha de administrador é necessária."
+
+#: shell/netzac/updater.cpp
+msgid "Invalid update metadata received."
+msgstr "Metadados de atualização inválidos recebidos."
+
+#: shell/netzac/dialogs.cpp
+msgid "Later"
+msgstr "Mais tarde"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Launch"
+msgstr "Iniciar"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Launch Current"
+msgstr "Iniciar atual"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Launching Netzac Navigator..."
+msgstr "Iniciando o Netzac Navigator..."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Local User (Recommended)"
+msgstr "Usuário local (Recomendado)"
+
+#: shell/netzac/dialogs.cpp
+msgid "Netzac %1 is ready to download. You are currently running %2."
+msgstr "O Netzac %1 está pronto para download. Você está usando atualmente %2."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Netzac Navigator Setup"
+msgstr "Instalação do Netzac Navigator"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Netzac does not monitor user browsing and is built to guarantee a safe, private experience."
+msgstr "O Netzac não monitora a navegação do usuário e foi desenvolvido para garantir uma experiência segura e privada."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Netzac installed successfully, but failed to launch."
+msgstr "O Netzac foi instalado com sucesso, mas falhou ao iniciar."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Netzac requires the latest Qt6 WebEngine. To avoid compatibility issues with Debian Trixie, starting from v1.0.18 Netzac runs as a Flatpak package."
+msgstr "O Netzac requer o Qt6 WebEngine mais recente. Para evitar problemas de compatibilidade com o Debian Trixie, a partir da v1.0.18 o Netzac é executado como pacote Flatpak."
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "PolicyKit (pkexec) was not found. Choose Local User installation or install policykit-1."
+msgstr "PolicyKit (pkexec) não foi encontrado. Escolha a instalação para usuário local ou instale o policykit-1."
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Preparing Flatpak repositories..."
+msgstr "Preparando os repositórios Flatpak..."
+
+#: shell/netzac/dialogs.cpp
+msgid "Preparing download..."
+msgstr "Preparando o download..."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Ready to install Netzac Navigator."
+msgstr "Pronto para instalar o Netzac Navigator."
+
+#: shell/netzac/updater.cpp
+msgid "Release checksum file has an unexpected format."
+msgstr "O arquivo de soma de verificação da versão tem um formato inesperado."
+
+#: shell/netzac/dialogs.cpp
+msgid "Remind Me Later"
+msgstr "Lembrar mais tarde"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Requesting administrator permission..."
+msgstr "Solicitando permissão de administrador..."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Show Details"
+msgstr "Mostrar detalhes"
+
+#: shell/netzac/dialogs.cpp
+msgid "Software Update"
+msgstr "Atualização de software"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Starting Flatpak update..."
+msgstr "Iniciando atualização do Flatpak..."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "System-Wide (All Users)"
+msgstr "Todo o sistema (Todos os usuários)"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "The Debian Flatpak bootstrapper requires Linux."
+msgstr "O inicializador Debian Flatpak requer Linux."
+
+#: shell/netzac/updater.cpp
+msgid "The installer file could not be found."
+msgstr "O arquivo do instalador não foi encontrado."
+
+#: shell/netzac/updater.cpp
+msgid "The update installer URL is invalid."
+msgstr "O URL do instalador de atualização é inválido."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "This setup adds the official Netzac Flatpak repository and downloads Netzac Navigator automatically."
+msgstr "Esta instalação adiciona o repositório oficial Flatpak do Netzac e baixa o Netzac Navigator automaticamente."
+
+#: shell/netzac/dialogs.cpp
+msgid "Update Error"
+msgstr "Erro de atualização"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Update could not be completed."
+msgstr "Não foi possível concluir a atualização."
+
+#: shell/netzac/updater.cpp
+msgid "Update download cancelled."
+msgstr "Download da atualização cancelado."
+
+#: shell/netzac/dialogs.cpp
+msgid "Update download failed: %1"
+msgstr "Falha ao baixar a atualização: %1"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Updating Netzac Navigator"
+msgstr "Atualizando o Netzac Navigator"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Updating Netzac Navigator..."
+msgstr "Atualizando o Netzac Navigator..."
+
+#: shell/netzac/updater.cpp
+msgid "Verifying SHA-256 checksum..."
+msgstr "Verificando soma de verificação SHA-256..."
+
+#: shell/netzac/dialogs.cpp shell/netzac/widgets.cpp
+msgid "Version %1"
+msgstr "Versão %1"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Version %1 — ZacOS 9 / Debian Trixie Edition"
+msgstr "Versão %1 — Edição ZacOS 9 / Debian Trixie"
+
+#: shell/netzac/updater.cpp
+msgid "Windows could not launch the installer (error code %1)."
+msgstr "O Windows não conseguiu iniciar o instalador (código de erro %1)."
+
+#: shell/netzac/updater.cpp
+msgid "Windows installer handoff is only supported on Windows."
+msgstr "A transferência para o instalador do Windows só é compatível com o Windows."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Migrating existing Netzac settings..."
+msgstr "Migrando as configurações existentes do Netzac..."

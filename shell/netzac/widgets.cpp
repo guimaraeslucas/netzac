@@ -1,6 +1,7 @@
 #include "widgets.h"
 
 #include "i18n.h"
+#include "netzac_version.h"
 #include "platinum.h"
 #include "waylandsplash.h"
 #include "zacos9theme.h"
@@ -2816,7 +2817,7 @@ void NetzacSplashScreen::paintEvent(QPaintEvent * /*event*/)
 
 void NetzacSplashScreen::paintSplash(QPainter &p, int w, int h) const
 {
-    const int footerH = 48;
+    const int footerH = 58;
     const QRect skyRect(0, 0, w, h - footerH);
 
     // 1. Classic cosmic teal gradient sky
@@ -2977,23 +2978,29 @@ void NetzacSplashScreen::paintSplash(QPainter &p, int w, int h) const
     p.setPen(QColor(QStringLiteral("#ffffff")));
     p.drawText(line2Rect, Qt::AlignCenter, QStringLiteral("Navigator"));
 
-    // 7. Bottom solid black strip with copyright
+    // 7. Bottom solid black strip with copyright and version
     const QRect footerRect(0, h - footerH, w, footerH);
     p.fillRect(footerRect, QColor(QStringLiteral("#000000")));
     p.setPen(QColor(QStringLiteral("#2c747c")));
     p.drawLine(0, footerRect.top(), w - 1, footerRect.top());
 
-    p.setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 10));
+    p.setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9));
     p.setPen(QColor(QStringLiteral("#d0dcde")));
     p.drawText(
-        footerRect.adjusted(10, 6, -10, -24),
+        footerRect.adjusted(10, 5, -10, -37),
         Qt::AlignCenter,
         QStringLiteral("Copyright \u00A9 2026 Lucas Guimar\u00E3es"));
     p.setPen(QColor(QStringLiteral("#90aeb2")));
     p.drawText(
-        footerRect.adjusted(10, 22, -10, -6),
+        footerRect.adjusted(10, 21, -10, -21),
         Qt::AlignCenter,
         QStringLiteral("Netzac Navigator \u2014 ZacOS 9 Platinum Edition"));
+    p.setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 8, true));
+    p.setPen(QColor(QStringLiteral("#d8f4f6")));
+    p.drawText(
+        footerRect.adjusted(10, 38, -10, -5),
+        Qt::AlignCenter,
+        ztr("Version %1").arg(QStringLiteral(NETZAC_VERSION_DISPLAY)));
 
     // 8. Outer crisp 1px border
     p.setPen(QColor(QStringLiteral("#000000")));

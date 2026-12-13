@@ -4,3 +4,5 @@ option('app_version', type: 'string', value: '',
   description: 'Override application version embedded in the binary and Windows VERSIONINFO')
 option('flatpak', type: 'boolean', value: false,
   description: 'Install Flatpak-only metadata (AppStream metainfo)')
+option('deb_launcher_only', type: 'boolean', value: false,
+  description: 'Build only the lightweight Debian Flatpak bootstrapper without Qt WebEngine')

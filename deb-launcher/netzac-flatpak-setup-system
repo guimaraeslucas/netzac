@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+ACTION="${1:-install}"
+APP_ID="br.com.g3pix.netzac"
+REMOTE_NAME="netzac"
+REMOTE_URL="https://guimaraeslucas.github.io/netzac/repo/netzac.flatpakrepo"
+FLATHUB_URL="https://flathub.org/repo/flathub.flatpakrepo"
+
+export LC_ALL=C
+
+case "$ACTION" in
+  install)
+    printf '[NETZAC_STAGE] Adding Flathub runtime repository...\n'
+    flatpak remote-add --system --if-not-exists flathub "$FLATHUB_URL"
+    printf '[NETZAC_STAGE] Adding official Netzac Flatpak repository...\n'
+    flatpak remote-add --system --if-not-exists "$REMOTE_NAME" "$REMOTE_URL"
+    printf '[NETZAC_STAGE] Downloading and installing Netzac Navigator...\n'
+    exec flatpak install --system -y --noninteractive "$REMOTE_NAME" "$APP_ID"
+    ;;
+  update)
+    printf '[NETZAC_STAGE] Updating Netzac Navigator...\n'
+    exec flatpak update --system -y --noninteractive "$APP_ID"
+    ;;
+  *)
+    printf 'Usage: %s [install|update]\n' "$0" >&2
+    exit 2
+    ;;
+esac

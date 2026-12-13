@@ -1,0 +1,9 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource prefix="/netzac-launcher">
+  <file alias="netzac.svg">../share/icons/hicolor/scalable/apps/netzac.svg</file>
+  <file alias="fonts/ZacOS9System-Regular.ttf">../zacos-fonts/build/ttf/ZacOS9System-Regular.ttf</file>
+  <file alias="fonts/ZacOS9System-Italic.ttf">../zacos-fonts/build/ttf/ZacOS9System-Italic.ttf</file>
+  <file alias="fonts/ZacOS9Views-Regular.ttf">../zacos-fonts/build/ttf/ZacOS9Views-Regular.ttf</file>
+  <file alias="fonts/ZacOS9Views-Italic.ttf">../zacos-fonts/build/ttf/ZacOS9Views-Italic.ttf</file>
+</qresource>
+</RCC>

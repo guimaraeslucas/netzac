@@ -2472,3 +2472,323 @@ msgstr "「%1」をサイトサイドバーに追加しました"
 #: shell/netzac/netzacwindow.cpp
 msgid "Close Other Tabs"
 msgstr "他のタブを閉じる"
+
+#: shell/netzac/dialogs.cpp
+msgid "%1 B"
+msgstr "%1 B"
+
+#: shell/netzac/dialogs.cpp
+msgid "%1 KB"
+msgstr "%1 KB"
+
+#: shell/netzac/dialogs.cpp
+msgid "%1 MB"
+msgstr "%1 MB"
+
+#: shell/netzac/dialogs.cpp
+msgid "%1 downloaded"
+msgstr "%1 ダウンロード済み"
+
+#: shell/netzac/dialogs.cpp
+msgid "%1 of %2 (%3%)"
+msgstr "%1 / %2 (%3%)"
+
+#: shell/netzac/dialogs.cpp
+msgid "A new version of Netzac Navigator is available."
+msgstr "Netzac Navigator の新しいバージョンが利用可能です。"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "A newer Debian package was installed. Syncing your Netzac Flatpak installation before launching..."
+msgstr "新しい Debian パッケージがインストールされました。起動前に Netzac Flatpak を同期しています..."
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Administrator authorization was cancelled or could not be completed (exit code %1)."
+msgstr "管理者認証がキャンセルされたか、完了できませんでした (終了コード %1)。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Connecting to GitHub Releases..."
+msgstr "GitHub Releases に接続しています..."
+
+#: shell/netzac/updater.cpp
+msgid "Could not download checksum file: %1"
+msgstr "チェックサムファイルをダウンロードできませんでした: %1"
+
+#: shell/netzac/updater.cpp
+msgid "Could not finalize downloaded installer file."
+msgstr "ダウンロードしたインストーラーファイルを確定できませんでした。"
+
+#: shell/netzac/updater.cpp
+msgid "Could not locate the temporary downloads folder."
+msgstr "一時ダウンロードフォルダーが見つかりませんでした。"
+
+#: shell/netzac/updater.cpp
+msgid "Could not open downloaded installer for verification."
+msgstr "検証のためにダウンロードしたインストーラーを開けませんでした。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Could not start the installer."
+msgstr "インストーラーを起動できませんでした。"
+
+#: shell/netzac/updater.cpp
+msgid "Could not write to temporary file: %1"
+msgstr "一時ファイルに書き込めませんでした: %1"
+
+#: shell/netzac/dialogs.cpp
+msgid "Download and Update"
+msgstr "ダウンロードして更新"
+
+#: shell/netzac/dialogs.cpp
+msgid "Download complete. Netzac will close now to launch the installer."
+msgstr "ダウンロードが完了しました。インストーラーを起動するため Netzac を終了します。"
+
+#: shell/netzac/updater.cpp
+msgid "Downloaded installer file is empty."
+msgstr "ダウンロードしたインストーラーファイルが空です。"
+
+#: shell/netzac/updater.cpp
+msgid "Downloaded installer file is missing or empty."
+msgstr "ダウンロードしたインストーラーファイルが見つからないか空です。"
+
+#: shell/netzac/updater.cpp
+msgid "Downloading %1..."
+msgstr "%1 をダウンロードしています..."
+
+#: shell/netzac/dialogs.cpp
+msgid "Downloading Netzac Navigator %1"
+msgstr "Netzac Navigator %1 をダウンロードしています"
+
+#: shell/netzac/dialogs.cpp
+msgid "Downloading Update"
+msgstr "アップデートをダウンロードしています"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Downloading and installing Netzac Navigator..."
+msgstr "Netzac Navigator をダウンロードしてインストールしています..."
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Downloading and installing Qt 6 WebEngine runtime..."
+msgstr "Qt 6 WebEngine ランタイムをダウンロードしてインストールしています..."
+
+#: shell/netzac/updater.cpp
+msgid "Failed reading installer during checksum verification."
+msgstr "チェックサムの検証中にインストーラーの読み込みに失敗しました。"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Failed to allocate a pseudo-terminal: %1"
+msgstr "疑似端末を割り当てられませんでした: %1"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Failed to start installer process: %1"
+msgstr "インストール処理を開始できませんでした: %1"
+
+#: shell/netzac/updater.cpp
+msgid "Failed writing installer to disk: %1"
+msgstr "インストーラーをディスクに書き込めませんでした: %1"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Flatpak exited with code %1. Check your network connection and try again."
+msgstr "Flatpak はコード %1 で終了しました。ネットワーク接続を確認してやり直してください。"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Flatpak exited with code %1: %2"
+msgstr "Flatpak はコード %1 で終了しました: %2"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Flatpak is not installed on this system. Please install the 'flatpak' package and try again."
+msgstr "このシステムには Flatpak がインストールされていません。'flatpak' パッケージをインストールしてやり直してください。"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Hide Details"
+msgstr "詳細を隠す"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Install & Launch"
+msgstr "インストールして起動"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Install Netzac Navigator"
+msgstr "Netzac Navigator をインストール"
+
+#: shell/netzac/dialogs.cpp
+msgid "Install Now"
+msgstr "今すぐインストール"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Installation could not be completed."
+msgstr "インストールを完了できませんでした。"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Installation was cancelled."
+msgstr "インストールがキャンセルされました。"
+
+#: shell/netzac/updater.cpp
+msgid "Installer SHA-256 verification failed."
+msgstr "インストーラーの SHA-256 検証に失敗しました。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Installer: %1"
+msgstr "インストーラー: %1"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Installing..."
+msgstr "インストールしています..."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Installs for all users on this computer (--system). Prompts once for an administrator password."
+msgstr "このコンピューターのすべてのユーザーにインストールします (--system)。管理者パスワードを1回求めます。"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Installs only for your user account (--user). No administrator password is required."
+msgstr "現在のユーザーアカウントにのみインストールします (--user)。管理者パスワードは不要です。"
+
+#: shell/netzac/updater.cpp
+msgid "Invalid update metadata received."
+msgstr "無効なアップデートメタデータを受信しました。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Later"
+msgstr "後で"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Launch"
+msgstr "起動"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Launch Current"
+msgstr "現在のバージョンを起動"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Launching Netzac Navigator..."
+msgstr "Netzac Navigator を起動しています..."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Local User (Recommended)"
+msgstr "ローカルユーザー (推奨)"
+
+#: shell/netzac/dialogs.cpp
+msgid "Netzac %1 is ready to download. You are currently running %2."
+msgstr "Netzac %1 をダウンロードできます。現在は %2 を実行中です。"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Netzac Navigator Setup"
+msgstr "Netzac Navigator セットアップ"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Netzac does not monitor user browsing and is built to guarantee a safe, private experience."
+msgstr "Netzac はユーザーの閲覧を監視せず、安全でプライベートな体験を保証するよう構築されています。"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Netzac installed successfully, but failed to launch."
+msgstr "Netzac は正常にインストールされましたが、起動に失敗しました。"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Netzac requires the latest Qt6 WebEngine. To avoid compatibility issues with Debian Trixie, starting from v1.0.18 Netzac runs as a Flatpak package."
+msgstr "Netzac には最新の Qt6 WebEngine が必要です。Debian Trixie との互換性問題を回避するため、v1.0.18 から Netzac は Flatpak パッケージとして動作します。"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "PolicyKit (pkexec) was not found. Choose Local User installation or install policykit-1."
+msgstr "PolicyKit (pkexec) が見つかりませんでした。ローカルユーザーへのインストールを選択するか、policykit-1 をインストールしてください。"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Preparing Flatpak repositories..."
+msgstr "Flatpak リポジトリを準備しています..."
+
+#: shell/netzac/dialogs.cpp
+msgid "Preparing download..."
+msgstr "ダウンロードを準備しています..."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Ready to install Netzac Navigator."
+msgstr "Netzac Navigator をインストールする準備が整いました。"
+
+#: shell/netzac/updater.cpp
+msgid "Release checksum file has an unexpected format."
+msgstr "リリースのチェックサムファイルの形式が予期しないものです。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Remind Me Later"
+msgstr "後で通知"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "Requesting administrator permission..."
+msgstr "管理者権限を要求しています..."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Show Details"
+msgstr "詳細を表示"
+
+#: shell/netzac/dialogs.cpp
+msgid "Software Update"
+msgstr "ソフトウェアアップデート"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Starting Flatpak update..."
+msgstr "Flatpak の更新を開始しています..."
+
+#: deb-launcher/launcherwindow.cpp
+msgid "System-Wide (All Users)"
+msgstr "システム全体 (すべてのユーザー)"
+
+#: deb-launcher/flatpakrunner.cpp
+msgid "The Debian Flatpak bootstrapper requires Linux."
+msgstr "Debian Flatpak ブートストラッパーには Linux が必要です。"
+
+#: shell/netzac/updater.cpp
+msgid "The installer file could not be found."
+msgstr "インストーラーファイルが見つかりませんでした。"
+
+#: shell/netzac/updater.cpp
+msgid "The update installer URL is invalid."
+msgstr "アップデートインストーラーの URL が無効です。"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "This setup adds the official Netzac Flatpak repository and downloads Netzac Navigator automatically."
+msgstr "このセットアップでは公式の Netzac Flatpak リポジトリを追加し、Netzac Navigator を自動的にダウンロードします。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Update Error"
+msgstr "アップデートエラー"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Update could not be completed."
+msgstr "アップデートを完了できませんでした。"
+
+#: shell/netzac/updater.cpp
+msgid "Update download cancelled."
+msgstr "アップデートのダウンロードがキャンセルされました。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Update download failed: %1"
+msgstr "アップデートのダウンロードに失敗しました: %1"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Updating Netzac Navigator"
+msgstr "Netzac Navigator を更新中"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Updating Netzac Navigator..."
+msgstr "Netzac Navigator を更新しています..."
+
+#: shell/netzac/updater.cpp
+msgid "Verifying SHA-256 checksum..."
+msgstr "SHA-256 チェックサムを検証しています..."
+
+#: shell/netzac/dialogs.cpp shell/netzac/widgets.cpp
+msgid "Version %1"
+msgstr "バージョン %1"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Version %1 — ZacOS 9 / Debian Trixie Edition"
+msgstr "バージョン %1 — ZacOS 9 / Debian Trixie エディション"
+
+#: shell/netzac/updater.cpp
+msgid "Windows could not launch the installer (error code %1)."
+msgstr "Windows はインストーラーを起動できませんでした (エラーコード %1)。"
+
+#: shell/netzac/updater.cpp
+msgid "Windows installer handoff is only supported on Windows."
+msgstr "Windows インストーラーへの引き継ぎは Windows でのみサポートされています。"
+
+#: deb-launcher/launcherwindow.cpp
+msgid "Migrating existing Netzac settings..."
+msgstr "既存の Netzac 設定を移行しています..."

@@ -32,7 +32,7 @@ Netzac runs on Windows, Debian Linux and ZacOS 9, and is also distributed as a F
 | Platform | Packaging & Integration | Notes |
 |---|---|---|
 | **Windows (10 / 11 x64)** | Portable `.zip` & Inno Setup `.exe` installer | Native `StartMenuInternet` / Default Apps registration, Windows Credential Manager password storage, PowerShell/CMD terminal support, and `.qm` translations. |
-| **Debian (Trixie / x86_64 & ARM64)** | `.deb` package (`zacos9-extra-netzac`) or standalone Meson build | Built against the newest **Qt 6** base and **WebEngine** from `trixie-backports`, `xdg-settings` / `xdg-mime` default browser integration, Wayland/XWayland & `pixman` mitigations, and GNU `gettext` (`dcgettext`) localization. |
+| **Debian (Trixie / x86_64 & ARM64)** | Lightweight `.deb` Flatpak bootstrapper (`zacos9-extra-netzac`) or standalone Meson build | Installs `netzac-launcher` (`/usr/bin/netzac` & `/usr/bin/zacos9-netzac`) linked only against Qt 6 Core/Gui/Widgets, sets up the official Flatpak repository on first launch (with `--user` or `--system` scope), syncs updates when the `.deb` is bumped, and removes the Flatpak cleanly on `apt remove`/`purge`. |
 | **Linux Flatpak (x86_64 & ARM64)** | Single-file `.flatpak` bundle (`br.com.g3pix.netzac`) | Built on the Flathub `org.kde.Platform` **6.11** runtime with the prebuilt `io.qt.qtwebengine.BaseApp`, CUPS printing, GPU devices, host filesystem access, and the integrated terminal running the host shell through `flatpak-spawn --host`. |
 | **ZacOS 9** | Native `zacos9` Platinum style & Extras package | Built-in ZacOS Keychain integration, `zacos9-session` compositor support, and `ZacOS 9 System` / `ZacOS 9 Views` fonts. |
 
@@ -257,10 +257,9 @@ Built-in `about:` pages are stored as plain HTML templates in `resources/html/<l
 
 GitHub Actions workflows automatically build and attach release artifacts with SHA-256 checksums:
 
-- **Release Debian package**: builds `zacos9-extra-netzac_<version>_amd64.deb` and `zacos9-extra-netzac_<version>_arm64.deb` on Debian Trixie, using the newest **Qt 6 base** and **Qt 6 WebEngine** available in `trixie-backports` (the same repository ZacOS 9 enables by default).
-- **Release Windows package**: builds `zacos9-netzac_<version>_windows-x64.zip` (portable) and `zacos9-netzac_<version>_windows-x64-setup.exe` (Inno Setup installer) on `windows-latest`.
-- **Release Flatpak bundle**: builds `zacos9-netzac_<version>_x86_64.flatpak` on `ubuntu-latest` and `zacos9-netzac_<version>_aarch64.flatpak` on `ubuntu-24.04-arm`, both with the Flathub KDE Qt 6 runtime and `io.qt.qtwebengine.BaseApp`.
-- **Release Flatpak OSTree repository**: publishes a signed OSTree repository to GitHub Pages (`https://guimaraeslucas.github.io/netzac/repo/`), so users who add the `netzac` remote get updates with `flatpak update`. See [docs/flatpak-ostree-repo.md](docs/flatpak-ostree-repo.md).
+- **Release Debian package**: builds the lightweight `zacos9-extra-netzac_<version>_amd64.deb` and `zacos9-extra-netzac_<version>_arm64.deb` Flatpak bootstrapper on Debian Trixie (`Qt6::Core`, `Qt6::Gui`, `Qt6::Widgets` only; zero WebEngine runtime dependency).
+- **Release Windows package**: builds `zacos9-netzac_<version>_windows-x64.zip` (portable) and `zacos9-netzac_<version>_windows-x64-setup.exe` (Inno Setup installer) on `windows-latest`, with built-in daily auto-update checks against GitHub Releases.
+- **Release Flatpak bundle & OSTree repository**: `.github/workflows/publish-flatpak-repo.yml` compiles NetZac once per architecture (`x86_64` and `aarch64`), exports both the single-file `.flatpak` release bundles (`zacos9-netzac_<version>_x86_64.flatpak` and `zacos9-netzac_<version>_aarch64.flatpak`) and the signed OSTree repository to GitHub Pages (`https://guimaraeslucas.github.io/netzac/repo/`), so users receive updates automatically via `flatpak update` and the in-app daily Flatpak updater. See [docs/flatpak-ostree-repo.md](docs/flatpak-ostree-repo.md).
 
 ```sh
 git tag v1.0.0
