@@ -411,7 +411,7 @@ LauncherWindow::LauncherWindow(
     btnRow->addWidget(m_cancelBtn);
 
     m_primaryBtn = makeLauncherButton(
-        m_mode == Mode::FirstInstall ? ztr("Install & Launch") : ztr("Retry"),
+        m_mode == Mode::FirstInstall ? ztr("Install and Run") : ztr("Retry"),
         true,
         this);
     connect(m_primaryBtn, &QPushButton::clicked, this, &LauncherWindow::startAction);

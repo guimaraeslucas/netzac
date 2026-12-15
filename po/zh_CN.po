@@ -2598,7 +2598,7 @@ msgid "Hide Details"
 msgstr "隐藏详细信息"
 
 #: deb-launcher/launcherwindow.cpp
-msgid "Install & Launch"
+msgid "Install and Run"
 msgstr "安装并启动"
 
 #: deb-launcher/launcherwindow.cpp
