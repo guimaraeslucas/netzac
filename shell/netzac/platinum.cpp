@@ -19,6 +19,8 @@
 #include <QWidget>
 #include <QWindow>
 
+#include <cstddef>
+
 #if defined(Q_OS_LINUX) && defined(ZACOS9_HAVE_WAYLAND_CLIENT) && QT_CONFIG(wayland)
 #include <QtGui/qguiapplication_platform.h>
 #include <cstring>
@@ -37,40 +39,91 @@
 #include <utility>
 #endif
 
-namespace {
-
-bool s_useEmbeddedZacosFonts = false;
-QList<int> s_embeddedZacosFontIds;
-
-}  // namespace
-
-void setEmbeddedZacosFontsEnabled(bool enabled)
+namespace
 {
-    s_useEmbeddedZacosFonts = enabled;
-    if (enabled) {
-        if (s_embeddedZacosFontIds.isEmpty()) {
-            static constexpr const char *kFontPaths[] = {
-                ":/netzac/fonts/ZacOS9System-Regular.ttf",
-                ":/netzac/fonts/ZacOS9System-Italic.ttf",
-                ":/netzac/fonts/ZacOS9Views-Regular.ttf",
-                ":/netzac/fonts/ZacOS9Views-Italic.ttf",
-            };
-            for (const char *path : kFontPaths) {
-                const int id = QFontDatabase::addApplicationFont(QString::fromLatin1(path));
-                if (id >= 0)
-                    s_embeddedZacosFontIds.append(id);
+
+    NetzacPreferences::UiFontMode s_uiFontMode = NetzacPreferences::UiFontMode::NetzacDefault;
+    QList<int> s_embeddedZacosFontIds;
+    QList<int> s_embeddedCloecoalFontIds;
+    QSet<QString> s_assignedUiFontFamilies;
+
+    template <std::size_t N>
+    void setBundledFontListEnabled(
+        bool enabled,
+        const char *const (&paths)[N],
+        QList<int> &ids)
+    {
+        if (enabled)
+        {
+            if (ids.isEmpty())
+            {
+                for (const char *path : paths)
+                {
+                    const int id = QFontDatabase::addApplicationFont(QString::fromLatin1(path));
+                    if (id >= 0)
+                        ids.append(id);
+                }
             }
         }
-    } else {
-        for (int id : s_embeddedZacosFontIds)
-            QFontDatabase::removeApplicationFont(id);
-        s_embeddedZacosFontIds.clear();
+        else
+        {
+            for (int id : ids)
+                QFontDatabase::removeApplicationFont(id);
+            ids.clear();
+        }
     }
+
+    QFont systemUiFont()
+    {
+        QFont font = QFontDatabase::systemFont(QFontDatabase::GeneralFont);
+        if (font.family().isEmpty())
+            font = QFont(QStringLiteral("Sans Serif"));
+        return font;
+    }
+
+} // namespace
+
+void setUiFontMode(NetzacPreferences::UiFontMode mode)
+{
+    s_uiFontMode = mode;
+
+    bool needZacos = false;
+    bool needCloecoal = false;
+    switch (mode)
+    {
+    case NetzacPreferences::UiFontMode::BundledZacos9:
+        needZacos = true;
+        break;
+    case NetzacPreferences::UiFontMode::BundledCloecoal:
+        needCloecoal = true;
+        break;
+    case NetzacPreferences::UiFontMode::SystemFont:
+        break;
+    case NetzacPreferences::UiFontMode::NetzacDefault:
+#if defined(Q_OS_WIN)
+        needCloecoal = true;
+#endif
+        break;
+    }
+
+    static constexpr const char *kZacosFontPaths[] = {
+        ":/netzac/fonts/ZacOS9System-Regular.ttf",
+        ":/netzac/fonts/ZacOS9System-Italic.ttf",
+        ":/netzac/fonts/ZacOS9Views-Regular.ttf",
+        ":/netzac/fonts/ZacOS9Views-Italic.ttf",
+    };
+    static constexpr const char *kCloecoalFontPaths[] = {
+        ":/netzac/html/global/Cloecoal-Regular.ttf",
+        ":/netzac/html/global/Cloecoal-Italic.ttf",
+    };
+
+    setBundledFontListEnabled(needZacos, kZacosFontPaths, s_embeddedZacosFontIds);
+    setBundledFontListEnabled(needCloecoal, kCloecoalFontPaths, s_embeddedCloecoalFontIds);
 }
 
-bool isEmbeddedZacosFontsEnabled()
+NetzacPreferences::UiFontMode activeUiFontMode()
 {
-    return s_useEmbeddedZacosFonts;
+    return s_uiFontMode;
 }
 
 QFont zacosFont(const QString &preferred, int pixelSize, bool bold)
@@ -78,44 +131,89 @@ QFont zacosFont(const QString &preferred, int pixelSize, bool bold)
     const QStringList famList = QFontDatabase::families();
     const QSet<QString> available(famList.begin(), famList.end());
     QFont font;
-#if defined(Q_OS_WIN)
-    bool usingZacosFamily = false;
-    if (s_useEmbeddedZacosFonts) {
-        if (available.contains(preferred)) {
+    QFont::StyleStrategy strategy = QFont::PreferDefault;
+
+    const auto selectZacosOrFallback = [&](bool *selectedZacos)
+    {
+        if (available.contains(preferred))
+        {
             font = QFont(preferred);
-            usingZacosFamily = true;
-        } else if (available.contains(QStringLiteral("ZacOS 9 System"))) {
-            font = QFont(QStringLiteral("ZacOS 9 System"));
-            usingZacosFamily = true;
-        } else if (available.contains(QStringLiteral("ZacOS 9 Views"))) {
-            font = QFont(QStringLiteral("ZacOS 9 Views"));
-            usingZacosFamily = true;
+            *selectedZacos = (preferred == QLatin1String("ZacOS 9 System")
+                              || preferred == QLatin1String("ZacOS 9 Views"));
         }
+        else if (available.contains(QStringLiteral("ZacOS 9 System")))
+        {
+            font = QFont(QStringLiteral("ZacOS 9 System"));
+            *selectedZacos = true;
+        }
+        else if (available.contains(QStringLiteral("ZacOS 9 Views")))
+        {
+            font = QFont(QStringLiteral("ZacOS 9 Views"));
+            *selectedZacos = true;
+        }
+        else
+        {
+            font = systemUiFont();
+            *selectedZacos = false;
+        }
+    };
+
+    const auto selectCloecoalOrFallback = [&](bool *selectedCloecoal)
+    {
+        if (available.contains(QStringLiteral("Cloecoal")))
+        {
+            font = QFont(QStringLiteral("Cloecoal"));
+            *selectedCloecoal = true;
+        }
+        else
+        {
+            font = systemUiFont();
+            *selectedCloecoal = false;
+        }
+    };
+
+    switch (s_uiFontMode)
+    {
+    case NetzacPreferences::UiFontMode::BundledZacos9:
+    {
+        bool selectedZacos = false;
+        selectZacosOrFallback(&selectedZacos);
+        strategy = selectedZacos ? QFont::NoAntialias : QFont::PreferDefault;
+        break;
     }
-    if (!usingZacosFamily) {
-        // When embedded ZacOS fonts are disabled on Windows, Tahoma follows the
-        // Platinum metrics much closer than the generic "Sans Serif" alias.
-        font = available.contains(QStringLiteral("Tahoma"))
-            ? QFont(QStringLiteral("Tahoma"))
-            : QFont(QStringLiteral("Sans Serif"));
+    case NetzacPreferences::UiFontMode::BundledCloecoal:
+    {
+        bool selectedCloecoal = false;
+        selectCloecoalOrFallback(&selectedCloecoal);
+        strategy = selectedCloecoal ? QFont::PreferAntialias : QFont::PreferDefault;
+        break;
     }
-    font.setPixelSize(pixelSize);
-    font.setBold(bold);
-    font.setStyleStrategy(usingZacosFamily ? QFont::NoAntialias : QFont::PreferAntialias);
+    case NetzacPreferences::UiFontMode::SystemFont:
+        font = systemUiFont();
+        strategy = QFont::PreferDefault;
+        break;
+    case NetzacPreferences::UiFontMode::NetzacDefault:
+#if defined(Q_OS_WIN)
+    {
+        bool selectedCloecoal = false;
+        selectCloecoalOrFallback(&selectedCloecoal);
+        strategy = selectedCloecoal ? QFont::PreferAntialias : QFont::PreferDefault;
+    }
 #else
-    if (available.contains(preferred)) {
-        font = QFont(preferred);
-    } else if (available.contains(QStringLiteral("ZacOS 9 System"))) {
-        font = QFont(QStringLiteral("ZacOS 9 System"));
-    } else if (available.contains(QStringLiteral("ZacOS 9 Views"))) {
-        font = QFont(QStringLiteral("ZacOS 9 Views"));
-    } else {
-        font = QFont(QStringLiteral("Sans Serif"));
+    {
+        bool selectedZacos = false;
+        selectZacosOrFallback(&selectedZacos);
+        strategy = selectedZacos ? QFont::NoAntialias : QFont::PreferDefault;
     }
+#endif
+        break;
+    }
+
     font.setPixelSize(pixelSize);
     font.setBold(bold);
-    font.setStyleStrategy(QFont::NoAntialias);
-#endif
+    font.setStyleStrategy(strategy);
+    if (!font.family().isEmpty())
+        s_assignedUiFontFamilies.insert(font.family());
     return font;
 }
 
@@ -131,9 +229,11 @@ QFont zacosMonoFont(int pixelSize)
         "Liberation Mono",
         "DejaVu Sans Mono",
     };
-    for (const char *candidate : kPreferredMono) {
+    for (const char *candidate : kPreferredMono)
+    {
         const QString name = QString::fromLatin1(candidate);
-        if (available.contains(name)) {
+        if (available.contains(name))
+        {
             font = QFont(name);
             break;
         }
@@ -149,122 +249,126 @@ QFont zacosMonoFont(int pixelSize)
     return font;
 }
 
-namespace {
-
-QString zacos9StyleKey()
+namespace
 {
-    const QStringList keys = QStyleFactory::keys();
-    for (const QString &key : keys) {
-        if (key.compare(QStringLiteral("zacos9"), Qt::CaseInsensitive) == 0)
-            return key;
+
+    QString zacos9StyleKey()
+    {
+        const QStringList keys = QStyleFactory::keys();
+        for (const QString &key : keys)
+        {
+            if (key.compare(QStringLiteral("zacos9"), Qt::CaseInsensitive) == 0)
+                return key;
+        }
+        return QString();
     }
-    return QString();
-}
 
-QPalette makePlatinumLightPalette()
-{
-    QPalette pal;
-    pal.setColor(QPalette::Window, QColor(QStringLiteral("#dddddd")));
-    pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#000000")));
-    pal.setColor(QPalette::Base, QColor(QStringLiteral("#ffffff")));
-    pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#f0f0f0")));
-    pal.setColor(QPalette::ToolTipBase, QColor(QStringLiteral("#ffffdc")));
-    pal.setColor(QPalette::ToolTipText, QColor(QStringLiteral("#000000")));
-    pal.setColor(QPalette::Text, QColor(QStringLiteral("#000000")));
-    pal.setColor(QPalette::Button, QColor(QStringLiteral("#cccccc")));
-    pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#000000")));
-    pal.setColor(QPalette::BrightText, QColor(QStringLiteral("#ffffff")));
-    pal.setColor(QPalette::Light, QColor(QStringLiteral("#ffffff")));
-    pal.setColor(QPalette::Midlight, QColor(QStringLiteral("#e6e6e6")));
-    pal.setColor(QPalette::Mid, QColor(QStringLiteral("#aaaaaa")));
-    pal.setColor(QPalette::Dark, QColor(QStringLiteral("#888888")));
-    pal.setColor(QPalette::Shadow, QColor(QStringLiteral("#000000")));
-    pal.setColor(QPalette::Highlight, QColor(QStringLiteral("#6666cc")));
-    pal.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#ffffff")));
-    pal.setColor(QPalette::Link, QColor(QStringLiteral("#0000ee")));
-    pal.setColor(QPalette::LinkVisited, QColor(QStringLiteral("#551a8b")));
-    const QColor disabledText(QStringLiteral("#777777"));
-    pal.setColor(QPalette::Disabled, QPalette::WindowText, disabledText);
-    pal.setColor(QPalette::Disabled, QPalette::Text, disabledText);
-    pal.setColor(QPalette::Disabled, QPalette::ButtonText, disabledText);
-    return pal;
-}
-
-QPalette makePlatinumDarkPalette()
-{
-    QPalette pal;
-    pal.setColor(QPalette::Window, QColor(QStringLiteral("#2b2b2b")));
-    pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#eeeeee")));
-    pal.setColor(QPalette::Base, QColor(QStringLiteral("#1e1e1e")));
-    pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#262626")));
-    pal.setColor(QPalette::ToolTipBase, QColor(QStringLiteral("#333333")));
-    pal.setColor(QPalette::ToolTipText, QColor(QStringLiteral("#eeeeee")));
-    pal.setColor(QPalette::Text, QColor(QStringLiteral("#eeeeee")));
-    pal.setColor(QPalette::Button, QColor(QStringLiteral("#363636")));
-    pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#eeeeee")));
-    pal.setColor(QPalette::BrightText, QColor(QStringLiteral("#ffffff")));
-    pal.setColor(QPalette::Light, QColor(QStringLiteral("#4c4c4c")));
-    pal.setColor(QPalette::Midlight, QColor(QStringLiteral("#3e3e3e")));
-    pal.setColor(QPalette::Mid, QColor(QStringLiteral("#262626")));
-    pal.setColor(QPalette::Dark, QColor(QStringLiteral("#181818")));
-    pal.setColor(QPalette::Shadow, QColor(QStringLiteral("#0c0c0c")));
-    pal.setColor(QPalette::Highlight, QColor(QStringLiteral("#6666cc")));
-    pal.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#ffffff")));
-    pal.setColor(QPalette::Link, QColor(QStringLiteral("#88aaff")));
-    pal.setColor(QPalette::LinkVisited, QColor(QStringLiteral("#bb99ff")));
-    const QColor disabledText(QStringLiteral("#808080"));
-    pal.setColor(QPalette::Disabled, QPalette::WindowText, disabledText);
-    pal.setColor(QPalette::Disabled, QPalette::Text, disabledText);
-    pal.setColor(QPalette::Disabled, QPalette::ButtonText, disabledText);
-    return pal;
-}
-
-NetzacPreferences::UiTheme s_activeTheme = NetzacPreferences::UiTheme::Platinum;
-
-bool isInsideWebEngineView(const QWidget *widget)
-{
-    for (const QWidget *w = widget; w; w = w->parentWidget()) {
-        if (w->inherits("QWebEngineView"))
-            return true;
+    QPalette makePlatinumLightPalette()
+    {
+        QPalette pal;
+        pal.setColor(QPalette::Window, QColor(QStringLiteral("#dddddd")));
+        pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#000000")));
+        pal.setColor(QPalette::Base, QColor(QStringLiteral("#ffffff")));
+        pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#f0f0f0")));
+        pal.setColor(QPalette::ToolTipBase, QColor(QStringLiteral("#ffffdc")));
+        pal.setColor(QPalette::ToolTipText, QColor(QStringLiteral("#000000")));
+        pal.setColor(QPalette::Text, QColor(QStringLiteral("#000000")));
+        pal.setColor(QPalette::Button, QColor(QStringLiteral("#cccccc")));
+        pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#000000")));
+        pal.setColor(QPalette::BrightText, QColor(QStringLiteral("#ffffff")));
+        pal.setColor(QPalette::Light, QColor(QStringLiteral("#ffffff")));
+        pal.setColor(QPalette::Midlight, QColor(QStringLiteral("#e6e6e6")));
+        pal.setColor(QPalette::Mid, QColor(QStringLiteral("#aaaaaa")));
+        pal.setColor(QPalette::Dark, QColor(QStringLiteral("#888888")));
+        pal.setColor(QPalette::Shadow, QColor(QStringLiteral("#000000")));
+        pal.setColor(QPalette::Highlight, QColor(QStringLiteral("#6666cc")));
+        pal.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#ffffff")));
+        pal.setColor(QPalette::Link, QColor(QStringLiteral("#0000ee")));
+        pal.setColor(QPalette::LinkVisited, QColor(QStringLiteral("#551a8b")));
+        const QColor disabledText(QStringLiteral("#777777"));
+        pal.setColor(QPalette::Disabled, QPalette::WindowText, disabledText);
+        pal.setColor(QPalette::Disabled, QPalette::Text, disabledText);
+        pal.setColor(QPalette::Disabled, QPalette::ButtonText, disabledText);
+        return pal;
     }
-    return false;
-}
 
-QColor blendColor(const QColor &a, const QColor &b, qreal t)
-{
-    const qreal u = qBound<qreal>(0.0, t, 1.0);
-    return QColor(
-        qRound(a.red() + (b.red() - a.red()) * u),
-        qRound(a.green() + (b.green() - a.green()) * u),
-        qRound(a.blue() + (b.blue() - a.blue()) * u));
-}
+    QPalette makePlatinumDarkPalette()
+    {
+        QPalette pal;
+        pal.setColor(QPalette::Window, QColor(QStringLiteral("#2b2b2b")));
+        pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#eeeeee")));
+        pal.setColor(QPalette::Base, QColor(QStringLiteral("#1e1e1e")));
+        pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#262626")));
+        pal.setColor(QPalette::ToolTipBase, QColor(QStringLiteral("#333333")));
+        pal.setColor(QPalette::ToolTipText, QColor(QStringLiteral("#eeeeee")));
+        pal.setColor(QPalette::Text, QColor(QStringLiteral("#eeeeee")));
+        pal.setColor(QPalette::Button, QColor(QStringLiteral("#363636")));
+        pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#eeeeee")));
+        pal.setColor(QPalette::BrightText, QColor(QStringLiteral("#ffffff")));
+        pal.setColor(QPalette::Light, QColor(QStringLiteral("#4c4c4c")));
+        pal.setColor(QPalette::Midlight, QColor(QStringLiteral("#3e3e3e")));
+        pal.setColor(QPalette::Mid, QColor(QStringLiteral("#262626")));
+        pal.setColor(QPalette::Dark, QColor(QStringLiteral("#181818")));
+        pal.setColor(QPalette::Shadow, QColor(QStringLiteral("#0c0c0c")));
+        pal.setColor(QPalette::Highlight, QColor(QStringLiteral("#6666cc")));
+        pal.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#ffffff")));
+        pal.setColor(QPalette::Link, QColor(QStringLiteral("#88aaff")));
+        pal.setColor(QPalette::LinkVisited, QColor(QStringLiteral("#bb99ff")));
+        const QColor disabledText(QStringLiteral("#808080"));
+        pal.setColor(QPalette::Disabled, QPalette::WindowText, disabledText);
+        pal.setColor(QPalette::Disabled, QPalette::Text, disabledText);
+        pal.setColor(QPalette::Disabled, QPalette::ButtonText, disabledText);
+        return pal;
+    }
 
-void refreshWidgetUiFont(QWidget *w)
-{
-    if (!w || !w->testAttribute(Qt::WA_SetFont))
-        return;
-    const QFont cur = w->font();
-    if (cur.fixedPitch())
-        return;
-    const QString fam = cur.family();
-    const bool isUiFont =
-        fam == QLatin1String("ZacOS 9 System")
-        || fam == QLatin1String("ZacOS 9 Views")
-        || fam == QLatin1String("Tahoma")
-        || fam == QLatin1String("Sans Serif");
-    if (!isUiFont)
-        return;
-    const QString preferred =
-        (fam == QLatin1String("ZacOS 9 Views")
-         || (fam != QLatin1String("ZacOS 9 System") && cur.pixelSize() > 0 && cur.pixelSize() <= 9))
-        ? QStringLiteral("ZacOS 9 Views")
-        : QStringLiteral("ZacOS 9 System");
-    QFont updated = zacosFont(preferred, cur.pixelSize() > 0 ? cur.pixelSize() : 12, cur.bold());
-    updated.setItalic(cur.italic());
-    w->setFont(updated);
-}
+    NetzacPreferences::UiTheme s_activeTheme = NetzacPreferences::UiTheme::Platinum;
 
-}  // namespace
+    bool isInsideWebEngineView(const QWidget *widget)
+    {
+        for (const QWidget *w = widget; w; w = w->parentWidget())
+        {
+            if (w->inherits("QWebEngineView"))
+                return true;
+        }
+        return false;
+    }
+
+    QColor blendColor(const QColor &a, const QColor &b, qreal t)
+    {
+        const qreal u = qBound<qreal>(0.0, t, 1.0);
+        return QColor(
+            qRound(a.red() + (b.red() - a.red()) * u),
+            qRound(a.green() + (b.green() - a.green()) * u),
+            qRound(a.blue() + (b.blue() - a.blue()) * u));
+    }
+
+    void refreshWidgetUiFont(QWidget *w)
+    {
+        if (!w || !w->testAttribute(Qt::WA_SetFont))
+            return;
+        const QFont cur = w->font();
+        if (cur.fixedPitch())
+            return;
+        const QString fam = cur.family();
+        const bool isUiFont =
+            fam == QLatin1String("ZacOS 9 System")
+            || fam == QLatin1String("ZacOS 9 Views")
+            || fam == QLatin1String("Cloecoal")
+            || fam == QLatin1String("Sans Serif")
+            || fam == systemUiFont().family()
+            || s_assignedUiFontFamilies.contains(fam);
+        if (!isUiFont)
+            return;
+        const QString preferred =
+            (fam == QLatin1String("ZacOS 9 Views") || (fam != QLatin1String("ZacOS 9 System") && cur.pixelSize() > 0 && cur.pixelSize() <= 9))
+                ? QStringLiteral("ZacOS 9 Views")
+                : QStringLiteral("ZacOS 9 System");
+        QFont updated = zacosFont(preferred, cur.pixelSize() > 0 ? cur.pixelSize() : 12, cur.bold());
+        updated.setItalic(cur.italic());
+        w->setFont(updated);
+    }
+
+} // namespace
 
 bool hasZacos9Style()
 {
@@ -290,19 +394,22 @@ void applyZacos9Theme(QApplication &app, NetzacPreferences::UiTheme theme)
 
     s_activeTheme = effective;
 
-    for (QWidget *w : QApplication::topLevelWidgets()) {
+    for (QWidget *w : QApplication::topLevelWidgets())
+    {
         if (w)
             w->setStyle(nullptr);
     }
 
-    switch (effective) {
+    switch (effective)
+    {
     case NetzacPreferences::UiTheme::Platinum:
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
         app.styleHints()->unsetColorScheme();
 #endif
         if (onZacos)
             app.setStyle(zacosKey);
-        if (app.style()) {
+        if (app.style())
+        {
             QPalette pal = app.style()->standardPalette();
             app.style()->polish(pal);
             app.setPalette(pal);
@@ -314,11 +421,14 @@ void applyZacos9Theme(QApplication &app, NetzacPreferences::UiTheme theme)
         app.styleHints()->setColorScheme(Qt::ColorScheme::Light);
 #endif
         app.setStyle(new NetzacZacos9Style());
-        if (app.style()) {
+        if (app.style())
+        {
             QPalette pal = app.style()->standardPalette();
             app.style()->polish(pal);
             app.setPalette(pal);
-        } else {
+        }
+        else
+        {
             app.setPalette(makePlatinumLightPalette());
         }
         app.setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
@@ -348,17 +458,19 @@ void applyZacos9Theme(QApplication &app, NetzacPreferences::UiTheme theme)
         break;
     }
 
-    for (QWidget *w : QApplication::topLevelWidgets()) {
+    for (QWidget *w : QApplication::topLevelWidgets())
+    {
         if (!w)
             continue;
         const bool isPrivate = w->property("netzacPrivateWindow").toBool();
         const QPalette targetPal = isPrivate
-            ? makePrivateWindowPalette(app.palette())
-            : app.palette();
+                                       ? makePrivateWindowPalette(app.palette())
+                                       : app.palette();
         w->setPalette(targetPal);
         refreshWidgetUiFont(w);
         w->update();
-        for (QWidget *child : w->findChildren<QWidget *>()) {
+        for (QWidget *child : w->findChildren<QWidget *>())
+        {
             if (isInsideWebEngineView(child))
                 continue;
             if (isPrivate)
@@ -373,7 +485,8 @@ QPalette makePrivateWindowPalette(const QPalette &basePalette)
 {
     QPalette pal = basePalette;
     const bool isLight = basePalette.color(QPalette::Window).lightness() >= 128;
-    if (isLight) {
+    if (isLight)
+    {
         pal.setColor(QPalette::Window, QColor(QStringLiteral("#dcd0ec")));
         pal.setColor(QPalette::Button, QColor(QStringLiteral("#d2c3e6")));
         pal.setColor(QPalette::Light, QColor(QStringLiteral("#f6f0ff")));
@@ -392,7 +505,9 @@ QPalette makePrivateWindowPalette(const QPalette &basePalette)
         pal.setColor(QPalette::Disabled, QPalette::WindowText, disabledText);
         pal.setColor(QPalette::Disabled, QPalette::Text, disabledText);
         pal.setColor(QPalette::Disabled, QPalette::ButtonText, disabledText);
-    } else {
+    }
+    else
+    {
         pal.setColor(QPalette::Window, QColor(QStringLiteral("#3b2d52")));
         pal.setColor(QPalette::Button, QColor(QStringLiteral("#4a3966")));
         pal.setColor(QPalette::Light, QColor(QStringLiteral("#685096")));
@@ -435,8 +550,10 @@ PlatinumColors platinumColors(const QPalette &palette)
 QPixmap makeDisabledPixmap(const QPixmap &pm)
 {
     QImage img = pm.toImage().convertToFormat(QImage::Format_ARGB32);
-    for (int y = 0; y < img.height(); ++y) {
-        for (int x = 0; x < img.width(); ++x) {
+    for (int y = 0; y < img.height(); ++y)
+    {
+        for (int x = 0; x < img.width(); ++x)
+        {
             const QColor c = img.pixelColor(x, y);
             if (c.alpha() == 0)
                 continue;
@@ -470,10 +587,16 @@ QPixmap makeNavIcon(const QString &name, int size)
     const QColor grayLight(QStringLiteral("#eeeeee"));
     const QColor grayMid(QStringLiteral("#999999"));
 
-    if (name == QLatin1String("back")) {
+    if (name == QLatin1String("back"))
+    {
         const QPolygon arrow({
-            QPoint(2, 10), QPoint(9, 3), QPoint(9, 7),
-            QPoint(17, 7), QPoint(17, 13), QPoint(9, 13), QPoint(9, 17),
+            QPoint(2, 10),
+            QPoint(9, 3),
+            QPoint(9, 7),
+            QPoint(17, 7),
+            QPoint(17, 13),
+            QPoint(9, 13),
+            QPoint(9, 17),
         });
         p.setPen(QPen(black, 1));
         p.setBrush(purple);
@@ -485,10 +608,17 @@ QPixmap makeNavIcon(const QString &name, int size)
         p.drawLine(9, 9, 16, 9);
         p.setPen(purpleDark);
         p.drawLine(9, 12, 16, 12);
-    } else if (name == QLatin1String("forward")) {
+    }
+    else if (name == QLatin1String("forward"))
+    {
         const QPolygon arrow({
-            QPoint(17, 10), QPoint(10, 3), QPoint(10, 7),
-            QPoint(2, 7), QPoint(2, 13), QPoint(10, 13), QPoint(10, 17),
+            QPoint(17, 10),
+            QPoint(10, 3),
+            QPoint(10, 7),
+            QPoint(2, 7),
+            QPoint(2, 13),
+            QPoint(10, 13),
+            QPoint(10, 17),
         });
         p.setPen(QPen(black, 1));
         p.setBrush(purple);
@@ -500,7 +630,9 @@ QPixmap makeNavIcon(const QString &name, int size)
         p.drawLine(3, 9, 10, 9);
         p.setPen(purpleDark);
         p.drawLine(3, 12, 10, 12);
-    } else if (name == QLatin1String("reload")) {
+    }
+    else if (name == QLatin1String("reload"))
+    {
         p.setPen(black);
         p.setBrush(white);
         p.drawRect(5, 3, 10, 14);
@@ -516,7 +648,9 @@ QPixmap makeNavIcon(const QString &name, int size)
         p.setPen(pinkLight);
         p.drawPoint(15, 7);
         p.drawPoint(4, 12);
-    } else if (name == QLatin1String("home")) {
+    }
+    else if (name == QLatin1String("home"))
+    {
         p.setPen(black);
         p.setBrush(purpleDark);
         p.drawRect(13, 3, 2, 4);
@@ -535,7 +669,9 @@ QPixmap makeNavIcon(const QString &name, int size)
         p.drawRect(8, 12, 4, 6);
         p.setBrush(purpleLight);
         p.drawRect(5, 12, 2, 2);
-    } else if (name == QLatin1String("find")) {
+    }
+    else if (name == QLatin1String("find"))
+    {
         // Purple/pink magnifying glass over white page
         p.setPen(black);
         p.setBrush(white);
@@ -553,7 +689,9 @@ QPixmap makeNavIcon(const QString &name, int size)
         p.drawLine(13, 12, 17, 16);
         p.setPen(black);
         p.drawRect(6, 5, 8, 8);
-    } else if (name == QLatin1String("print")) {
+    }
+    else if (name == QLatin1String("print"))
+    {
         p.setPen(black);
         p.setBrush(white);
         p.drawRect(5, 2, 10, 6);
@@ -572,10 +710,16 @@ QPixmap makeNavIcon(const QString &name, int size)
         p.drawRect(5, 13, 10, 5);
         p.setPen(purpleDark);
         p.drawPoint(15, 9);
-    } else if (name == QLatin1String("pdf")) {
+    }
+    else if (name == QLatin1String("pdf"))
+    {
         // Classic vertical Mac OS dog-eared document with Navigator plum PDF badge
         const QPolygon sheet({
-            QPoint(3, 1), QPoint(12, 1), QPoint(16, 5), QPoint(16, 18), QPoint(3, 18),
+            QPoint(3, 1),
+            QPoint(12, 1),
+            QPoint(16, 5),
+            QPoint(16, 18),
+            QPoint(3, 18),
         });
         p.setPen(black);
         p.setBrush(white);
@@ -618,14 +762,17 @@ QPixmap makeNavIcon(const QString &name, int size)
         p.drawLine(12, 10, 12, 14);
         p.drawLine(12, 10, 14, 10);
         p.drawLine(12, 12, 13, 12);
-    } else if (name == QLatin1String("security_open") || name == QLatin1String("security_locked")) {
+    }
+    else if (name == QLatin1String("security_open") || name == QLatin1String("security_locked"))
+    {
         const bool locked = (name == QLatin1String("security_locked"));
         const QColor lavenderFace(QStringLiteral("#d9d0eb"));
         const QColor plum(QStringLiteral("#8b3a82"));
         const QColor berry(QStringLiteral("#b84a62"));
         const QColor goldLight(QStringLiteral("#fff4aa"));
         p.setPen(QPen(black, 1));
-        if (locked) {
+        if (locked)
+        {
             // Closed metallic silver-lavender U-shackle
             p.setBrush(lavenderFace);
             p.drawRect(6, 3, 7, 6);
@@ -657,7 +804,9 @@ QPixmap makeNavIcon(const QString &name, int size)
             p.drawLine(7, 14, 12, 14);
             p.drawPoint(2, 6);
             p.drawPoint(17, 6);
-        } else {
+        }
+        else
+        {
             // Thick silver-lavender U-shackle swung OPEN to the right
             p.setPen(black);
             p.drawLine(10, 3, 10, 9);
@@ -695,7 +844,9 @@ QPixmap makeNavIcon(const QString &name, int size)
             p.setPen(plum);
             p.drawLine(5, 14, 10, 14);
         }
-    } else if (name == QLatin1String("calm")) {
+    }
+    else if (name == QLatin1String("calm"))
+    {
         // Serene open-book Calm reading icon in Mac OS 8 Navigator purple/pink palette
         p.setPen(black);
         p.setBrush(purple);
@@ -728,7 +879,9 @@ QPixmap makeNavIcon(const QString &name, int size)
         p.setPen(black);
         p.setBrush(pinkLight);
         p.drawRect(13, 14, 2, 4);
-    } else if (name == QLatin1String("private")) {
+    }
+    else if (name == QLatin1String("private"))
+    {
         // Classic Mac OS / Navigator purple incognito detective hat & spectacles
         p.setPen(black);
         p.setBrush(purple);
@@ -753,12 +906,18 @@ QPixmap makeNavIcon(const QString &name, int size)
         p.drawPoint(5, 13);
         p.drawPoint(12, 13);
         p.drawPoint(13, 13);
-    } else if (name == QLatin1String("stop")) {
+    }
+    else if (name == QLatin1String("stop"))
+    {
         const QPolygon octPts({
-            QPoint(6, 2), QPoint(14, 2),
-            QPoint(18, 6), QPoint(18, 14),
-            QPoint(14, 18), QPoint(6, 18),
-            QPoint(2, 14), QPoint(2, 6),
+            QPoint(6, 2),
+            QPoint(14, 2),
+            QPoint(18, 6),
+            QPoint(18, 14),
+            QPoint(14, 18),
+            QPoint(6, 18),
+            QPoint(2, 14),
+            QPoint(2, 6),
         });
         p.setPen(black);
         p.setBrush(red);
@@ -802,13 +961,16 @@ QPixmap makeMiniIcon(const QString &name, int size)
     const QColor berry(QStringLiteral("#b84a62"));
     const QColor lavenderFace(QStringLiteral("#d9d0eb"));
 
-    if (name == QLatin1String("bookmarks")) {
+    if (name == QLatin1String("bookmarks"))
+    {
         p.setPen(black);
         p.setBrush(teal);
         p.drawRect(2, 1, 9, 11);
         p.setBrush(red);
         p.drawPolygon(QPolygon({QPoint(5, 2), QPoint(9, 2), QPoint(9, 10), QPoint(7, 8), QPoint(5, 10)}));
-    } else if (name == QLatin1String("page")) {
+    }
+    else if (name == QLatin1String("page"))
+    {
         p.setPen(black);
         p.setBrush(white);
         p.drawRect(2, 1, 9, 12);
@@ -816,29 +978,39 @@ QPixmap makeMiniIcon(const QString &name, int size)
         p.drawLine(4, 4, 9, 4);
         p.drawLine(4, 6, 9, 6);
         p.drawLine(4, 8, 8, 8);
-    } else if (name == QLatin1String("home")) {
+    }
+    else if (name == QLatin1String("home"))
+    {
         p.setPen(black);
         p.setBrush(blue);
         p.drawPolygon(QPolygon({QPoint(7, 1), QPoint(1, 7), QPoint(13, 7)}));
         p.setBrush(gold);
         p.drawRect(3, 7, 8, 6);
-    } else if (name == QLatin1String("search")) {
+    }
+    else if (name == QLatin1String("search"))
+    {
         p.setPen(black);
         p.setBrush(QColor(QStringLiteral("#aaddff")));
         p.drawEllipse(1, 1, 8, 8);
         p.drawLine(8, 8, 12, 12);
-    } else if (name == QLatin1String("guide")) {
+    }
+    else if (name == QLatin1String("guide"))
+    {
         p.setPen(black);
         p.setBrush(QColor(QStringLiteral("#88ccaa")));
         p.drawEllipse(1, 1, 11, 11);
         p.setBrush(red);
         p.drawPolygon(QPolygon({QPoint(9, 4), QPoint(7, 8), QPoint(5, 6)}));
-    } else if (name == QLatin1String("folder")) {
+    }
+    else if (name == QLatin1String("folder"))
+    {
         p.setPen(black);
         p.setBrush(gold);
         p.drawRect(1, 3, 5, 2);
         p.drawRect(1, 4, 11, 8);
-    } else if (name == QLatin1String("navigator")) {
+    }
+    else if (name == QLatin1String("navigator"))
+    {
         // Classic Navigator helm in Netzac purple/lavender/pink ramp
         p.setPen(black);
         p.drawLine(7, 0, 7, 13);
@@ -864,7 +1036,9 @@ QPixmap makeMiniIcon(const QString &name, int size)
         p.drawEllipse(5, 5, 4, 4);
         p.setPen(white);
         p.drawPoint(7, 7);
-    } else if (name == QLatin1String("mail")) {
+    }
+    else if (name == QLatin1String("mail"))
+    {
         // Beveled Platinum envelope in Netzac purple/pink ramp with plum seal
         p.setPen(black);
         p.setBrush(white);
@@ -884,7 +1058,9 @@ QPixmap makeMiniIcon(const QString &name, int size)
         p.fillRect(6, 7, 2, 2, plum);
         p.setPen(pinkLight);
         p.drawPoint(6, 7);
-    } else if (name == QLatin1String("collabra")) {
+    }
+    else if (name == QLatin1String("collabra"))
+    {
         // Overlapping chat bubbles in Netzac purple/pink ramp
         p.setPen(black);
         p.setBrush(purpleLight);
@@ -908,7 +1084,9 @@ QPixmap makeMiniIcon(const QString &name, int size)
         p.setPen(purple);
         p.drawLine(3, 6, 7, 6);
         p.drawLine(3, 8, 6, 8);
-    } else if (name == QLatin1String("composer")) {
+    }
+    else if (name == QLatin1String("composer"))
+    {
         // Git commit-branch card in Netzac purple/pink ramp
         p.setPen(black);
         p.setBrush(white);
@@ -933,9 +1111,12 @@ QPixmap makeMiniIcon(const QString &name, int size)
         p.drawRect(3, 9, 2, 2);
         p.setBrush(purpleMid);
         p.drawRect(8, 3, 2, 2);
-    } else if (name == QLatin1String("security_open") || name == QLatin1String("security_locked")) {
+    }
+    else if (name == QLatin1String("security_open") || name == QLatin1String("security_locked"))
+    {
         const bool locked = (name == QLatin1String("security_locked"));
-        if (locked) {
+        if (locked)
+        {
             // Closed metallic silver-lavender U-shackle
             p.setPen(black);
             p.drawLine(4, 2, 4, 6);
@@ -970,7 +1151,9 @@ QPixmap makeMiniIcon(const QString &name, int size)
             p.setPen(black);
             p.drawPoint(6, 9);
             p.drawPoint(7, 9);
-        } else {
+        }
+        else
+        {
             // Shackle swung OPEN to the right (classic Netscape 4.0 style)
             p.setPen(black);
             p.drawLine(7, 2, 7, 6);
@@ -1005,7 +1188,9 @@ QPixmap makeMiniIcon(const QString &name, int size)
             p.setPen(plum);
             p.drawLine(3, 10, 7, 10);
         }
-    } else if (name == QLatin1String("terminal")) {
+    }
+    else if (name == QLatin1String("terminal"))
+    {
         // Platinum terminal window in Netzac purple/pink ramp with crisp >_ prompt
         p.setPen(black);
         p.setBrush(QColor(QStringLiteral("#221833")));
@@ -1051,7 +1236,8 @@ QPixmap makeAlertIcon(const QString &kind, int size)
     const QColor pinkSoft(QStringLiteral("#ffe3f5"));
     const QColor plumRibbon(QStringLiteral("#8b3a82"));
 
-    if (kind == QLatin1String("certificate")) {
+    if (kind == QLatin1String("certificate"))
+    {
         if (size != 48)
             p.scale(qreal(size) / 48.0, qreal(size) / 48.0);
 
@@ -1061,11 +1247,19 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(QStringLiteral("#7e768e")));
         p.drawPolygon(QPolygon({
-            QPoint(7, 5), QPoint(27, 5), QPoint(36, 14), QPoint(36, 45), QPoint(7, 45),
+            QPoint(7, 5),
+            QPoint(27, 5),
+            QPoint(36, 14),
+            QPoint(36, 45),
+            QPoint(7, 45),
         }));
 
         const QPolygon docPoly({
-            QPoint(5, 3), QPoint(25, 3), QPoint(34, 12), QPoint(34, 43), QPoint(5, 43),
+            QPoint(5, 3),
+            QPoint(25, 3),
+            QPoint(34, 12),
+            QPoint(34, 43),
+            QPoint(5, 43),
         });
         p.setBrush(white);
         p.drawPolygon(docPoly);
@@ -1130,9 +1324,18 @@ QPixmap makeAlertIcon(const QString &kind, int size)
 
         // Metallic Platinum shackle arch
         const QPolygon shackle({
-            QPoint(27, 28), QPoint(27, 22), QPoint(30, 18), QPoint(37, 18),
-            QPoint(40, 22), QPoint(40, 28), QPoint(37, 28), QPoint(37, 23),
-            QPoint(35, 21), QPoint(32, 21), QPoint(30, 23), QPoint(30, 28),
+            QPoint(27, 28),
+            QPoint(27, 22),
+            QPoint(30, 18),
+            QPoint(37, 18),
+            QPoint(40, 22),
+            QPoint(40, 28),
+            QPoint(37, 28),
+            QPoint(37, 23),
+            QPoint(35, 21),
+            QPoint(32, 21),
+            QPoint(30, 23),
+            QPoint(30, 28),
         });
         p.setPen(black);
         p.setBrush(QColor(QStringLiteral("#d8d2e6")));
@@ -1150,8 +1353,14 @@ QPixmap makeAlertIcon(const QString &kind, int size)
 
         // Chamfered beveled padlock body
         const QPolygon lockBody({
-            QPoint(25, 28), QPoint(42, 28), QPoint(43, 29), QPoint(43, 43),
-            QPoint(42, 44), QPoint(25, 44), QPoint(24, 43), QPoint(24, 29),
+            QPoint(25, 28),
+            QPoint(42, 28),
+            QPoint(43, 29),
+            QPoint(43, 43),
+            QPoint(42, 44),
+            QPoint(25, 44),
+            QPoint(24, 43),
+            QPoint(24, 29),
         });
         p.setPen(black);
         p.setBrush(purple);
@@ -1167,7 +1376,8 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.drawLine(42, 30, 42, 43);
 
         // Platinum horizontal grip grooves on flanks
-        for (int gy : {33, 36, 39}) {
+        for (int gy : {33, 36, 39})
+        {
             p.setPen(purpleDark);
             p.drawLine(26, gy, 29, gy);
             p.drawLine(39, gy, 41, gy);
@@ -1190,7 +1400,9 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.setBrush(black);
         p.drawRect(33, 34, 3, 2);
         p.drawRect(34, 36, 1, 3);
-    } else if (kind == QLatin1String("source")) {
+    }
+    else if (kind == QLatin1String("source"))
+    {
         if (size != 48)
             p.scale(qreal(size) / 48.0, qreal(size) / 48.0);
 
@@ -1200,11 +1412,19 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(QStringLiteral("#7e768e")));
         p.drawPolygon(QPolygon({
-            QPoint(7, 5), QPoint(27, 5), QPoint(36, 14), QPoint(36, 45), QPoint(7, 45),
+            QPoint(7, 5),
+            QPoint(27, 5),
+            QPoint(36, 14),
+            QPoint(36, 45),
+            QPoint(7, 45),
         }));
 
         const QPolygon docPoly({
-            QPoint(5, 3), QPoint(25, 3), QPoint(34, 12), QPoint(34, 43), QPoint(5, 43),
+            QPoint(5, 3),
+            QPoint(25, 3),
+            QPoint(34, 12),
+            QPoint(34, 43),
+            QPoint(5, 43),
         });
         p.setBrush(white);
         p.drawPolygon(docPoly);
@@ -1255,8 +1475,14 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.drawRect(21, 25, 25, 21);
 
         const QPolygon badge({
-            QPoint(20, 23), QPoint(43, 23), QPoint(44, 24), QPoint(44, 43),
-            QPoint(43, 44), QPoint(20, 44), QPoint(19, 43), QPoint(19, 24),
+            QPoint(20, 23),
+            QPoint(43, 23),
+            QPoint(44, 24),
+            QPoint(44, 43),
+            QPoint(43, 44),
+            QPoint(20, 44),
+            QPoint(19, 43),
+            QPoint(19, 24),
         });
         p.setPen(black);
         p.setBrush(purple);
@@ -1299,7 +1525,9 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.setPen(goldLight);
         p.drawPoint(33, 29);
         p.drawPoint(34, 29);
-    } else if (kind == QLatin1String("theme_zacos9")) {
+    }
+    else if (kind == QLatin1String("theme_zacos9"))
+    {
         if (size != 48)
             p.scale(qreal(size) / 48.0, qreal(size) / 48.0);
 
@@ -1308,8 +1536,14 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(QStringLiteral("#7e768e")));
         p.drawPolygon(QPolygon({
-            QPoint(11, 6), QPoint(39, 6), QPoint(40, 7), QPoint(40, 41),
-            QPoint(38, 42), QPoint(38, 46), QPoint(13, 46), QPoint(11, 41),
+            QPoint(11, 6),
+            QPoint(39, 6),
+            QPoint(40, 7),
+            QPoint(40, 41),
+            QPoint(38, 42),
+            QPoint(38, 46),
+            QPoint(13, 46),
+            QPoint(11, 41),
         }));
 
         // Stepped Platinum pedestal base (x: 11..36, y: 40..44)
@@ -1325,8 +1559,14 @@ QPixmap makeAlertIcon(const QString &kind, int size)
 
         // Tall chamfered Platinum CRT body (x: 9..38, y: 4..39)
         const QPolygon body({
-            QPoint(10, 4), QPoint(37, 4), QPoint(38, 5), QPoint(38, 38),
-            QPoint(37, 39), QPoint(10, 39), QPoint(9, 38), QPoint(9, 5),
+            QPoint(10, 4),
+            QPoint(37, 4),
+            QPoint(38, 5),
+            QPoint(38, 38),
+            QPoint(37, 39),
+            QPoint(10, 39),
+            QPoint(9, 38),
+            QPoint(9, 5),
         });
         p.setPen(black);
         p.setBrush(QColor(QStringLiteral("#e8e4ef")));
@@ -1413,7 +1653,9 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.setPen(white);
         p.drawLine(20, 31, 34, 31);
         p.drawLine(20, 33, 34, 33);
-    } else if (kind == QLatin1String("theme_system")) {
+    }
+    else if (kind == QLatin1String("theme_system"))
+    {
         if (size != 48)
             p.scale(qreal(size) / 48.0, qreal(size) / 48.0);
 
@@ -1446,8 +1688,14 @@ QPixmap makeAlertIcon(const QString &kind, int size)
 
         // Wide slim-bezel monitor frame (x: 3..44, y: 7..33, chamfered corners)
         const QPolygon bezel({
-            QPoint(4, 7), QPoint(43, 7), QPoint(44, 8), QPoint(44, 32),
-            QPoint(43, 33), QPoint(4, 33), QPoint(3, 32), QPoint(3, 8),
+            QPoint(4, 7),
+            QPoint(43, 7),
+            QPoint(44, 8),
+            QPoint(44, 32),
+            QPoint(43, 33),
+            QPoint(4, 33),
+            QPoint(3, 32),
+            QPoint(3, 8),
         });
         p.setPen(black);
         p.setBrush(purpleDark);
@@ -1533,7 +1781,9 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.drawPoint(25, 27);
         p.setPen(gold);
         p.drawPoint(28, 27);
-    } else if (kind == QLatin1String("question") || kind == QLatin1String("whatsnew")) {
+    }
+    else if (kind == QLatin1String("question") || kind == QLatin1String("whatsnew"))
+    {
         if (size != 32)
             p.scale(qreal(size) / 32.0, qreal(size) / 32.0);
 
@@ -1541,8 +1791,14 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         // alerts, rendered in Netzac's purple & soft-pink Platinum palette.
         // 1. Shoulders & tunic
         const QPolygon bust({
-            QPoint(2, 29), QPoint(2, 24), QPoint(4, 21), QPoint(6, 20),
-            QPoint(12, 20), QPoint(14, 21), QPoint(16, 24), QPoint(16, 29),
+            QPoint(2, 29),
+            QPoint(2, 24),
+            QPoint(4, 21),
+            QPoint(6, 20),
+            QPoint(12, 20),
+            QPoint(14, 21),
+            QPoint(16, 24),
+            QPoint(16, 29),
         });
         p.setPen(black);
         p.setBrush(purple);
@@ -1566,8 +1822,14 @@ QPixmap makeAlertIcon(const QString &kind, int size)
 
         // 2. Friendly 3/4-view head
         const QPolygon head({
-            QPoint(5, 11), QPoint(7, 9), QPoint(12, 9), QPoint(14, 11),
-            QPoint(14, 17), QPoint(12, 19), QPoint(7, 19), QPoint(5, 17),
+            QPoint(5, 11),
+            QPoint(7, 9),
+            QPoint(12, 9),
+            QPoint(14, 11),
+            QPoint(14, 17),
+            QPoint(12, 19),
+            QPoint(7, 19),
+            QPoint(5, 17),
         });
         p.setPen(Qt::NoPen);
         p.setBrush(pinkSoft);
@@ -1576,8 +1838,15 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         // Hair cap & highlight
         p.setBrush(purpleDark);
         p.drawPolygon(QPolygon({
-            QPoint(5, 15), QPoint(5, 11), QPoint(7, 9), QPoint(12, 9),
-            QPoint(14, 11), QPoint(14, 12), QPoint(8, 12), QPoint(7, 13), QPoint(6, 15),
+            QPoint(5, 15),
+            QPoint(5, 11),
+            QPoint(7, 9),
+            QPoint(12, 9),
+            QPoint(14, 11),
+            QPoint(14, 12),
+            QPoint(8, 12),
+            QPoint(7, 13),
+            QPoint(6, 15),
         }));
         p.setPen(purpleLight);
         p.drawLine(7, 10, 11, 10);
@@ -1608,9 +1877,16 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.drawPoint(29, 15);
 
         const QPolygon bubble({
-            QPoint(18, 2), QPoint(27, 2), QPoint(29, 4), QPoint(29, 13),
-            QPoint(27, 15), QPoint(19, 15), QPoint(15, 17), QPoint(17, 13),
-            QPoint(16, 13), QPoint(16, 4),
+            QPoint(18, 2),
+            QPoint(27, 2),
+            QPoint(29, 4),
+            QPoint(29, 13),
+            QPoint(27, 15),
+            QPoint(19, 15),
+            QPoint(15, 17),
+            QPoint(17, 13),
+            QPoint(16, 13),
+            QPoint(16, 4),
         });
         p.setPen(black);
         p.setBrush(white);
@@ -1619,12 +1895,20 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.drawLine(19, 14, 27, 14);
         p.drawLine(28, 5, 28, 13);
 
-        if (kind == QLatin1String("whatsnew")) {
+        if (kind == QLatin1String("whatsnew"))
+        {
             // Crisp pixel-art gold star & sparkle inside the speech bubble
             const QPolygon star({
-                QPoint(22, 4), QPoint(23, 6), QPoint(26, 6), QPoint(24, 8),
-                QPoint(25, 11), QPoint(22, 9), QPoint(19, 11), QPoint(20, 8),
-                QPoint(18, 6), QPoint(21, 6),
+                QPoint(22, 4),
+                QPoint(23, 6),
+                QPoint(26, 6),
+                QPoint(24, 8),
+                QPoint(25, 11),
+                QPoint(22, 9),
+                QPoint(19, 11),
+                QPoint(20, 8),
+                QPoint(18, 6),
+                QPoint(21, 6),
             });
             p.setPen(goldDark);
             p.setBrush(gold);
@@ -1638,7 +1922,9 @@ QPixmap makeAlertIcon(const QString &kind, int size)
             p.drawPoint(26, 4);
             p.setPen(pinkLight);
             p.drawPoint(27, 4);
-        } else {
+        }
+        else
+        {
             // Bold pixel "?"
             p.setPen(Qt::NoPen);
             p.setBrush(purple);
@@ -1655,7 +1941,9 @@ QPixmap makeAlertIcon(const QString &kind, int size)
             p.drawPoint(23, 10);
             p.drawPoint(23, 13);
         }
-    } else {
+    }
+    else
+    {
         // Both "warning" and "info" (default) use classic Mac OS 8 Platinum 3D beveled triangles
         // with a centered tapered "!" on a 32x32 pixel-art grid.
         if (size != 32)
@@ -1675,17 +1963,26 @@ QPixmap makeAlertIcon(const QString &kind, int size)
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(QStringLiteral("#7e768e")));
         p.drawPolygon(QPolygon({
-            QPoint(17, 5), QPoint(18, 5),
-            QPoint(31, 27), QPoint(31, 29), QPoint(29, 30),
-            QPoint(6, 30), QPoint(5, 29),
+            QPoint(17, 5),
+            QPoint(18, 5),
+            QPoint(31, 27),
+            QPoint(31, 29),
+            QPoint(29, 30),
+            QPoint(6, 30),
+            QPoint(5, 29),
         }));
 
         // Symmetric chamfered outer triangle (center axis x = 15..16)
         const QPolygon outerTri({
-            QPoint(15, 2), QPoint(16, 2),
+            QPoint(15, 2),
+            QPoint(16, 2),
             QPoint(18, 4),
-            QPoint(29, 25), QPoint(29, 27), QPoint(27, 28),
-            QPoint(4, 28), QPoint(2, 27), QPoint(2, 25),
+            QPoint(29, 25),
+            QPoint(29, 27),
+            QPoint(27, 28),
+            QPoint(4, 28),
+            QPoint(2, 27),
+            QPoint(2, 25),
             QPoint(13, 4),
         });
         p.setPen(Qt::NoPen);
@@ -1711,8 +2008,10 @@ QPixmap makeAlertIcon(const QString &kind, int size)
 
         // Inner triangle face + subtle inner bevel sheen
         const QPolygon innerTri({
-            QPoint(15, 5), QPoint(16, 5),
-            QPoint(26, 25), QPoint(5, 25),
+            QPoint(15, 5),
+            QPoint(16, 5),
+            QPoint(26, 25),
+            QPoint(5, 25),
         });
         p.setPen(Qt::NoPen);
         p.setBrush(faceColor);
@@ -1729,7 +2028,8 @@ QPixmap makeAlertIcon(const QString &kind, int size)
 
         // Classic Mac OS 8 tapered exclamation mark ("!") centered on x = 14..17
         p.setPen(Qt::NoPen);
-        if (isWarning) {
+        if (isWarning)
+        {
             // Emboss highlight shifted (+1, +1) beneath dark "!"
             p.setBrush(goldLight);
             p.drawRect(16, 10, 2, 9);
@@ -1748,7 +2048,9 @@ QPixmap makeAlertIcon(const QString &kind, int size)
             p.setPen(QColor(QStringLiteral("#444444")));
             p.drawPoint(15, 10);
             p.drawPoint(15, 21);
-        } else {
+        }
+        else
+        {
             // Dark 1px outline around white "!" so it pops sharply on lavender Platinum
             p.setBrush(purpleDark);
             p.drawRect(13, 10, 6, 4);
@@ -1785,9 +2087,9 @@ void drawPlatinumBevelButton(
     const QWidget *widget)
 {
     const bool usePlatinumBevel =
-        (s_activeTheme == NetzacPreferences::UiTheme::Zacos9
-         || s_activeTheme == NetzacPreferences::UiTheme::Platinum);
-    if (!usePlatinumBevel) {
+        (s_activeTheme == NetzacPreferences::UiTheme::Zacos9 || s_activeTheme == NetzacPreferences::UiTheme::Platinum);
+    if (!usePlatinumBevel)
+    {
         QStyle *st = widget ? widget->style() : QApplication::style();
         if (!st)
             return;
@@ -1828,7 +2130,8 @@ void drawPlatinumBevelButton(
     const QColor dark = palette.color(QPalette::Dark);
     const bool isDark = btn.lightness() < 128;
 
-    if (!enabled) {
+    if (!enabled)
+    {
         painter.fillRect(rect, win);
         painter.setPen(blendColor(win, dark, 0.60));
         painter.drawRect(x1, y1, x2 - x1, y2 - y1);
@@ -1837,8 +2140,10 @@ void drawPlatinumBevelButton(
     }
 
     QColor fill, outerTl, outerBr, outerMix, innerTl, innerBr, innerMix;
-    if (down) {
-        if (isDark) {
+    if (down)
+    {
+        if (isDark)
+        {
             fill = btn.darker(140);
             outerTl = btn.darker(220);
             outerBr = btn.lighter(120);
@@ -1846,7 +2151,9 @@ void drawPlatinumBevelButton(
             innerTl = btn.darker(170);
             innerBr = btn.lighter(110);
             innerMix = fill;
-        } else {
+        }
+        else
+        {
             fill = dark;
             outerTl = dark.darker(400);
             outerBr = dark.darker(133);
@@ -1855,8 +2162,11 @@ void drawPlatinumBevelButton(
             innerBr = blendColor(dark, light, 0.28);
             innerMix = fill;
         }
-    } else {
-        if (isDark) {
+    }
+    else
+    {
+        if (isDark)
+        {
             fill = hovered ? btn.lighter(112) : btn;
             outerTl = btn.lighter(135);
             outerBr = btn.darker(190);
@@ -1864,7 +2174,9 @@ void drawPlatinumBevelButton(
             innerTl = light;
             innerBr = btn.darker(145);
             innerMix = btn;
-        } else {
+        }
+        else
+        {
             const QColor face = (btn == win) ? btn.darker(108) : btn;
             fill = hovered ? face.lighter(106) : face;
             outerTl = dark;
@@ -1902,99 +2214,103 @@ void drawPlatinumBevelButton(
 }
 
 #if defined(Q_OS_LINUX) && defined(ZACOS9_HAVE_WAYLAND_CLIENT) && QT_CONFIG(wayland)
-namespace {
-
-const wl_interface *kPlatinumShellTypes[] = {
-    &wl_surface_interface,
-    nullptr,
-    nullptr,
-};
-
-const wl_message kPlatinumShellRequests[3] = {
-    {"set_window_style", "ou", kPlatinumShellTypes},
-    {"set_window_position", "oii", kPlatinumShellTypes},
-    {"destroy", "", nullptr},
-};
-
-const wl_message kPlatinumShellEvents[1] = {
-    {"window_position", "oii", kPlatinumShellTypes},
-};
-
-const wl_interface kPlatinumShellInterface = {
-    "platinum_shell_v1",
-    1,
-    3,
-    kPlatinumShellRequests,
-    1,
-    kPlatinumShellEvents,
-};
-
-wl_display *s_wlDisplay = nullptr;
-wl_proxy *s_platinumShell = nullptr;
-uint32_t s_platinumShellName = 0;
-bool s_platinumShellInit = false;
-
-void onWindowPosition(void *, wl_proxy *, wl_surface *, int32_t, int32_t) {}
-
-using WaylandListenerFn = void (*)(void);
-WaylandListenerFn kPlatinumShellListeners[] = {
-    reinterpret_cast<WaylandListenerFn>(&onWindowPosition),
-};
-
-void onRegistryGlobal(
-    void *,
-    wl_registry *registry,
-    uint32_t name,
-    const char *interface,
-    uint32_t version)
+namespace
 {
-    if (interface && std::strcmp(interface, kPlatinumShellInterface.name) == 0 && !s_platinumShell) {
-        const uint32_t bindVersion = version < 1u ? version : 1u;
-        if (bindVersion == 0)
+
+    const wl_interface *kPlatinumShellTypes[] = {
+        &wl_surface_interface,
+        nullptr,
+        nullptr,
+    };
+
+    const wl_message kPlatinumShellRequests[3] = {
+        {"set_window_style", "ou", kPlatinumShellTypes},
+        {"set_window_position", "oii", kPlatinumShellTypes},
+        {"destroy", "", nullptr},
+    };
+
+    const wl_message kPlatinumShellEvents[1] = {
+        {"window_position", "oii", kPlatinumShellTypes},
+    };
+
+    const wl_interface kPlatinumShellInterface = {
+        "platinum_shell_v1",
+        1,
+        3,
+        kPlatinumShellRequests,
+        1,
+        kPlatinumShellEvents,
+    };
+
+    wl_display *s_wlDisplay = nullptr;
+    wl_proxy *s_platinumShell = nullptr;
+    uint32_t s_platinumShellName = 0;
+    bool s_platinumShellInit = false;
+
+    void onWindowPosition(void *, wl_proxy *, wl_surface *, int32_t, int32_t) {}
+
+    using WaylandListenerFn = void (*)(void);
+    WaylandListenerFn kPlatinumShellListeners[] = {
+        reinterpret_cast<WaylandListenerFn>(&onWindowPosition),
+    };
+
+    void onRegistryGlobal(
+        void *,
+        wl_registry *registry,
+        uint32_t name,
+        const char *interface,
+        uint32_t version)
+    {
+        if (interface && std::strcmp(interface, kPlatinumShellInterface.name) == 0 && !s_platinumShell)
+        {
+            const uint32_t bindVersion = version < 1u ? version : 1u;
+            if (bindVersion == 0)
+                return;
+            s_platinumShell = static_cast<wl_proxy *>(
+                wl_registry_bind(registry, name, &kPlatinumShellInterface, bindVersion));
+            s_platinumShellName = name;
+            if (s_platinumShell)
+                wl_proxy_add_listener(s_platinumShell, kPlatinumShellListeners, nullptr);
+        }
+    }
+
+    void onRegistryGlobalRemove(void *, wl_registry *, uint32_t name)
+    {
+        if (s_platinumShell && name == s_platinumShellName)
+        {
+            wl_proxy_destroy(s_platinumShell);
+            s_platinumShell = nullptr;
+            s_platinumShellName = 0;
+        }
+    }
+
+    const wl_registry_listener kRegistryListener = {
+        onRegistryGlobal,
+        onRegistryGlobalRemove,
+    };
+
+    void ensurePlatinumShell()
+    {
+        if (s_platinumShellInit)
             return;
-        s_platinumShell = static_cast<wl_proxy *>(
-            wl_registry_bind(registry, name, &kPlatinumShellInterface, bindVersion));
-        s_platinumShellName = name;
-        if (s_platinumShell)
-            wl_proxy_add_listener(s_platinumShell, kPlatinumShellListeners, nullptr);
+        auto *waylandApp = qGuiApp
+                               ? qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>()
+                               : nullptr;
+        if (!waylandApp)
+            return;
+        wl_display *dpy = waylandApp->display();
+        if (!dpy)
+            return;
+        s_platinumShellInit = true;
+        s_wlDisplay = dpy;
+        if (wl_registry *registry = wl_display_get_registry(dpy))
+        {
+            wl_registry_add_listener(registry, &kRegistryListener, nullptr);
+            wl_display_roundtrip(dpy);
+        }
     }
-}
 
-void onRegistryGlobalRemove(void *, wl_registry *, uint32_t name)
-{
-    if (s_platinumShell && name == s_platinumShellName) {
-        wl_proxy_destroy(s_platinumShell);
-        s_platinumShell = nullptr;
-        s_platinumShellName = 0;
-    }
-}
-
-const wl_registry_listener kRegistryListener = {
-    onRegistryGlobal,
-    onRegistryGlobalRemove,
-};
-
-void ensurePlatinumShell()
-{
-    if (s_platinumShellInit)
-        return;
-    auto *waylandApp = qGuiApp
-        ? qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>()
-        : nullptr;
-    if (!waylandApp)
-        return;
-    wl_display *dpy = waylandApp->display();
-    if (!dpy)
-        return;
-    s_platinumShellInit = true;
-    s_wlDisplay = dpy;
-    if (wl_registry *registry = wl_display_get_registry(dpy)) {
-        wl_registry_add_listener(registry, &kRegistryListener, nullptr);
-        wl_display_roundtrip(dpy);
-    }
-}
-
-}  // namespace
+} // namespace
 
 void setPlatinumWindowPosition(QWidget *window, const QPoint &frameTopLeft)
 {
@@ -2010,7 +2326,8 @@ void setPlatinumWindowPosition(QWidget *window, const QPoint &frameTopLeft)
 #if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
     surface = reinterpret_cast<wl_surface *>(window->windowHandle()->winId());
 #elif __has_include(<qpa/qplatformnativeinterface.h>)
-    if (auto *native = QGuiApplication::platformNativeInterface()) {
+    if (auto *native = QGuiApplication::platformNativeInterface())
+    {
         surface = static_cast<wl_surface *>(
             native->nativeResourceForWindow("surface", window->windowHandle()));
     }
@@ -2036,35 +2353,37 @@ void setPlatinumWindowPosition(QWidget *, const QPoint &) {}
 #endif
 
 #if defined(Q_OS_LINUX) && defined(ZACOS9_HAVE_QT_DBUS) && QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
-namespace {
-
-struct WaylandAppMenuEntry {
-    quint32 winId = 0;
-    QString objectPath;
-};
-
-QHash<const QWidget *, WaylandAppMenuEntry> s_waylandAppMenus;
-quint32 s_nextAppMenuWinId = 1;
-quint32 s_maxSeenMenuBarId = 0;
-
-void sendAppMenuRegistrarCall(
-    const QDBusConnection &bus,
-    const QString &method,
-    quint32 winId,
-    const QString &objectPath = QString())
+namespace
 {
-    QDBusMessage msg = QDBusMessage::createMethodCall(
-        QStringLiteral("com.canonical.AppMenu.Registrar"),
-        QStringLiteral("/com/canonical/AppMenu/Registrar"),
-        QStringLiteral("com.canonical.AppMenu.Registrar"),
-        method);
-    msg << winId;
-    if (!objectPath.isEmpty())
-        msg << QDBusObjectPath(objectPath);
-    bus.send(msg);
-}
 
-}  // namespace
+    struct WaylandAppMenuEntry
+    {
+        quint32 winId = 0;
+        QString objectPath;
+    };
+
+    QHash<const QWidget *, WaylandAppMenuEntry> s_waylandAppMenus;
+    quint32 s_nextAppMenuWinId = 1;
+    quint32 s_maxSeenMenuBarId = 0;
+
+    void sendAppMenuRegistrarCall(
+        const QDBusConnection &bus,
+        const QString &method,
+        quint32 winId,
+        const QString &objectPath = QString())
+    {
+        QDBusMessage msg = QDBusMessage::createMethodCall(
+            QStringLiteral("com.canonical.AppMenu.Registrar"),
+            QStringLiteral("/com/canonical/AppMenu/Registrar"),
+            QStringLiteral("com.canonical.AppMenu.Registrar"),
+            method);
+        msg << winId;
+        if (!objectPath.isEmpty())
+            msg << QDBusObjectPath(objectPath);
+        bus.send(msg);
+    }
+
+} // namespace
 
 void registerWaylandAppMenu(QWidget *window)
 {
@@ -2079,14 +2398,16 @@ void registerWaylandAppMenu(QWidget *window)
     if (!iface || !iface->isServiceRegistered(QStringLiteral("com.canonical.AppMenu.Registrar")))
         return;
 
-    for (auto it = s_waylandAppMenus.begin(); it != s_waylandAppMenus.end(); ) {
+    for (auto it = s_waylandAppMenus.begin(); it != s_waylandAppMenus.end();)
+    {
         if (!bus.objectRegisteredAt(it.value().objectPath))
             it = s_waylandAppMenus.erase(it);
         else
             ++it;
     }
 
-    if (const auto it = s_waylandAppMenus.constFind(window); it != s_waylandAppMenus.cend()) {
+    if (const auto it = s_waylandAppMenus.constFind(window); it != s_waylandAppMenus.cend())
+    {
         sendAppMenuRegistrarCall(
             bus,
             QStringLiteral("RegisterWindow"),
@@ -2097,14 +2418,17 @@ void registerWaylandAppMenu(QWidget *window)
 
     const quint32 limit = qMin<quint32>(1024, qMax<quint32>(s_maxSeenMenuBarId + 32, 64));
     QString foundPath;
-    for (quint32 i = 1; i <= limit; ++i) {
+    for (quint32 i = 1; i <= limit; ++i)
+    {
         const QString candidate = QStringLiteral("/MenuBar/%1").arg(i);
         if (!bus.objectRegisteredAt(candidate))
             continue;
         s_maxSeenMenuBarId = qMax(s_maxSeenMenuBarId, i);
         bool claimed = false;
-        for (const WaylandAppMenuEntry &entry : std::as_const(s_waylandAppMenus)) {
-            if (entry.objectPath == candidate) {
+        for (const WaylandAppMenuEntry &entry : std::as_const(s_waylandAppMenus))
+        {
+            if (entry.objectPath == candidate)
+            {
                 claimed = true;
                 break;
             }

@@ -1594,10 +1594,6 @@ msgid "Use Platinum CSS scrollbars on web pages"
 msgstr ""
 
 #: shell/netzac/dialogs.cpp
-msgid "Use built-in ZacOS 9 font set"
-msgstr ""
-
-#: shell/netzac/dialogs.cpp
 msgid "Use custom fonts and force web pages to render with them"
 msgstr ""
 
@@ -2789,4 +2785,24 @@ msgstr ""
 
 #: deb-launcher/launcherwindow.cpp
 msgid "Migrating existing Netzac settings..."
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Application Font:"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Netzac Default"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Built-in ZacOS 9 Font Set"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Built-in Cloecoal"
+msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "System Font"
 msgstr ""

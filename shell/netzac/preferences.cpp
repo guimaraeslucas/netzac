@@ -84,6 +84,8 @@ public:
         const QString lower = name.toLower();
         if (lower.endsWith(QLatin1String(".woff2")))
             mimeType = QByteArrayLiteral("font/woff2");
+        else if (lower.endsWith(QLatin1String(".ttf")))
+            mimeType = QByteArrayLiteral("font/ttf");
         else if (lower.endsWith(QLatin1String(".css")))
             mimeType = QByteArrayLiteral("text/css; charset=utf-8");
         else if (lower.endsWith(QLatin1String(".ico")))
@@ -628,7 +630,7 @@ NetzacPreferences NetzacPreferences::defaults()
     prefs.scrollbarAccent = QStringLiteral("system");
     prefs.uiTheme = UiTheme::Platinum;
     prefs.uiThemePrompted = false;
-    prefs.useEmbeddedZacosFonts = false;
+    prefs.uiFontMode = UiFontMode::NetzacDefault;
     prefs.forceCustomFonts = false;
     prefs.proportionalFontStyle = ProportionalFontStyle::SansSerif;
     prefs.serifFont.clear();
@@ -737,9 +739,15 @@ NetzacPreferences NetzacPreferences::load()
     prefs.uiThemePrompted = s.value(
         QStringLiteral("appearance/uiThemePrompted"),
         prefs.uiThemePrompted).toBool();
-    prefs.useEmbeddedZacosFonts = s.value(
-        QStringLiteral("appearance/useEmbeddedZacosFonts"),
-        prefs.useEmbeddedZacosFonts).toBool();
+    if (s.contains(QStringLiteral("appearance/uiFontMode"))) {
+        const int fontModeVal = qBound(
+            0,
+            s.value(QStringLiteral("appearance/uiFontMode"), int(prefs.uiFontMode)).toInt(),
+            3);
+        prefs.uiFontMode = static_cast<UiFontMode>(fontModeVal);
+    } else if (s.value(QStringLiteral("appearance/useEmbeddedZacosFonts"), false).toBool()) {
+        prefs.uiFontMode = UiFontMode::BundledZacos9;
+    }
     prefs.forceCustomFonts = s.value(
         QStringLiteral("appearance/forceCustomFonts"),
         prefs.forceCustomFonts).toBool();
@@ -990,7 +998,8 @@ void NetzacPreferences::save() const
         s.setValue(QStringLiteral("appearance/scrollbarAccent"), scrollbarAccent);
         s.setValue(QStringLiteral("appearance/uiTheme"), int(uiTheme));
         s.setValue(QStringLiteral("appearance/uiThemePrompted"), uiThemePrompted);
-        s.setValue(QStringLiteral("appearance/useEmbeddedZacosFonts"), useEmbeddedZacosFonts);
+        s.setValue(QStringLiteral("appearance/uiFontMode"), int(uiFontMode));
+        s.remove(QStringLiteral("appearance/useEmbeddedZacosFonts"));
         s.setValue(QStringLiteral("appearance/forceCustomFonts"), forceCustomFonts);
         s.setValue(QStringLiteral("appearance/proportionalFontStyle"), int(proportionalFontStyle));
         s.setValue(QStringLiteral("appearance/serifFont"), serifFont);
@@ -2244,9 +2253,9 @@ void PreferencesBus::handleExternalSync()
     loaded.apply(netzacProfile());
     if (auto *app = qobject_cast<QApplication *>(QApplication::instance())) {
         if (loaded.uiTheme != activeUiTheme()
-            || loaded.useEmbeddedZacosFonts != isEmbeddedZacosFontsEnabled()
+            || loaded.uiFontMode != activeUiFontMode()
             || remoteResetAll) {
-            setEmbeddedZacosFontsEnabled(loaded.useEmbeddedZacosFonts);
+            setUiFontMode(loaded.uiFontMode);
             applyZacos9Theme(*app, loaded.uiTheme);
         }
     }

@@ -165,7 +165,7 @@ private:
 
     // Appearance
     PlatinumPopupButton *m_uiThemePopup = nullptr;
-    QCheckBox *m_embeddedZacosFontsChk = nullptr;
+    PlatinumPopupButton *m_uiFontPopup = nullptr;
     QCheckBox *m_scrollbarsChk = nullptr;
     QLabel *m_scrollbarAccentLbl = nullptr;
     PlatinumPopupButton *m_scrollbarAccentPopup = nullptr;

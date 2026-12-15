@@ -6,8 +6,8 @@
 :root {
   color-scheme: light dark;
 
-  --nz-font: 'JetBrains Mono', 'Tahoma', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --nz-font-mono: 'JetBrains Mono',  'IBM Plex Mono Var', 'IBM Plex Mono', 'Cascadia Mono', Consolas, 'Courier New', 'DejaVu Sans Mono', 'Liberation Mono', monospace;
+  --nz-font: 'Cloecoal', 'JetBrains Mono', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --nz-font-mono: 'JetBrains Mono', 'IBM Plex Mono Var', 'IBM Plex Mono', 'Cascadia Mono', Consolas, 'Courier New', 'DejaVu Sans Mono', 'Liberation Mono', monospace;
 
   /* Netscape Navigator 4 + ZacOS 9 Platinum palette (AGENTS.md) */
   --nz-purple-base: #685096;
@@ -114,6 +114,7 @@
   }
 
   @media (prefers-color-scheme: dark) {
+
     h1,
     h2,
     h3 {
@@ -263,6 +264,7 @@
 }
 
 @layer components {
+
   /* Unclipped native-proportion ZacOS 9 animated SVG emblem */
   .brand-hero {
     display: flex;
@@ -606,7 +608,7 @@
     align-items: baseline;
   }
 
-  .err-meta-row + .err-meta-row {
+  .err-meta-row+.err-meta-row {
     margin-block-start: 0.2rem;
   }
 

@@ -1590,10 +1590,6 @@ msgid "Use Platinum CSS scrollbars on web pages"
 msgstr "在网页上使用 Platinum CSS 滚动条"
 
 #: shell/netzac/dialogs.cpp
-msgid "Use built-in ZacOS 9 font set"
-msgstr "使用内置的 ZacOS 9 字体集"
-
-#: shell/netzac/dialogs.cpp
 msgid "Use custom fonts and force web pages to render with them"
 msgstr "使用自定义字体并强制网页使用这些字体渲染"
 
@@ -2792,3 +2788,23 @@ msgstr "仅在 Windows 上支持移交到 Windows 安装程序。"
 #: deb-launcher/launcherwindow.cpp
 msgid "Migrating existing Netzac settings..."
 msgstr "正在迁移现有的 Netzac 设置..."
+
+#: shell/netzac/dialogs.cpp
+msgid "Application Font:"
+msgstr "应用程序字体："
+
+#: shell/netzac/dialogs.cpp
+msgid "Netzac Default"
+msgstr "Netzac 默认"
+
+#: shell/netzac/dialogs.cpp
+msgid "Built-in ZacOS 9 Font Set"
+msgstr "内置 ZacOS 9 字体集"
+
+#: shell/netzac/dialogs.cpp
+msgid "Built-in Cloecoal"
+msgstr "内置 Cloecoal"
+
+#: shell/netzac/dialogs.cpp
+msgid "System Font"
+msgstr "系统字体"

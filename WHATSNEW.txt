@@ -1,5 +1,8 @@
 Netzac Navigator 
 ======================
+Cloecoal Font & Application Font Selector - 12/14/2026
+Netzac now bundles the Cloecoal font for built-in browser pages and uses it as the default interface font on Windows. In Appearance preferences, you can now choose between Netzac Default, the built-in ZacOS 9 font set, built-in Cloecoal, or your system font.
+
 Legible Built-in ZacOS 9 Fonts - 12/13/2026
 Regenerated the built-in ZacOS 9 Views and System fonts to match ZacOS 9's native pixel grid, making small toolbar, status bar, and label text at size 9 and below crisp and readable on both ZacOS 9 and Windows.
 

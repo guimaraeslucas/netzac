@@ -1,0 +1,14 @@
+@font-face {
+  font-family: 'Cloecoal';
+  font-style: normal;
+  font-display: swap;
+  src: local('Cloecoal'), url('Cloecoal-Regular.woff2') format('woff2'),
+    url('Cloecoal-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Cloecoal';
+  font-style: italic;
+  font-display: swap;
+  src: local('Cloecoal Italic'), url('Cloecoal-Italic.woff2') format('woff2'), url('Cloecoal-Italic.ttf') format('truetype');
+}

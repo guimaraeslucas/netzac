@@ -1,6 +1,7 @@
 <!DOCTYPE RCC><RCC version="1.0">
 <qresource prefix="/netzac">
   <file alias="Readability.js">third_party/Readability.js</file>
+  <file alias="html/global/cloecoal.css">../../resources/html/global/cloecoal.css</file>
   <file alias="html/global/jetbrainsmono.css">../../resources/html/global/jetbrainsmono.css</file>
   <file alias="html/global/main.css">../../resources/html/global/main.css</file>
   <file alias="html/global/favicon.ico">../../resources/html/global/favicon.ico</file>
@@ -8,6 +9,10 @@
   <file alias="html/global/error-icon-danger.svg">../../resources/html/global/error-icon-danger.svg</file>
   <file alias="html/global/error-icon-warn.svg">../../resources/html/global/error-icon-warn.svg</file>
   <file alias="html/global/error-icon-info.svg">../../resources/html/global/error-icon-info.svg</file>
+  <file alias="html/global/Cloecoal-Regular.woff2">../../resources/html/global/Cloecoal-Regular.woff2</file>
+  <file alias="html/global/Cloecoal-Regular.ttf">../../resources/html/global/Cloecoal-Regular.ttf</file>
+  <file alias="html/global/Cloecoal-Italic.woff2">../../resources/html/global/Cloecoal-Italic.woff2</file>
+  <file alias="html/global/Cloecoal-Italic.ttf">../../resources/html/global/Cloecoal-Italic.ttf</file>
   <file alias="html/global/JetBrainsMono-Thin.woff2">../../resources/html/global/JetBrainsMono-Thin.woff2</file>
   <file alias="html/global/JetBrainsMono-ThinItalic.woff2">../../resources/html/global/JetBrainsMono-ThinItalic.woff2</file>
   <file alias="html/global/JetBrainsMono-ExtraLight.woff2">../../resources/html/global/JetBrainsMono-ExtraLight.woff2</file>

@@ -219,7 +219,7 @@ int main(int argc, char *argv[])
         launchScreen = QGuiApplication::primaryScreen();
 
     NetzacPreferences initialPrefs = NetzacPreferences::load();
-    setEmbeddedZacosFontsEnabled(initialPrefs.useEmbeddedZacosFonts);
+    setUiFontMode(initialPrefs.uiFontMode);
 
     NetzacSplashScreen splash(launchScreen.data());
     splash.showSplash();

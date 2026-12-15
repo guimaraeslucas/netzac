@@ -1590,10 +1590,6 @@ msgid "Use Platinum CSS scrollbars on web pages"
 msgstr "استخدام أشرطة تمرير Platinum CSS في صفحات الويب"
 
 #: shell/netzac/dialogs.cpp
-msgid "Use built-in ZacOS 9 font set"
-msgstr "استخدام مجموعة خطوط ZacOS 9 المدمجة"
-
-#: shell/netzac/dialogs.cpp
 msgid "Use custom fonts and force web pages to render with them"
 msgstr "استخدام خطوط مخصصة وإجبار صفحات الويب على العرض بها"
 
@@ -2792,3 +2788,23 @@ msgstr "تسليم مثبّت Windows مدعوم فقط على نظام Windows.
 #: deb-launcher/launcherwindow.cpp
 msgid "Migrating existing Netzac settings..."
 msgstr "جارٍ ترحيل إعدادات Netzac الحالية..."
+
+#: shell/netzac/dialogs.cpp
+msgid "Application Font:"
+msgstr "خط التطبيق:"
+
+#: shell/netzac/dialogs.cpp
+msgid "Netzac Default"
+msgstr "افتراضي Netzac"
+
+#: shell/netzac/dialogs.cpp
+msgid "Built-in ZacOS 9 Font Set"
+msgstr "مجموعة خطوط ZacOS 9 المدمجة"
+
+#: shell/netzac/dialogs.cpp
+msgid "Built-in Cloecoal"
+msgstr "خط Cloecoal المدمج"
+
+#: shell/netzac/dialogs.cpp
+msgid "System Font"
+msgstr "خط النظام"

@@ -68,6 +68,13 @@ struct NetzacPreferences {
         Zacos9 = 3,
     };
 
+    enum class UiFontMode {
+        NetzacDefault = 0,
+        BundledZacos9 = 1,
+        BundledCloecoal = 2,
+        SystemFont = 3,
+    };
+
     enum class PermissionType {
         Geolocation = 0,
         Notifications = 1,
@@ -147,7 +154,7 @@ struct NetzacPreferences {
     QString scrollbarAccent;
     UiTheme uiTheme = UiTheme::Platinum;
     bool uiThemePrompted = false;
-    bool useEmbeddedZacosFonts = false;
+    UiFontMode uiFontMode = UiFontMode::NetzacDefault;
     bool forceCustomFonts = false;
     ProportionalFontStyle proportionalFontStyle = ProportionalFontStyle::SansSerif;
     QString serifFont;

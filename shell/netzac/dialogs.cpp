@@ -833,14 +833,20 @@ QWidget *PreferencesDialog::buildAppearancePage()
     themeRow->addStretch(1);
     lay->addLayout(themeRow);
 
-    auto *embeddedFontsRow = new QHBoxLayout();
-    embeddedFontsRow->setContentsMargins(20, 0, 0, 0);
-    m_embeddedZacosFontsChk = new QCheckBox(ztr("Use built-in ZacOS 9 font set"), page);
-    m_embeddedZacosFontsChk->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 9));
-    m_embeddedZacosFontsChk->setChecked(m_prefs.useEmbeddedZacosFonts);
-    embeddedFontsRow->addWidget(m_embeddedZacosFontsChk);
-    embeddedFontsRow->addStretch(1);
-    lay->addLayout(embeddedFontsRow);
+    auto *uiFontRow = new QHBoxLayout();
+    uiFontRow->setContentsMargins(20, 0, 0, 0);
+    uiFontRow->setSpacing(8);
+    uiFontRow->addWidget(new QLabel(ztr("Application Font:"), page));
+    m_uiFontPopup = new PlatinumPopupButton(page);
+    m_uiFontPopup->setMinimumWidth(220);
+    m_uiFontPopup->addItem(ztr("Netzac Default"), int(NetzacPreferences::UiFontMode::NetzacDefault));
+    m_uiFontPopup->addItem(ztr("Built-in ZacOS 9 Font Set"), int(NetzacPreferences::UiFontMode::BundledZacos9));
+    m_uiFontPopup->addItem(ztr("Built-in Cloecoal"), int(NetzacPreferences::UiFontMode::BundledCloecoal));
+    m_uiFontPopup->addItem(ztr("System Font"), int(NetzacPreferences::UiFontMode::SystemFont));
+    m_uiFontPopup->setCurrentData(int(m_prefs.uiFontMode));
+    uiFontRow->addWidget(m_uiFontPopup);
+    uiFontRow->addStretch(1);
+    lay->addLayout(uiFontRow);
 
     auto *themeSep = new QFrame(page);
     themeSep->setFrameShape(QFrame::HLine);
@@ -2392,7 +2398,7 @@ NetzacPreferences PreferencesDialog::preferences() const
     out.energySaverMode = m_energySaverChk->isChecked();
 
     out.uiTheme = static_cast<NetzacPreferences::UiTheme>(m_uiThemePopup->currentData().toInt());
-    out.useEmbeddedZacosFonts = m_embeddedZacosFontsChk->isChecked();
+    out.uiFontMode = static_cast<NetzacPreferences::UiFontMode>(m_uiFontPopup->currentData().toInt());
     out.uiLanguage = m_uiLangPopup ? m_uiLangPopup->currentData().toString().trimmed() : m_prefs.uiLanguage;
     if (m_acceptLangList) {
         QStringList langs;

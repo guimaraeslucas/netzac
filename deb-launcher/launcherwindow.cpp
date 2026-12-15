@@ -18,42 +18,43 @@
 #include <QSet>
 #include <QVBoxLayout>
 
-namespace {
-
-QFont selectLauncherFont(const QString &preferred, int pixelSize, bool bold = false)
+namespace
 {
-    const QStringList famList = QFontDatabase::families();
-    const QSet<QString> available(famList.begin(), famList.end());
-    QFont font;
-    if (available.contains(preferred))
-        font = QFont(preferred);
-    else if (available.contains(QStringLiteral("ZacOS 9 System")))
-        font = QFont(QStringLiteral("ZacOS 9 System"));
-    else if (available.contains(QStringLiteral("ZacOS 9 Views")))
-        font = QFont(QStringLiteral("ZacOS 9 Views"));
-    else if (available.contains(QStringLiteral("Tahoma")))
-        font = QFont(QStringLiteral("Tahoma"));
-    else
-        font = QFont(QStringLiteral("Sans Serif"));
-    font.setPixelSize(pixelSize);
-    font.setBold(bold);
-    font.setStyleStrategy(QFont::NoAntialias);
-    return font;
-}
 
-QPushButton *makeLauncherButton(const QString &text, bool isDefault, QWidget *parent)
-{
-    auto *btn = new QPushButton(text, parent);
-    btn->setIcon(QIcon());
-    btn->setFont(selectLauncherFont(QStringLiteral("ZacOS 9 System"), 11, isDefault));
-    btn->setMinimumWidth(86);
-    btn->setFixedHeight(isDefault ? 28 : 24);
-    btn->setAutoDefault(isDefault);
-    btn->setDefault(isDefault);
-    return btn;
-}
+    QFont selectLauncherFont(const QString &preferred, int pixelSize, bool bold = false)
+    {
+        const QStringList famList = QFontDatabase::families();
+        const QSet<QString> available(famList.begin(), famList.end());
+        QFont font;
+        if (available.contains(preferred))
+            font = QFont(preferred);
+        else if (available.contains(QStringLiteral("ZacOS 9 System")))
+            font = QFont(QStringLiteral("ZacOS 9 System"));
+        else if (available.contains(QStringLiteral("ZacOS 9 Views")))
+            font = QFont(QStringLiteral("ZacOS 9 Views"));
+        else if (available.contains(QStringLiteral("Cloecoal")))
+            font = QFont(QStringLiteral("Cloecoal"));
+        else
+            font = QFont(QStringLiteral("Sans Serif"));
+        font.setPixelSize(pixelSize);
+        font.setBold(bold);
+        font.setStyleStrategy(QFont::NoAntialias);
+        return font;
+    }
 
-}  // namespace
+    QPushButton *makeLauncherButton(const QString &text, bool isDefault, QWidget *parent)
+    {
+        auto *btn = new QPushButton(text, parent);
+        btn->setIcon(QIcon());
+        btn->setFont(selectLauncherFont(QStringLiteral("ZacOS 9 System"), 11, isDefault));
+        btn->setMinimumWidth(86);
+        btn->setFixedHeight(isDefault ? 28 : 24);
+        btn->setAutoDefault(isDefault);
+        btn->setDefault(isDefault);
+        return btn;
+    }
+
+} // namespace
 
 LauncherProgressBar::LauncherProgressBar(QWidget *parent)
     : QWidget(parent)
@@ -75,9 +76,12 @@ void LauncherProgressBar::setIndeterminate(bool indeterminate)
     if (m_indeterminate == indeterminate)
         return;
     m_indeterminate = indeterminate;
-    if (m_indeterminate) {
+    if (m_indeterminate)
+    {
         m_timer.start();
-    } else {
+    }
+    else
+    {
         m_timer.stop();
         m_stripeOffset = 0;
     }
@@ -137,7 +141,8 @@ void LauncherProgressBar::paintEvent(QPaintEvent * /*event*/)
     const bool neutral = baseAccent.saturation() < 12;
     const QColor specular = isDark ? baseAccent.lighter(150) : QColor(QStringLiteral("#eeeeee"));
 
-    auto blend = [](const QColor &a, const QColor &b, double t) {
+    auto blend = [](const QColor &a, const QColor &b, double t)
+    {
         return QColor(
             int(a.red() + (b.red() - a.red()) * t),
             int(a.green() + (b.green() - a.green()) * t),
@@ -162,12 +167,15 @@ void LauncherProgressBar::paintEvent(QPaintEvent * /*event*/)
     ramp[8] = darkMid;
     ramp[9] = darkCol;
 
-    if (m_indeterminate) {
+    if (m_indeterminate)
+    {
         p.save();
         p.setClipRect(inner);
-        for (int y = 0; y < innerH; ++y) {
+        for (int y = 0; y < innerH; ++y)
+        {
             const QColor stripeDark = ramp[y < 10 ? y : 9];
-            for (int x = 0; x < innerW; ++x) {
+            for (int x = 0; x < innerW; ++x)
+            {
                 const int phase = (x + y + m_stripeOffset) % 12;
                 p.setPen(phase < 6 ? stripeDark : specular);
                 p.drawPoint(inner.left() + x, inner.top() + y);
@@ -181,11 +189,13 @@ void LauncherProgressBar::paintEvent(QPaintEvent * /*event*/)
         return;
 
     const int fillW = qBound(1, (innerW * m_value) / 100, innerW);
-    for (int y = 0; y < innerH; ++y) {
+    for (int y = 0; y < innerH; ++y)
+    {
         p.setPen(ramp[y < 10 ? y : 9]);
         p.drawLine(inner.left(), inner.top() + y, inner.left() + fillW - 1, inner.top() + y);
     }
-    if (fillW < innerW) {
+    if (fillW < innerW)
+    {
         p.setPen(QColor(QStringLiteral("#000000")));
         p.drawLine(inner.left() + fillW, inner.top(), inner.left() + fillW, inner.bottom());
     }
@@ -197,14 +207,10 @@ LauncherWindow::LauncherWindow(
     const QString &debVersion,
     const QStringList &forwardedArgs,
     QWidget *parent)
-    : QDialog(parent)
-    , m_mode(mode)
-    , m_scope(detectedScope == FlatpakRunner::InstallScope::None
-                  ? FlatpakRunner::InstallScope::User
-                  : detectedScope)
-    , m_debVersion(debVersion)
-    , m_forwardedArgs(forwardedArgs)
-    , m_runner(new FlatpakRunner(this))
+    : QDialog(parent), m_mode(mode), m_scope(detectedScope == FlatpakRunner::InstallScope::None
+                                                 ? FlatpakRunner::InstallScope::User
+                                                 : detectedScope),
+      m_debVersion(debVersion), m_forwardedArgs(forwardedArgs), m_runner(new FlatpakRunner(this))
 {
     setWindowTitle(
         m_mode == Mode::FirstInstall
@@ -241,8 +247,8 @@ LauncherWindow::LauncherWindow(
     titleCol->addWidget(titleLbl);
 
     const QString displayVersion = m_debVersion.isEmpty()
-        ? QStringLiteral(NETZAC_VERSION_DISPLAY)
-        : (m_debVersion.startsWith(QLatin1Char('v')) ? m_debVersion : QLatin1Char('v') + m_debVersion);
+                                       ? QStringLiteral(NETZAC_VERSION_DISPLAY)
+                                       : (m_debVersion.startsWith(QLatin1Char('v')) ? m_debVersion : QLatin1Char('v') + m_debVersion);
     auto *verLbl = new QLabel(
         ztr("Version %1 — ZacOS 9 / Debian Trixie Edition").arg(displayVersion),
         this);
@@ -257,7 +263,8 @@ LauncherWindow::LauncherWindow(
     topSep->setFrameShadow(QFrame::Sunken);
     root->addWidget(topSep);
 
-    if (m_mode == Mode::FirstInstall) {
+    if (m_mode == Mode::FirstInstall)
+    {
         auto *explainLbl = new QLabel(
             ztr("Netzac requires the latest Qt6 WebEngine. To avoid compatibility issues with Debian Trixie, starting from v1.0.18 Netzac runs as a Flatpak package."),
             this);
@@ -289,7 +296,8 @@ LauncherWindow::LauncherWindow(
         auto makeScopeCard = [&](const QString &title,
                                  const QString &desc,
                                  bool checked,
-                                 QRadioButton **outRadio) {
+                                 QRadioButton **outRadio)
+        {
             auto *card = new QFrame(m_scopeBox);
             card->setFrameShape(QFrame::StyledPanel);
             card->setFrameShadow(QFrame::Sunken);
@@ -327,7 +335,9 @@ LauncherWindow::LauncherWindow(
         scopeLay->addWidget(userCard);
         scopeLay->addWidget(systemCard);
         root->addWidget(m_scopeBox);
-    } else {
+    }
+    else
+    {
         auto *updateInfoLbl = new QLabel(
             ztr("A newer Debian package was installed. Syncing your Netzac Flatpak installation before launching..."),
             this);
@@ -408,24 +418,23 @@ LauncherWindow::LauncherWindow(
     btnRow->addWidget(m_primaryBtn);
     root->addLayout(btnRow);
 
-    connect(m_runner, &FlatpakRunner::stageChanged, this, [this](const QString &stage) {
-        m_stageLbl->setText(stage);
-    });
-    connect(m_runner, &FlatpakRunner::indeterminateChanged, this, [this](bool ind) {
+    connect(m_runner, &FlatpakRunner::stageChanged, this, [this](const QString &stage)
+            { m_stageLbl->setText(stage); });
+    connect(m_runner, &FlatpakRunner::indeterminateChanged, this, [this](bool ind)
+            {
         m_progressBar->setIndeterminate(ind);
         if (ind)
-            m_percentLbl->clear();
-    });
-    connect(m_runner, &FlatpakRunner::progressChanged, this, [this](int pct) {
+            m_percentLbl->clear(); });
+    connect(m_runner, &FlatpakRunner::progressChanged, this, [this](int pct)
+            {
         m_progressBar->setValue(pct);
-        m_percentLbl->setText(QStringLiteral("%1%").arg(pct));
-    });
-    connect(m_runner, &FlatpakRunner::logLineReceived, this, [this](const QString &line) {
-        m_logEdit->appendPlainText(line);
-    });
+        m_percentLbl->setText(QStringLiteral("%1%").arg(pct)); });
+    connect(m_runner, &FlatpakRunner::logLineReceived, this, [this](const QString &line)
+            { m_logEdit->appendPlainText(line); });
     connect(m_runner, &FlatpakRunner::finished, this, &LauncherWindow::onRunnerFinished);
 
-    if (m_mode == Mode::Updating) {
+    if (m_mode == Mode::Updating)
+    {
         m_primaryBtn->hide();
         QTimer::singleShot(150, this, &LauncherWindow::startAction);
     }
@@ -458,7 +467,8 @@ void LauncherWindow::setScopeCardsEnabled(bool enabled)
 
 void LauncherWindow::startAction()
 {
-    if (m_installSucceeded) {
+    if (m_installSucceeded)
+    {
         launchCurrentAnyway();
         return;
     }
@@ -471,13 +481,16 @@ void LauncherWindow::startAction()
     m_primaryBtn->setEnabled(false);
     setScopeCardsEnabled(false);
 
-    if (m_mode == Mode::FirstInstall) {
+    if (m_mode == Mode::FirstInstall)
+    {
         m_scope = (m_systemRadio && m_systemRadio->isChecked())
-            ? FlatpakRunner::InstallScope::System
-            : FlatpakRunner::InstallScope::User;
+                      ? FlatpakRunner::InstallScope::System
+                      : FlatpakRunner::InstallScope::User;
         m_primaryBtn->setText(ztr("Installing..."));
         m_runner->startInstall(m_scope);
-    } else {
+    }
+    else
+    {
         m_primaryBtn->hide();
         m_runner->startUpdate(m_scope);
     }
@@ -485,7 +498,8 @@ void LauncherWindow::startAction()
 
 void LauncherWindow::onRunnerFinished(int exitCode, const QString &errorSummary)
 {
-    if (exitCode == 0) {
+    if (exitCode == 0)
+    {
         m_installSucceeded = true;
         if (!m_debVersion.isEmpty())
             FlatpakRunner::writeSyncedDebVersion(m_debVersion);
@@ -493,7 +507,8 @@ void LauncherWindow::onRunnerFinished(int exitCode, const QString &errorSummary)
         QApplication::processEvents();
         migrateDebianUserDataToFlatpak(false);
         m_stageLbl->setText(ztr("Launching Netzac Navigator..."));
-        if (!FlatpakRunner::launchFlatpakDetached(m_scope, m_forwardedArgs)) {
+        if (!FlatpakRunner::launchFlatpakDetached(m_scope, m_forwardedArgs))
+        {
             m_errorLbl->setText(ztr("Netzac installed successfully, but failed to launch."));
             m_errorLbl->show();
             m_primaryBtn->setText(ztr("Launch"));
