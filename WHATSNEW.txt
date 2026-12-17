@@ -1,5 +1,8 @@
 Netzac Navigator 
 ======================
+Fixed Default Browser Setup on Flatpak - 12/17/2026
+Setting Netzac as the default web browser and detecting default browser status now work properly when running the Flatpak edition.
+
 Clear Browsing Data Dialog - 12/17/2026
 Clearing browsing history now opens a Clear Browsing Data dialog where you can choose to remove browsing history, cookies and site data, download history, Chromium caches, saved passwords, and site permissions, with browsing history and cookies selected by default.
 

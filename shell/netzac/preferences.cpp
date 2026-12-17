@@ -4,6 +4,7 @@
 #include "bookmarks.h"
 #include "history.h"
 #include "i18n.h"
+#include "netzac_version.h"
 #include "platinum.h"
 #include "webview.h"
 
@@ -1412,6 +1413,193 @@ bool writeWinRegString(HKEY root, const wchar_t *subKey, const wchar_t *valueNam
 } // namespace
 #endif
 
+#if !defined(Q_OS_WIN)
+namespace {
+
+bool runningInsideFlatpak()
+{
+    return QFileInfo::exists(QStringLiteral("/.flatpak-info"))
+        || !qEnvironmentVariableIsEmpty("FLATPAK_ID");
+}
+
+QString flatpakSpawnExecutable()
+{
+    const QString found = QStandardPaths::findExecutable(QStringLiteral("flatpak-spawn"));
+    if (!found.isEmpty())
+        return found;
+    const QString fallback = QStringLiteral("/usr/bin/flatpak-spawn");
+    return QFileInfo::exists(fallback) ? fallback : QString();
+}
+
+QString targetDesktopEntryId()
+{
+    if (runningInsideFlatpak()) {
+        QString id = qEnvironmentVariable("FLATPAK_ID").trimmed();
+        if (id.isEmpty())
+            id = QStringLiteral(NETZAC_FLATPAK_APP_ID);
+        if (!id.endsWith(QLatin1String(".desktop")))
+            id += QStringLiteral(".desktop");
+        return id;
+    }
+    return QStringLiteral("netzac.desktop");
+}
+
+bool matchesNetzacDesktopId(const QString &candidate)
+{
+    const QString clean = candidate.trimmed();
+    if (clean.isEmpty())
+        return false;
+    if (runningInsideFlatpak())
+        return clean == targetDesktopEntryId();
+    return clean == QLatin1String("netzac.desktop")
+        || clean == QStringLiteral(NETZAC_FLATPAK_APP_ID ".desktop");
+}
+
+bool runHostCommand(
+    const QString &program,
+    const QStringList &args,
+    int timeoutMs,
+    QString *stdoutOut = nullptr)
+{
+    QProcess proc;
+    if (runningInsideFlatpak()) {
+        const QString spawn = flatpakSpawnExecutable();
+        if (spawn.isEmpty())
+            return false;
+        QStringList spawnArgs;
+        spawnArgs << QStringLiteral("--host") << program;
+        spawnArgs.append(args);
+        proc.start(spawn, spawnArgs);
+    } else {
+        proc.start(program, args);
+    }
+
+    if (!proc.waitForFinished(timeoutMs)) {
+        proc.kill();
+        proc.waitForFinished(500);
+        return false;
+    }
+    if (stdoutOut)
+        *stdoutOut = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
+    return proc.exitStatus() == QProcess::NormalExit && proc.exitCode() == 0;
+}
+
+QString hostMimeappsPath()
+{
+    if (runningInsideFlatpak())
+        return QDir::homePath() + QStringLiteral("/.config/mimeapps.list");
+    QString cfgDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    if (cfgDir.isEmpty())
+        cfgDir = QDir::homePath() + QStringLiteral("/.config");
+    return cfgDir + QStringLiteral("/mimeapps.list");
+}
+
+QString readMimeappsDefault(const QString &mimeType)
+{
+    QFile f(hostMimeappsPath());
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return {};
+
+    bool inDefaultSection = false;
+    while (!f.atEnd()) {
+        const QString line = QString::fromUtf8(f.readLine()).trimmed();
+        if (line.isEmpty() || line.startsWith(QLatin1Char('#')))
+            continue;
+        if (line.startsWith(QLatin1Char('[')) && line.endsWith(QLatin1Char(']'))) {
+            inDefaultSection = (line == QLatin1String("[Default Applications]"));
+            continue;
+        }
+        if (!inDefaultSection)
+            continue;
+        const int eq = line.indexOf(QLatin1Char('='));
+        if (eq > 0 && line.left(eq).trimmed() == mimeType)
+            return line.mid(eq + 1).section(QLatin1Char(';'), 0, 0).trimmed();
+    }
+    return {};
+}
+
+bool writeMimeappsDefaults(const QString &desktopId, const QStringList &mimeTypes)
+{
+    const QString path = hostMimeappsPath();
+    QDir().mkpath(QFileInfo(path).absolutePath());
+
+    QStringList lines;
+    {
+        QFile inFile(path);
+        if (inFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            while (!inFile.atEnd()) {
+                QString line = QString::fromUtf8(inFile.readLine());
+                while (line.endsWith(QLatin1Char('\n')) || line.endsWith(QLatin1Char('\r')))
+                    line.chop(1);
+                lines.append(line);
+            }
+        }
+    }
+
+    QStringList outLines;
+    outLines.reserve(lines.size() + mimeTypes.size() + 2);
+    QStringList writtenKeys;
+    bool foundDefaultSection = false;
+    bool inDefaultSection = false;
+
+    const auto appendMissingDefaults = [&]() {
+        for (const QString &mime : mimeTypes) {
+            if (!writtenKeys.contains(mime)) {
+                outLines.append(mime + QLatin1Char('=') + desktopId);
+                writtenKeys.append(mime);
+            }
+        }
+    };
+
+    for (const QString &line : lines) {
+        const QString trimmed = line.trimmed();
+        if (trimmed.startsWith(QLatin1Char('[')) && trimmed.endsWith(QLatin1Char(']'))) {
+            if (inDefaultSection)
+                appendMissingDefaults();
+            inDefaultSection = (trimmed == QLatin1String("[Default Applications]"));
+            if (inDefaultSection)
+                foundDefaultSection = true;
+            outLines.append(line);
+            continue;
+        }
+        if (inDefaultSection && !trimmed.isEmpty() && !trimmed.startsWith(QLatin1Char('#'))) {
+            const int eq = trimmed.indexOf(QLatin1Char('='));
+            if (eq > 0) {
+                const QString key = trimmed.left(eq).trimmed();
+                if (mimeTypes.contains(key)) {
+                    if (!writtenKeys.contains(key)) {
+                        outLines.append(key + QLatin1Char('=') + desktopId);
+                        writtenKeys.append(key);
+                    }
+                    continue;
+                }
+            }
+        }
+        outLines.append(line);
+    }
+
+    if (inDefaultSection) {
+        appendMissingDefaults();
+    } else if (!foundDefaultSection) {
+        if (!outLines.isEmpty() && !outLines.last().isEmpty())
+            outLines.append(QString());
+        outLines.append(QStringLiteral("[Default Applications]"));
+        appendMissingDefaults();
+    }
+
+    QFile outFile(path);
+    if (!outFile.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate))
+        return false;
+    for (const QString &line : outLines) {
+        outFile.write(line.toUtf8());
+        outFile.write("\n");
+    }
+    return true;
+}
+
+}  // namespace
+#endif
+
 void NetzacPreferences::ensureDesktopEntryRegistered()
 {
 #if defined(Q_OS_WIN)
@@ -1510,6 +1698,9 @@ void NetzacPreferences::ensureDesktopEntryRegistered()
     SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
     return;
 #else
+    if (runningInsideFlatpak())
+        return;
+
     QString userApps = QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation);
     if (userApps.isEmpty())
         userApps = QDir::homePath() + QStringLiteral("/.local/share/applications");
@@ -1570,21 +1761,34 @@ bool NetzacPreferences::isDefaultBrowser()
     return httpsProgId.isEmpty()
         || httpsProgId.compare(QLatin1String("NetzacHTML"), Qt::CaseInsensitive) == 0;
 #else
-    QProcess proc;
-    proc.start(QStringLiteral("xdg-settings"), {QStringLiteral("get"), QStringLiteral("default-web-browser")});
-    if (proc.waitForFinished(2000) && proc.exitStatus() == QProcess::NormalExit && proc.exitCode() == 0) {
-        const QString out = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
-        if (out == QLatin1String("netzac.desktop"))
+    bool queriedAny = false;
+    QString out;
+    if (runHostCommand(
+            QStringLiteral("xdg-settings"),
+            {QStringLiteral("get"), QStringLiteral("default-web-browser")},
+            2000,
+            &out)
+        && !out.isEmpty()) {
+        queriedAny = true;
+        if (matchesNetzacDesktopId(out))
             return true;
     }
 
-    QProcess mimeProc;
-    mimeProc.start(QStringLiteral("xdg-mime"), {QStringLiteral("query"), QStringLiteral("default"), QStringLiteral("x-scheme-handler/http")});
-    if (mimeProc.waitForFinished(2000) && mimeProc.exitStatus() == QProcess::NormalExit && mimeProc.exitCode() == 0) {
-        const QString out = QString::fromUtf8(mimeProc.readAllStandardOutput()).trimmed();
-        if (out == QLatin1String("netzac.desktop"))
+    out.clear();
+    if (runHostCommand(
+            QStringLiteral("xdg-mime"),
+            {QStringLiteral("query"), QStringLiteral("default"), QStringLiteral("x-scheme-handler/http")},
+            2000,
+            &out)
+        && !out.isEmpty()) {
+        queriedAny = true;
+        if (matchesNetzacDesktopId(out))
             return true;
     }
+
+    if (!queriedAny && matchesNetzacDesktopId(readMimeappsDefault(QStringLiteral("x-scheme-handler/http"))))
+        return true;
+
     return false;
 #endif
 }
@@ -1599,37 +1803,35 @@ bool NetzacPreferences::setAsDefaultBrowser()
 #else
     ensureDesktopEntryRegistered();
 
-    bool ok = false;
-    QProcess settingsProc;
-    settingsProc.start(
+    const QString desktopId = targetDesktopEntryId();
+    const QStringList mimeTypes = {
+        QStringLiteral("x-scheme-handler/http"),
+        QStringLiteral("x-scheme-handler/https"),
+        QStringLiteral("text/html"),
+        QStringLiteral("application/xhtml+xml"),
+    };
+
+    bool ok = runHostCommand(
         QStringLiteral("xdg-settings"),
-        {QStringLiteral("set"), QStringLiteral("default-web-browser"), QStringLiteral("netzac.desktop")});
-    if (settingsProc.waitForFinished(3000)
-        && settingsProc.exitStatus() == QProcess::NormalExit
-        && settingsProc.exitCode() == 0) {
+        {QStringLiteral("set"), QStringLiteral("default-web-browser"), desktopId},
+        3000);
+
+    QStringList mimeArgs;
+    mimeArgs << QStringLiteral("default") << desktopId;
+    mimeArgs.append(mimeTypes);
+    if (runHostCommand(QStringLiteral("xdg-mime"), mimeArgs, 3000))
         ok = true;
+
+    if (!runningInsideFlatpak()) {
+        const QString userApps = QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation);
+        if (!userApps.isEmpty() && QDir(userApps).exists())
+            QProcess::execute(QStringLiteral("update-desktop-database"), {userApps});
     }
 
-    QProcess mimeProc;
-    mimeProc.start(
-        QStringLiteral("xdg-mime"),
-        {
-            QStringLiteral("default"),
-            QStringLiteral("netzac.desktop"),
-            QStringLiteral("x-scheme-handler/http"),
-            QStringLiteral("x-scheme-handler/https"),
-            QStringLiteral("text/html"),
-            QStringLiteral("application/xhtml+xml"),
-        });
-    if (mimeProc.waitForFinished(3000)
-        && mimeProc.exitStatus() == QProcess::NormalExit
-        && mimeProc.exitCode() == 0) {
-        ok = true;
+    if (!ok || !isDefaultBrowser()) {
+        if (writeMimeappsDefaults(desktopId, mimeTypes))
+            ok = true;
     }
-
-    const QString userApps = QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation);
-    if (!userApps.isEmpty() && QDir(userApps).exists())
-        QProcess::execute(QStringLiteral("update-desktop-database"), {userApps});
 
     return ok || isDefaultBrowser();
 #endif
