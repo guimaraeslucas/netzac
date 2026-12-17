@@ -128,6 +128,28 @@ bool FlatpakRunner::writeSyncedDebVersion(const QString &version)
     return settings.status() == QSettings::NoError;
 }
 
+bool FlatpakRunner::hasInstallerRunBefore()
+{
+    const QString path = bootstrapperConfPath();
+    if (!QFileInfo::exists(path))
+        return false;
+    QSettings settings(path, QSettings::IniFormat);
+    return settings.value(QStringLiteral("installer_ran"), false).toBool()
+        || settings.value(QStringLiteral("debian_migration_done"), false).toBool()
+        || !settings.value(QStringLiteral("synced_deb_version")).toString().trimmed().isEmpty();
+}
+
+bool FlatpakRunner::markInstallerRun()
+{
+    const QString path = bootstrapperConfPath();
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSettings settings(path, QSettings::IniFormat);
+    settings.setValue(QStringLiteral("installer_ran"), true);
+    settings.setValue(QStringLiteral("debian_migration_done"), true);
+    settings.sync();
+    return settings.status() == QSettings::NoError;
+}
+
 bool FlatpakRunner::launchFlatpakDetached(InstallScope scope, const QStringList &forwardedArgs)
 {
     QStringList args;

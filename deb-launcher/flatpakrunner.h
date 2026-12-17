@@ -26,6 +26,8 @@ public:
     static QString readHostDebVersion();
     static QString readSyncedDebVersion();
     static bool writeSyncedDebVersion(const QString &version);
+    static bool hasInstallerRunBefore();
+    static bool markInstallerRun();
     static bool launchFlatpakDetached(InstallScope scope, const QStringList &forwardedArgs);
     static int execFlatpakAndReplaceProcess(InstallScope scope, const QStringList &forwardedArgs);
 

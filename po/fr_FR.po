@@ -2808,3 +2808,75 @@ msgstr "Cloecoal intégrée"
 #: shell/netzac/dialogs.cpp
 msgid "System Font"
 msgstr "Police du système"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clear Browsing Data"
+msgstr "Effacer les données de navigation"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Clear Browsing Data..."
+msgstr "Effacer les données de navigation..."
+
+#: shell/netzac/dialogs.cpp
+msgid "Select the browsing data you want to remove. All stored items in the selected categories will be deleted."
+msgstr "Sélectionnez les données de navigation à supprimer. Tous les éléments enregistrés dans les catégories sélectionnées seront supprimés."
+
+#: shell/netzac/dialogs.cpp
+msgid "Browsing history"
+msgstr "Historique de navigation"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clears browsing history, visited links, and address bar suggestions."
+msgstr "Efface l'historique de navigation, les liens visités et les suggestions de la barre d'adresse."
+
+#: shell/netzac/dialogs.cpp
+msgid "Cookies and other site data"
+msgstr "Cookies et autres données de site"
+
+#: shell/netzac/dialogs.cpp
+msgid "Signs you out of most websites and clears site storage (Local Storage, IndexedDB, Service Workers)."
+msgstr "Vous déconnecte de la plupart des sites Web et efface le stockage des sites (Local Storage, IndexedDB, Service Workers)."
+
+#: shell/netzac/dialogs.cpp
+msgid "Download history"
+msgstr "Historique des téléchargements"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clears Chromium's internal download history without deleting downloaded files."
+msgstr "Efface l'historique interne des téléchargements de Chromium sans supprimer les fichiers téléchargés."
+
+#: shell/netzac/dialogs.cpp
+msgid "Cached images, files, and Chromium caches"
+msgstr "Images, fichiers et caches Chromium mis en cache"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clears the HTTP cache, GPU and shader caches, code cache, and other Chromium disk caches."
+msgstr "Efface le cache HTTP, les caches GPU et de nuanceurs, le cache de code et les autres caches disque de Chromium."
+
+#: shell/netzac/dialogs.cpp
+msgid "Saved passwords"
+msgstr "Mots de passe enregistrés"
+
+#: shell/netzac/dialogs.cpp
+msgid "Deletes all saved login credentials stored by Netzac."
+msgstr "Supprime tous les identifiants de connexion enregistrés par Netzac."
+
+#: shell/netzac/dialogs.cpp
+msgid "Site permissions"
+msgstr "Autorisations des sites"
+
+#: shell/netzac/dialogs.cpp
+msgid "Resets saved website permissions such as camera, microphone, and notifications."
+msgstr "Réinitialise les autorisations enregistrées des sites Web telles que la caméra, le microphone et les notifications."
+
+#: shell/netzac/dialogs.cpp
+msgid "Some Chromium storage and disk caches finish clearing when Netzac next starts."
+msgstr "Certains stockages et caches disque de Chromium finiront d'être effacés au prochain démarrage de Netzac."
+
+#: shell/netzac/dialogs.cpp
+msgid "Clear Data"
+msgstr "Effacer les données"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Selected browsing data cleared."
+msgstr "Les données de navigation sélectionnées ont été effacées."

@@ -4823,3 +4823,145 @@ void UpdateDownloadDialog::reject()
         m_manager->cancelDownload();
     PlatinumDialog::reject();
 }
+
+ClearBrowsingDataDialog::ClearBrowsingDataDialog(QWidget *parent)
+    : PlatinumDialog(parent)
+{
+    setWindowTitle(ztr("Clear Browsing Data"));
+    setMinimumWidth(460);
+
+    auto *rootLay = new QVBoxLayout(this);
+    rootLay->setContentsMargins(14, 14, 14, 12);
+    rootLay->setSpacing(10);
+
+    auto *headerRow = new QHBoxLayout();
+    headerRow->setSpacing(12);
+
+    auto *iconLbl = new QLabel(this);
+    iconLbl->setPixmap(makeAlertIcon(QStringLiteral("info"), 32));
+    iconLbl->setFixedSize(32, 32);
+    headerRow->addWidget(iconLbl, 0, Qt::AlignTop);
+
+    auto *titleCol = new QVBoxLayout();
+    titleCol->setSpacing(3);
+
+    auto *titleLbl = new QLabel(ztr("Clear Browsing Data"), this);
+    titleLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
+    titleCol->addWidget(titleLbl);
+
+    auto *subtitleLbl = new QLabel(
+        ztr("Select the browsing data you want to remove. All stored items in the selected categories will be deleted."),
+        this);
+    subtitleLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11));
+    subtitleLbl->setWordWrap(true);
+    titleCol->addWidget(subtitleLbl);
+
+    headerRow->addLayout(titleCol, 1);
+    rootLay->addLayout(headerRow);
+
+    auto *optionsFrame = new QFrame(this);
+    optionsFrame->setFrameShape(QFrame::StyledPanel);
+    optionsFrame->setFrameShadow(QFrame::Sunken);
+    auto *optionsLay = new QVBoxLayout(optionsFrame);
+    optionsLay->setContentsMargins(10, 8, 10, 8);
+    optionsLay->setSpacing(8);
+
+    const auto addOptionRow = [&](
+        const QString &title,
+        const QString &desc,
+        bool defaultChecked,
+        QCheckBox **outChk)
+    {
+        auto *itemBox = new QVBoxLayout();
+        itemBox->setContentsMargins(0, 0, 0, 0);
+        itemBox->setSpacing(2);
+
+        auto *chk = new QCheckBox(title, optionsFrame);
+        chk->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 11, true));
+        chk->setChecked(defaultChecked);
+        connect(chk, &QCheckBox::toggled, this, &ClearBrowsingDataDialog::updateClearButtonState);
+        itemBox->addWidget(chk);
+
+        auto *descLbl = new QLabel(desc, optionsFrame);
+        descLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 8));
+        descLbl->setWordWrap(true);
+        descLbl->setContentsMargins(20, 0, 0, 0);
+        itemBox->addWidget(descLbl);
+
+        optionsLay->addLayout(itemBox);
+        *outChk = chk;
+    };
+
+    addOptionRow(
+        ztr("Browsing history"),
+        ztr("Clears browsing history, visited links, and address bar suggestions."),
+        true,
+        &m_historyChk);
+    addOptionRow(
+        ztr("Cookies and other site data"),
+        ztr("Signs you out of most websites and clears site storage (Local Storage, IndexedDB, Service Workers)."),
+        true,
+        &m_cookiesChk);
+    addOptionRow(
+        ztr("Download history"),
+        ztr("Clears Chromium's internal download history without deleting downloaded files."),
+        false,
+        &m_downloadsChk);
+    addOptionRow(
+        ztr("Cached images, files, and Chromium caches"),
+        ztr("Clears the HTTP cache, GPU and shader caches, code cache, and other Chromium disk caches."),
+        false,
+        &m_cacheChk);
+    addOptionRow(
+        ztr("Saved passwords"),
+        ztr("Deletes all saved login credentials stored by Netzac."),
+        false,
+        &m_passwordsChk);
+    addOptionRow(
+        ztr("Site permissions"),
+        ztr("Resets saved website permissions such as camera, microphone, and notifications."),
+        false,
+        &m_permissionsChk);
+
+    rootLay->addWidget(optionsFrame);
+
+    auto *noteLbl = new QLabel(
+        ztr("Some Chromium storage and disk caches finish clearing when Netzac next starts."),
+        this);
+    noteLbl->setFont(zacosFont(QStringLiteral("ZacOS 9 Views"), 8));
+    noteLbl->setWordWrap(true);
+    rootLay->addWidget(noteLbl);
+
+    auto *btnRow = new QHBoxLayout();
+    btnRow->addStretch(1);
+
+    QPushButton *cancelBtn = makeDialogButton(ztr("Cancel"), false, this);
+    connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
+    btnRow->addWidget(cancelBtn);
+
+    m_clearBtn = makeDialogButton(ztr("Clear Data"), true, this);
+    connect(m_clearBtn, &QPushButton::clicked, this, &QDialog::accept);
+    btnRow->addWidget(m_clearBtn);
+
+    rootLay->addLayout(btnRow);
+    updateClearButtonState();
+    adjustSize();
+}
+
+ClearBrowsingDataOptions ClearBrowsingDataDialog::options() const
+{
+    ClearBrowsingDataOptions opts;
+    opts.clearBrowsingHistory = m_historyChk && m_historyChk->isChecked();
+    opts.clearCookies = m_cookiesChk && m_cookiesChk->isChecked();
+    opts.clearDownloadHistory = m_downloadsChk && m_downloadsChk->isChecked();
+    opts.clearCache = m_cacheChk && m_cacheChk->isChecked();
+    opts.clearPasswords = m_passwordsChk && m_passwordsChk->isChecked();
+    opts.clearSitePermissions = m_permissionsChk && m_permissionsChk->isChecked();
+    return opts;
+}
+
+void ClearBrowsingDataDialog::updateClearButtonState()
+{
+    if (m_clearBtn)
+        m_clearBtn->setEnabled(options().anySelected());
+}

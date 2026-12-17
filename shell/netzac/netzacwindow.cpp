@@ -1029,6 +1029,9 @@ void NetzacWindow::buildMenus()
     populateBookmarksMenu(nullptr);
     connect(addMenuAction(commMenu, ztr("History"), QKeySequence(QStringLiteral("Ctrl+H"))),
             &QAction::triggered, this, &NetzacWindow::showHistoryDialog);
+    connect(addMenuAction(commMenu, ztr("Clear Browsing Data..."), QKeySequence(QStringLiteral("Ctrl+Shift+Del"))),
+            &QAction::triggered, this, [this]()
+            { showClearBrowsingDataDialog(this); });
     connect(addMenuAction(commMenu, ztr("Security Info")),
             &QAction::triggered, this, &NetzacWindow::showPageInfo);
 
@@ -4638,11 +4641,10 @@ void NetzacWindow::showHistoryDialog()
             dlg.accept();
         } });
     QPushButton *clearBtn = makeDialogButton(ztr("Clear History"), false, &dlg);
-    connect(clearBtn, &QPushButton::clicked, &dlg, [this, populateList, filterEdit]()
+    connect(clearBtn, &QPushButton::clicked, &dlg, [this, &dlg, populateList, filterEdit]()
             {
-        m_history.clear();
-        HistoryStorage::save(m_history);
-        populateList(filterEdit->text()); });
+        if (showClearBrowsingDataDialog(&dlg))
+            populateList(filterEdit->text()); });
     btnRow->addWidget(openBtn);
     btnRow->addWidget(clearBtn);
     btnRow->addStretch(1);
@@ -4651,6 +4653,55 @@ void NetzacWindow::showHistoryDialog()
     btnRow->addWidget(closeBtn);
     lay->addLayout(btnRow);
     dlg.exec();
+}
+
+bool NetzacWindow::showClearBrowsingDataDialog(QWidget *dialogParent)
+{
+    ClearBrowsingDataDialog clearDlg(dialogParent ? dialogParent : this);
+    if (clearDlg.exec() != QDialog::Accepted)
+        return false;
+
+    const ClearBrowsingDataOptions opts = clearDlg.options();
+    if (!opts.anySelected())
+        return false;
+
+    NetzacPreferences::clearBrowsingData(opts, isPrivateWindow() ? activeProfile() : nullptr);
+
+    if (opts.clearBrowsingHistory)
+    {
+        for (QWidget *top : QApplication::topLevelWidgets())
+        {
+            auto *win = qobject_cast<NetzacWindow *>(top);
+            if (!win || win->isPrivateWindow())
+                continue;
+            win->m_history.clear();
+            win->m_visitedUrls.clear();
+            for (const auto &entry : win->m_bookmarks)
+            {
+                if (!win->m_visitedUrls.contains(entry.second))
+                    win->m_visitedUrls.append(entry.second);
+            }
+            if (win->m_urlBar)
+                win->m_urlBar->setUrls(win->m_visitedUrls);
+        }
+        if (isPrivateWindow())
+        {
+            m_visitedUrls.clear();
+            if (m_urlBar)
+                m_urlBar->setUrls({});
+        }
+    }
+
+    if (opts.clearSitePermissions)
+    {
+        m_prefs.sitePermissions.clear();
+        PreferencesBus::instance()->broadcast(m_prefs);
+    }
+
+    if (m_statusLabel)
+        m_statusLabel->setStatusText(ztr("Selected browsing data cleared."));
+
+    return true;
 }
 
 void NetzacWindow::openPreferences()

@@ -155,6 +155,7 @@ private slots:
     void viewPageSource();
     void showPageInfo();
     void showHistoryDialog();
+    bool showClearBrowsingDataDialog(QWidget *dialogParent = nullptr);
     void openPreferences();
     void openPreferencesAtCategory(int categoryIndex);
     void showAbout();

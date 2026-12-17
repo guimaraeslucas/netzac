@@ -514,3 +514,24 @@ private:
     bool m_readyToInstall = false;
     bool m_finished = false;
 };
+
+class ClearBrowsingDataDialog : public PlatinumDialog {
+    Q_OBJECT
+
+public:
+    explicit ClearBrowsingDataDialog(QWidget *parent = nullptr);
+
+    ClearBrowsingDataOptions options() const;
+
+private slots:
+    void updateClearButtonState();
+
+private:
+    QCheckBox *m_historyChk = nullptr;
+    QCheckBox *m_cookiesChk = nullptr;
+    QCheckBox *m_downloadsChk = nullptr;
+    QCheckBox *m_cacheChk = nullptr;
+    QCheckBox *m_passwordsChk = nullptr;
+    QCheckBox *m_permissionsChk = nullptr;
+    QPushButton *m_clearBtn = nullptr;
+};

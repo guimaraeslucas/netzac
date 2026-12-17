@@ -2808,3 +2808,75 @@ msgstr "内蔵 Cloecoal"
 #: shell/netzac/dialogs.cpp
 msgid "System Font"
 msgstr "システムフォント"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clear Browsing Data"
+msgstr "閲覧履歴データの消去"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Clear Browsing Data..."
+msgstr "閲覧履歴データの消去..."
+
+#: shell/netzac/dialogs.cpp
+msgid "Select the browsing data you want to remove. All stored items in the selected categories will be deleted."
+msgstr "削除する閲覧データを選択してください。選択したカテゴリの保存済み項目がすべて削除されます。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Browsing history"
+msgstr "閲覧履歴"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clears browsing history, visited links, and address bar suggestions."
+msgstr "閲覧履歴、アクセスしたリンク、アドレスバーの候補を消去します。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Cookies and other site data"
+msgstr "Cookie と他のサイトデータ"
+
+#: shell/netzac/dialogs.cpp
+msgid "Signs you out of most websites and clears site storage (Local Storage, IndexedDB, Service Workers)."
+msgstr "ほとんどのウェブサイトからログアウトし、サイトストレージ（Local Storage、IndexedDB、Service Workers）を消去します。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Download history"
+msgstr "ダウンロード履歴"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clears Chromium's internal download history without deleting downloaded files."
+msgstr "ダウンロード済みファイルを削除せずに、Chromium の内部ダウンロード履歴を消去します。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Cached images, files, and Chromium caches"
+msgstr "キャッシュされた画像・ファイルおよび Chromium キャッシュ"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clears the HTTP cache, GPU and shader caches, code cache, and other Chromium disk caches."
+msgstr "HTTP キャッシュ、GPU・シェーダーキャッシュ、コードキャッシュ、その他の Chromium ディスクキャッシュを消去します。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Saved passwords"
+msgstr "保存されたパスワード"
+
+#: shell/netzac/dialogs.cpp
+msgid "Deletes all saved login credentials stored by Netzac."
+msgstr "Netzac に保存されているすべてのログイン認証情報を削除します。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Site permissions"
+msgstr "サイトの権限"
+
+#: shell/netzac/dialogs.cpp
+msgid "Resets saved website permissions such as camera, microphone, and notifications."
+msgstr "カメラ、マイク、通知など、保存されたウェブサイトの権限をリセットします。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Some Chromium storage and disk caches finish clearing when Netzac next starts."
+msgstr "一部の Chromium ストレージとディスクキャッシュは、次回 Netzac 起動時に消去が完了します。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clear Data"
+msgstr "データを削除"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Selected browsing data cleared."
+msgstr "選択した閲覧履歴データを消去しました。"

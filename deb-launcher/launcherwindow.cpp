@@ -16,6 +16,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSet>
+#include <QSizePolicy>
 #include <QVBoxLayout>
 
 namespace
@@ -61,7 +62,8 @@ LauncherProgressBar::LauncherProgressBar(QWidget *parent)
 {
     setFixedHeight(16);
     setMinimumWidth(220);
-    m_timer.setInterval(45);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_timer.setInterval(60);
     connect(&m_timer, &QTimer::timeout, this, &LauncherProgressBar::advanceStripe);
 }
 
@@ -101,7 +103,7 @@ void LauncherProgressBar::paintEvent(QPaintEvent * /*event*/)
 
     const QColor windowCol = palette().color(QPalette::Window);
     const QColor buttonCol = palette().color(QPalette::Button);
-    const QColor highlightCol = palette().color(QPalette::Highlight);
+    const QColor highlightCol = palette().color(QPalette::Active, QPalette::Highlight);
     const bool isDark = buttonCol.lightness() < 128;
 
     const int w = width();
@@ -137,7 +139,7 @@ void LauncherProgressBar::paintEvent(QPaintEvent * /*event*/)
     p.drawLine(inner.left(), inner.bottom(), inner.right(), inner.bottom());
     p.drawLine(inner.right(), inner.top(), inner.right(), inner.bottom());
 
-    QColor baseAccent = highlightCol.isValid() ? highlightCol : QColor(QStringLiteral("#6666cc"));
+    QColor baseAccent = highlightCol.isValid() ? highlightCol : QColor(QStringLiteral("#9999cc"));
     const bool neutral = baseAccent.saturation() < 12;
     const QColor specular = isDark ? baseAccent.lighter(150) : QColor(QStringLiteral("#eeeeee"));
 
@@ -173,7 +175,8 @@ void LauncherProgressBar::paintEvent(QPaintEvent * /*event*/)
         p.setClipRect(inner);
         for (int y = 0; y < innerH; ++y)
         {
-            const QColor stripeDark = ramp[y < 10 ? y : 9];
+            const int rIdx = qBound(0, (y * 10) / qMax(1, innerH), 9);
+            const QColor stripeDark = ramp[rIdx];
             for (int x = 0; x < innerW; ++x)
             {
                 const int phase = (x + y + m_stripeOffset) % 12;
@@ -185,19 +188,41 @@ void LauncherProgressBar::paintEvent(QPaintEvent * /*event*/)
         return;
     }
 
-    if (m_value <= 0)
+    const int fillW = qRound((double(m_value) / 100.0) * innerW);
+    if (fillW <= 0)
         return;
 
-    const int fillW = qBound(1, (innerW * m_value) / 100, innerW);
-    for (int y = 0; y < innerH; ++y)
+    const int clampedFill = qMin(fillW, innerW);
+    for (int row = 0; row < innerH; ++row)
     {
-        p.setPen(ramp[y < 10 ? y : 9]);
-        p.drawLine(inner.left(), inner.top() + y, inner.left() + fillW - 1, inner.top() + y);
+        const int rIdx = qBound(0, (row * 10) / qMax(1, innerH), 9);
+        p.setPen(ramp[rIdx]);
+        p.drawLine(inner.left(), inner.top() + row, inner.left() + clampedFill - 1, inner.top() + row);
     }
-    if (fillW < innerW)
+
+    if (clampedFill >= 2)
     {
+        p.setPen(darkCol);
+        p.drawLine(
+            inner.left() + clampedFill - 1, inner.top(),
+            inner.left() + clampedFill - 1, inner.bottom());
+    }
+
+    if (clampedFill < innerW)
+    {
+        const int sepX = inner.left() + clampedFill;
         p.setPen(QColor(QStringLiteral("#000000")));
-        p.drawLine(inner.left() + fillW, inner.top(), inner.left() + fillW, inner.bottom());
+        p.drawLine(sepX, inner.top(), sepX, inner.bottom());
+        if (sepX + 1 <= inner.right())
+        {
+            p.setPen(isDark ? QColor(QStringLiteral("#141414")) : QColor(QStringLiteral("#666666")));
+            p.drawLine(sepX + 1, inner.top(), sepX + 1, inner.bottom());
+        }
+        if (sepX + 2 <= inner.right())
+        {
+            p.setPen(isDark ? QColor(QStringLiteral("#202020")) : QColor(QStringLiteral("#999999")));
+            p.drawLine(sepX + 2, inner.top(), sepX + 2, inner.bottom());
+        }
     }
 }
 
@@ -206,11 +231,12 @@ LauncherWindow::LauncherWindow(
     FlatpakRunner::InstallScope detectedScope,
     const QString &debVersion,
     const QStringList &forwardedArgs,
+    bool allowInitialMigration,
     QWidget *parent)
     : QDialog(parent), m_mode(mode), m_scope(detectedScope == FlatpakRunner::InstallScope::None
                                                  ? FlatpakRunner::InstallScope::User
                                                  : detectedScope),
-      m_debVersion(debVersion), m_forwardedArgs(forwardedArgs), m_runner(new FlatpakRunner(this))
+      m_debVersion(debVersion), m_forwardedArgs(forwardedArgs), m_allowInitialMigration(allowInitialMigration), m_runner(new FlatpakRunner(this))
 {
     setWindowTitle(
         m_mode == Mode::FirstInstall
@@ -367,10 +393,12 @@ LauncherWindow::LauncherWindow(
     m_progressBar = new LauncherProgressBar(this);
     root->addWidget(m_progressBar);
 
+    const bool isDark = palette().color(QPalette::Button).lightness() < 128;
     m_errorLbl = new QLabel(this);
     m_errorLbl->setFont(viewsFont());
     m_errorLbl->setWordWrap(true);
-    m_errorLbl->setStyleSheet(QStringLiteral("color: #aa1111;"));
+    m_errorLbl->setStyleSheet(
+        isDark ? QStringLiteral("color: #ff6666;") : QStringLiteral("color: #aa1111;"));
     m_errorLbl->hide();
     root->addWidget(m_errorLbl);
 
@@ -496,16 +524,28 @@ void LauncherWindow::startAction()
     }
 }
 
+void LauncherWindow::performInitialMigrationIfNeeded()
+{
+    if (!m_allowInitialMigration)
+        return;
+    m_allowInitialMigration = false;
+    if (shouldMigrateDebianUserDataToFlatpak(false))
+    {
+        m_stageLbl->setText(ztr("Migrating existing Netzac settings..."));
+        QApplication::processEvents();
+        migrateDebianUserDataToFlatpak(false);
+    }
+    FlatpakRunner::markInstallerRun();
+}
+
 void LauncherWindow::onRunnerFinished(int exitCode, const QString &errorSummary)
 {
     if (exitCode == 0)
     {
         m_installSucceeded = true;
+        performInitialMigrationIfNeeded();
         if (!m_debVersion.isEmpty())
             FlatpakRunner::writeSyncedDebVersion(m_debVersion);
-        m_stageLbl->setText(ztr("Migrating existing Netzac settings..."));
-        QApplication::processEvents();
-        migrateDebianUserDataToFlatpak(false);
         m_stageLbl->setText(ztr("Launching Netzac Navigator..."));
         if (!FlatpakRunner::launchFlatpakDetached(m_scope, m_forwardedArgs))
         {
@@ -551,9 +591,7 @@ void LauncherWindow::toggleDetails()
 
 void LauncherWindow::launchCurrentAnyway()
 {
-    m_stageLbl->setText(ztr("Migrating existing Netzac settings..."));
-    QApplication::processEvents();
-    migrateDebianUserDataToFlatpak(false);
+    performInitialMigrationIfNeeded();
     FlatpakRunner::launchFlatpakDetached(m_scope, m_forwardedArgs);
     accept();
 }

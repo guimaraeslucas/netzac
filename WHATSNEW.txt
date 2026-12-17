@@ -1,5 +1,11 @@
 Netzac Navigator 
 ======================
+Clear Browsing Data Dialog - 12/17/2026
+Clearing browsing history now opens a Clear Browsing Data dialog where you can choose to remove browsing history, cookies and site data, download history, Chromium caches, saved passwords, and site permissions, with browsing history and cookies selected by default.
+
+Debian Installer Migration & Progress Bar Fixes - 12/15/2026
+The Debian Flatpak installer now migrates existing settings only on its first run without overwriting Flatpak configurations on subsequent launches or updates, and its progress bar now matches Netzac's Platinum progress bar colors and styling.
+
 Cloecoal Font & Application Font Selector - 12/14/2026
 Netzac now bundles the Cloecoal font for built-in browser pages and uses it as the default interface font on Windows. In Appearance preferences, you can now choose between Netzac Default, the built-in ZacOS 9 font set, built-in Cloecoal, or your system font.
 

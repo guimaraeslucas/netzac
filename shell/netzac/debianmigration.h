@@ -80,17 +80,18 @@ inline bool directoryHasRegularEntries(const QString &dirPath)
     return false;
 }
 
-}  // namespace netzac::migration_detail
-
-inline bool migrateDebianUserDataToFlatpak(bool runningInsideFlatpak)
+inline bool resolveMigrationPaths(
+    bool runningInsideFlatpak,
+    QString &srcConfigDir,
+    QString &srcDataDir,
+    QString &srcAdblockDir,
+    QString &dstConfigDir,
+    QString &dstDataDir,
+    QString &dstAdblockDir)
 {
     const QString home = QDir::homePath();
     if (home.isEmpty())
         return false;
-
-    QString srcConfigDir;
-    QString srcDataDir;
-    QString srcAdblockDir;
 
     if (runningInsideFlatpak) {
         srcConfigDir = home + QStringLiteral("/.config/zacos9");
@@ -111,10 +112,6 @@ inline bool migrateDebianUserDataToFlatpak(bool runningInsideFlatpak)
         srcDataDir = dataRoot + QStringLiteral("/zacos9/netzac");
         srcAdblockDir = cacheRoot + QStringLiteral("/zacos9/netzac/adblock");
     }
-
-    QString dstConfigDir;
-    QString dstDataDir;
-    QString dstAdblockDir;
 
     const QString flatpakVarRoot =
         home + QStringLiteral("/.var/app/") + QStringLiteral(NETZAC_FLATPAK_APP_ID);
@@ -139,36 +136,133 @@ inline bool migrateDebianUserDataToFlatpak(bool runningInsideFlatpak)
         dstAdblockDir = flatpakVarRoot + QStringLiteral("/cache/zacos9/netzac/adblock");
     }
 
-    if (QDir::cleanPath(srcConfigDir) == QDir::cleanPath(dstConfigDir))
+    return QDir::cleanPath(srcConfigDir) != QDir::cleanPath(dstConfigDir);
+}
+
+inline bool hasNetzacConfigEntries(const QString &configDir)
+{
+    const QDir dir(configDir);
+    if (!dir.exists())
         return false;
+    const QFileInfoList entries = dir.entryInfoList(
+        QDir::NoDotAndDotDot | QDir::Files | QDir::Dirs | QDir::Hidden);
+    for (const QFileInfo &entry : entries) {
+        const QString name = entry.fileName();
+        if (shouldSkipEntryName(name) || entry.isSymLink())
+            continue;
+        if (name.startsWith(QLatin1String("netzac"), Qt::CaseSensitive))
+            return true;
+    }
+    return false;
+}
+
+inline bool hasExistingFlatpakData(const QString &dstConfigDir, const QString &dstDataDir)
+{
+    return hasNetzacConfigEntries(dstConfigDir) || directoryHasRegularEntries(dstDataDir);
+}
+
+inline bool hasLegacyDebianData(
+    const QString &srcConfigDir,
+    const QString &srcDataDir,
+    const QString &srcAdblockDir)
+{
+    return hasNetzacConfigEntries(srcConfigDir)
+        || directoryHasRegularEntries(srcDataDir)
+        || directoryHasRegularEntries(srcAdblockDir);
+}
+
+inline void writeMigrationMarker(
+    const QString &dstConfigDir,
+    const QString &markerPath,
+    const QString &status,
+    const QString &srcConfigDir)
+{
+    QDir().mkpath(dstConfigDir);
+    QFile marker(markerPath);
+    if (marker.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        const QString content = QStringLiteral("migrated_at=%1\nstatus=%2\nsource_config=%3\n")
+            .arg(QDateTime::currentDateTimeUtc().toString(Qt::ISODate), status, srcConfigDir);
+        marker.write(content.toUtf8());
+    }
+}
+
+}  // namespace netzac::migration_detail
+
+inline bool shouldMigrateDebianUserDataToFlatpak(bool runningInsideFlatpak)
+{
+    QString srcConfigDir;
+    QString srcDataDir;
+    QString srcAdblockDir;
+    QString dstConfigDir;
+    QString dstDataDir;
+    QString dstAdblockDir;
+
+    if (!netzac::migration_detail::resolveMigrationPaths(
+            runningInsideFlatpak,
+            srcConfigDir,
+            srcDataDir,
+            srcAdblockDir,
+            dstConfigDir,
+            dstDataDir,
+            dstAdblockDir)) {
+        return false;
+    }
 
     const QString markerPath = dstConfigDir + QStringLiteral("/.migrated-from-debian");
     if (QFileInfo::exists(markerPath))
         return false;
 
-    // Check whether any legacy Debian Netzac config/data exists.
-    bool hasLegacyData = false;
-    const QDir srcCfg(srcConfigDir);
-    if (srcCfg.exists()) {
-        const QFileInfoList cfgEntries = srcCfg.entryInfoList(
-            QDir::NoDotAndDotDot | QDir::Files | QDir::Dirs | QDir::Hidden);
-        for (const QFileInfo &entry : cfgEntries) {
-            if (!entry.isSymLink()
-                && entry.fileName().startsWith(QLatin1String("netzac"), Qt::CaseSensitive)) {
-                hasLegacyData = true;
-                break;
-            }
-        }
-    }
-    if (!hasLegacyData) {
-        hasLegacyData = netzac::migration_detail::directoryHasRegularEntries(srcDataDir)
-            || netzac::migration_detail::directoryHasRegularEntries(srcAdblockDir);
-    }
-    if (!hasLegacyData)
+    if (netzac::migration_detail::hasExistingFlatpakData(dstConfigDir, dstDataDir))
         return false;
+
+    return netzac::migration_detail::hasLegacyDebianData(srcConfigDir, srcDataDir, srcAdblockDir);
+}
+
+inline bool migrateDebianUserDataToFlatpak(bool runningInsideFlatpak)
+{
+    QString srcConfigDir;
+    QString srcDataDir;
+    QString srcAdblockDir;
+    QString dstConfigDir;
+    QString dstDataDir;
+    QString dstAdblockDir;
+
+    if (!netzac::migration_detail::resolveMigrationPaths(
+            runningInsideFlatpak,
+            srcConfigDir,
+            srcDataDir,
+            srcAdblockDir,
+            dstConfigDir,
+            dstDataDir,
+            dstAdblockDir)) {
+        return false;
+    }
+
+    const QString markerPath = dstConfigDir + QStringLiteral("/.migrated-from-debian");
+    if (QFileInfo::exists(markerPath))
+        return false;
+
+    if (netzac::migration_detail::hasExistingFlatpakData(dstConfigDir, dstDataDir)) {
+        netzac::migration_detail::writeMigrationMarker(
+            dstConfigDir,
+            markerPath,
+            QStringLiteral("skipped_existing_flatpak_data"),
+            srcConfigDir);
+        return false;
+    }
+
+    if (!netzac::migration_detail::hasLegacyDebianData(srcConfigDir, srcDataDir, srcAdblockDir)) {
+        netzac::migration_detail::writeMigrationMarker(
+            dstConfigDir,
+            markerPath,
+            QStringLiteral("no_legacy_data"),
+            srcConfigDir);
+        return false;
+    }
 
     QDir().mkpath(dstConfigDir);
 
+    const QDir srcCfg(srcConfigDir);
     if (srcCfg.exists()) {
         const QFileInfoList cfgEntries = srcCfg.entryInfoList(
             QDir::NoDotAndDotDot | QDir::Files | QDir::Dirs | QDir::Hidden);
@@ -196,16 +290,20 @@ inline bool migrateDebianUserDataToFlatpak(bool runningInsideFlatpak)
         netzac::migration_detail::copyDirectoryTreeIfMissing(srcAdblockDir, dstAdblockDir);
     }
 
-    QFile marker(markerPath);
-    if (marker.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
-        const QString content = QStringLiteral("migrated_at=%1\nsource_config=%2\n")
-            .arg(QDateTime::currentDateTimeUtc().toString(Qt::ISODate), srcConfigDir);
-        marker.write(content.toUtf8());
-    }
+    netzac::migration_detail::writeMigrationMarker(
+        dstConfigDir,
+        markerPath,
+        QStringLiteral("migrated"),
+        srcConfigDir);
     return true;
 }
 
 #else
+
+inline bool shouldMigrateDebianUserDataToFlatpak(bool)
+{
+    return false;
+}
 
 inline bool migrateDebianUserDataToFlatpak(bool)
 {

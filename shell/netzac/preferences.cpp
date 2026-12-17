@@ -31,6 +31,8 @@
 #include <QWebEngineUrlRequestJob>
 #include <QWebEngineUrlSchemeHandler>
 #include <QtWebEngineCore/qtwebenginecoreglobal.h>
+
+#include <initializer_list>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 #include <QWebEngineClientHints>
 #include <QWebEnginePermission>
@@ -1092,6 +1094,49 @@ bool NetzacPreferences::isGpuAccelerationDisabled()
     return s.value(QStringLiteral("navigator/disableGpuAcceleration"), false).toBool();
 }
 
+namespace {
+
+enum PendingClearFlag : int {
+    PendingBrowsingHistory = 1 << 0,
+    PendingCookiesAndSiteData = 1 << 1,
+    PendingDownloadHistory = 1 << 2,
+    PendingChromiumCaches = 1 << 3,
+    PendingSitePermissions = 1 << 4,
+};
+
+QString netzacProfileStoragePath()
+{
+    QString dataDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+    if (dataDir.isEmpty())
+        dataDir = QDir::homePath() + QStringLiteral("/.local/share");
+    return dataDir + QStringLiteral("/zacos9/netzac/profile");
+}
+
+QString netzacProfileCachePath()
+{
+    QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation);
+    if (cacheDir.isEmpty())
+        cacheDir = QDir::homePath() + QStringLiteral("/.cache");
+    return cacheDir + QStringLiteral("/zacos9/netzac/cache");
+}
+
+void removeEntryPath(const QString &path)
+{
+    const QFileInfo fi(path);
+    if (fi.isDir() && !fi.isSymLink())
+        QDir(path).removeRecursively();
+    else if (fi.exists() || fi.isSymLink())
+        QFile::remove(path);
+}
+
+void removeRelativeEntries(const QString &baseDir, std::initializer_list<const char *> names)
+{
+    for (const char *name : names)
+        removeEntryPath(baseDir + QLatin1Char('/') + QString::fromLatin1(name));
+}
+
+}  // namespace
+
 void NetzacPreferences::resetAll()
 {
     QSettings s(QStringLiteral("zacos9"), QStringLiteral("netzac"));
@@ -1116,6 +1161,172 @@ void NetzacPreferences::resetAll()
         profile->clearHttpCache();
     }
     defaults().save();
+}
+
+void NetzacPreferences::clearBrowsingData(
+    const ClearBrowsingDataOptions &options,
+    QWebEngineProfile *extraProfile)
+{
+    if (!options.anySelected())
+        return;
+
+    QVector<QWebEngineProfile *> profiles;
+    if (QWebEngineProfile *mainProf = netzacProfile())
+        profiles.append(mainProf);
+    if (extraProfile && !profiles.contains(extraProfile))
+        profiles.append(extraProfile);
+
+    int pendingMask = 0;
+
+    if (options.clearBrowsingHistory) {
+        HistoryStorage::save({});
+        QSettings s(QStringLiteral("zacos9"), QStringLiteral("netzac"));
+        s.remove(QStringLiteral("navigator/lastUrl"));
+        s.remove(QStringLiteral("navigator/lastTabs"));
+        s.remove(QStringLiteral("navigator/lastActiveTab"));
+        s.sync();
+
+        for (QWebEngineProfile *profile : profiles)
+            profile->clearAllVisitedLinks();
+        pendingMask |= PendingBrowsingHistory;
+    }
+
+    if (options.clearCookies) {
+        for (QWebEngineProfile *profile : profiles) {
+            if (QWebEngineCookieStore *cookies = profile->cookieStore()) {
+                cookies->deleteAllCookies();
+                cookies->deleteSessionCookies();
+            }
+        }
+        pendingMask |= PendingCookiesAndSiteData;
+    }
+
+    if (options.clearDownloadHistory)
+        pendingMask |= PendingDownloadHistory;
+
+    if (options.clearCache) {
+        for (QWebEngineProfile *profile : profiles)
+            profile->clearHttpCache();
+        pendingMask |= PendingChromiumCaches;
+    }
+
+    if (options.clearPasswords)
+        PasswordStorage::clearAll();
+
+    if (options.clearSitePermissions) {
+        saveSitePermissions({});
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+        for (QWebEngineProfile *profile : profiles) {
+            for (const QWebEnginePermission &perm : profile->listAllPermissions())
+                perm.reset();
+        }
+#endif
+        pendingMask |= PendingSitePermissions;
+    }
+
+    if (pendingMask != 0) {
+        QSettings s(QStringLiteral("zacos9"), QStringLiteral("netzac"));
+        const int existingMask = s.value(QStringLiteral("privacy/pendingClearMask"), 0).toInt();
+        s.setValue(QStringLiteral("privacy/pendingClearMask"), existingMask | pendingMask);
+        s.sync();
+    }
+}
+
+void NetzacPreferences::applyPendingProfileCleanup()
+{
+    QSettings s(QStringLiteral("zacos9"), QStringLiteral("netzac"));
+    const int mask = s.value(QStringLiteral("privacy/pendingClearMask"), 0).toInt();
+    if (mask == 0)
+        return;
+
+    s.remove(QStringLiteral("privacy/pendingClearMask"));
+    s.sync();
+
+    const QString storagePath = netzacProfileStoragePath();
+    const QString cachePath = netzacProfileCachePath();
+
+    if (mask & PendingBrowsingHistory) {
+        removeRelativeEntries(storagePath, {
+            "History",
+            "History-journal",
+            "Visited Links",
+            "Favicons",
+            "Favicons-journal",
+            "Top Sites",
+            "Top Sites-journal",
+        });
+    }
+
+    if (mask & PendingCookiesAndSiteData) {
+        removeRelativeEntries(storagePath, {
+            "Cookies",
+            "Cookies-journal",
+            "Local Storage",
+            "Session Storage",
+            "IndexedDB",
+            "Service Worker",
+            "File System",
+            "blob_storage",
+            "WebStorage",
+            "SharedStorage",
+            "SharedStorage-wal",
+            "InterestGroups",
+            "InterestGroups-journal",
+            "Trust Tokens",
+            "Trust Tokens-journal",
+            "shared_proto_db",
+            "Network Persistent State",
+            "TransportSecurity",
+            "QuotaManager",
+            "QuotaManager-journal",
+            "Storage",
+            "Network/Cookies",
+            "Network/Cookies-journal",
+            "Network/Network Persistent State",
+            "Network/TransportSecurity",
+            "Network/Trust Tokens",
+            "Network/Trust Tokens-journal",
+        });
+    }
+
+    if (mask & PendingDownloadHistory) {
+        removeRelativeEntries(storagePath, {
+            "History",
+            "History-journal",
+            "DownloadMetadata",
+        });
+    }
+
+    if (mask & PendingChromiumCaches) {
+        const QDir cacheDir(cachePath);
+        if (cacheDir.exists()) {
+            const QFileInfoList entries = cacheDir.entryInfoList(
+                QDir::NoDotAndDotDot | QDir::AllEntries | QDir::Hidden);
+            for (const QFileInfo &entry : entries)
+                removeEntryPath(entry.absoluteFilePath());
+        }
+        removeRelativeEntries(storagePath, {
+            "Cache",
+            "Code Cache",
+            "GPUCache",
+            "DawnCache",
+            "DawnGraphiteCache",
+            "DawnWebGPUCache",
+            "GraphiteDawnCache",
+            "GrShaderCache",
+            "ShaderCache",
+            "Shared Dictionary",
+            "VideoDecodeStats",
+            "Favicons",
+            "Favicons-journal",
+        });
+    }
+
+    if (mask & PendingSitePermissions) {
+        removeRelativeEntries(storagePath, {
+            "permissions.json",
+        });
+    }
 }
 
 void NetzacPreferences::saveLastUrl(const QString &url)

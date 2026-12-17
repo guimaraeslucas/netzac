@@ -17,6 +17,25 @@ class QTimer;
 class QWebEngineProfile;
 class QWebEngineSettings;
 
+struct ClearBrowsingDataOptions {
+    bool clearBrowsingHistory = true;
+    bool clearCookies = true;
+    bool clearDownloadHistory = false;
+    bool clearCache = false;
+    bool clearPasswords = false;
+    bool clearSitePermissions = false;
+
+    bool anySelected() const
+    {
+        return clearBrowsingHistory
+            || clearCookies
+            || clearDownloadHistory
+            || clearCache
+            || clearPasswords
+            || clearSitePermissions;
+    }
+};
+
 struct NetzacPreferences {
     enum class CookiePolicy {
         AllowAll = 0,
@@ -201,6 +220,10 @@ struct NetzacPreferences {
     static NetzacPreferences load();
     static bool isGpuAccelerationDisabled();
     static void resetAll();
+    static void clearBrowsingData(
+        const ClearBrowsingDataOptions &options,
+        QWebEngineProfile *extraProfile = nullptr);
+    static void applyPendingProfileCleanup();
     void save() const;
     static void saveLastUrl(const QString &url);
     static void saveLastTabs(const QStringList &urls, int activeIndex);

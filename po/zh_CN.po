@@ -2808,3 +2808,75 @@ msgstr "内置 Cloecoal"
 #: shell/netzac/dialogs.cpp
 msgid "System Font"
 msgstr "系统字体"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clear Browsing Data"
+msgstr "清除浏览数据"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Clear Browsing Data..."
+msgstr "清除浏览数据..."
+
+#: shell/netzac/dialogs.cpp
+msgid "Select the browsing data you want to remove. All stored items in the selected categories will be deleted."
+msgstr "选择要移除的浏览数据。所选类别中保存的所有项目都将被删除。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Browsing history"
+msgstr "浏览历史记录"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clears browsing history, visited links, and address bar suggestions."
+msgstr "清除浏览历史记录、已访问的链接和地址栏建议。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Cookies and other site data"
+msgstr "Cookie 及其他网站数据"
+
+#: shell/netzac/dialogs.cpp
+msgid "Signs you out of most websites and clears site storage (Local Storage, IndexedDB, Service Workers)."
+msgstr "会退出您在大多数网站上的登录状态，并清除网站存储（Local Storage、IndexedDB、Service Workers）。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Download history"
+msgstr "下载历史记录"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clears Chromium's internal download history without deleting downloaded files."
+msgstr "清除 Chromium 的内部下载历史记录，不会删除已下载的文件。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Cached images, files, and Chromium caches"
+msgstr "缓存的图片、文件和 Chromium 缓存"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clears the HTTP cache, GPU and shader caches, code cache, and other Chromium disk caches."
+msgstr "清除 HTTP 缓存、GPU 和着色器缓存、代码缓存以及其他 Chromium 磁盘缓存。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Saved passwords"
+msgstr "已保存的密码"
+
+#: shell/netzac/dialogs.cpp
+msgid "Deletes all saved login credentials stored by Netzac."
+msgstr "删除 Netzac 存储的所有已保存登录凭据。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Site permissions"
+msgstr "网站权限"
+
+#: shell/netzac/dialogs.cpp
+msgid "Resets saved website permissions such as camera, microphone, and notifications."
+msgstr "重置已保存的网站权限，例如摄像头、麦克风和通知。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Some Chromium storage and disk caches finish clearing when Netzac next starts."
+msgstr "部分 Chromium 存储和磁盘缓存将在下次启动 Netzac 时完成清除。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Clear Data"
+msgstr "清除数据"
+
+#: shell/netzac/netzacwindow.cpp
+msgid "Selected browsing data cleared."
+msgstr "已清除所选浏览数据。"

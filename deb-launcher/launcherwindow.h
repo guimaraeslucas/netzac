@@ -48,6 +48,7 @@ public:
         FlatpakRunner::InstallScope detectedScope,
         const QString &debVersion,
         const QStringList &forwardedArgs,
+        bool allowInitialMigration,
         QWidget *parent = nullptr);
 
 public slots:
@@ -61,6 +62,7 @@ private slots:
 
 private:
     void setScopeCardsEnabled(bool enabled);
+    void performInitialMigrationIfNeeded();
     QFont sysFont(bool bold = false) const;
     QFont viewsFont(bool bold = false) const;
     QFont monoFont() const;
@@ -69,6 +71,7 @@ private:
     FlatpakRunner::InstallScope m_scope;
     QString m_debVersion;
     QStringList m_forwardedArgs;
+    bool m_allowInitialMigration = false;
     FlatpakRunner *m_runner = nullptr;
 
     QWidget *m_scopeBox = nullptr;

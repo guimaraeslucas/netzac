@@ -197,6 +197,7 @@ int main(int argc, char *argv[])
         : qEnvironmentVariable("FLATPAK_ID");
     app.setDesktopFileName(desktopFileName);
     installI18nTranslations(app, configuredLang);
+    NetzacPreferences::applyPendingProfileCleanup();
 #if defined(Q_OS_WIN)
     // Windows has no icon theme: prefer the icon embedded in the executable,
     // then the files shipped next to it.
