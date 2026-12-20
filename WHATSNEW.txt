@@ -1,5 +1,8 @@
 Netzac Navigator 
 ======================
+Remember Toolbar and Status Bar Visibility - 12/19/2026
+Showing or hiding the Navigation Toolbar, Location Toolbar, Personal Toolbar, or Status Bar from the View menu is now remembered across new windows and restarts.
+
 Classic Navigation Toolbar Icons - 12/19/2026
 Redesigned the Navigation Toolbar buttons with new 3D pixel-art icons inspired by classic Netscape Navigator for Mac OS, featuring mint-green Back and Forward arrows, a curled periwinkle Reload ribbon, an isometric Home cottage, a glowing flashlight Find icon, a desktop Print icon, and a glowing red traffic light Stop icon.
 

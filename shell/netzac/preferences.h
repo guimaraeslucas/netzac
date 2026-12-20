@@ -166,6 +166,10 @@ struct NetzacPreferences {
     bool enableJavaScript = true;
     bool rememberPasswords = true;
     bool showNavButtonText = true;
+    bool showNavToolbar = true;
+    bool showLocationToolbar = true;
+    bool showPersonalToolbar = true;
+    bool showStatusBar = true;
     bool disableGpuAcceleration = false;
     bool energySaverMode = false;
     bool devToolsDetached = false;

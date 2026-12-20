@@ -626,6 +626,10 @@ NetzacPreferences NetzacPreferences::defaults()
     prefs.enableJavaScript = true;
     prefs.rememberPasswords = true;
     prefs.showNavButtonText = true;
+    prefs.showNavToolbar = true;
+    prefs.showLocationToolbar = true;
+    prefs.showPersonalToolbar = true;
+    prefs.showStatusBar = true;
     prefs.disableGpuAcceleration = false;
     prefs.energySaverMode = false;
     prefs.devToolsDetached = false;
@@ -716,6 +720,10 @@ NetzacPreferences NetzacPreferences::load()
     prefs.enableJavaScript = s.value(QStringLiteral("navigator/enableJavaScript"), prefs.enableJavaScript).toBool();
     prefs.rememberPasswords = s.value(QStringLiteral("navigator/rememberPasswords"), prefs.rememberPasswords).toBool();
     prefs.showNavButtonText = s.value(QStringLiteral("navigator/showNavButtonText"), prefs.showNavButtonText).toBool();
+    prefs.showNavToolbar = s.value(QStringLiteral("navigator/showNavToolbar"), prefs.showNavToolbar).toBool();
+    prefs.showLocationToolbar = s.value(QStringLiteral("navigator/showLocationToolbar"), prefs.showLocationToolbar).toBool();
+    prefs.showPersonalToolbar = s.value(QStringLiteral("navigator/showPersonalToolbar"), prefs.showPersonalToolbar).toBool();
+    prefs.showStatusBar = s.value(QStringLiteral("navigator/showStatusBar"), prefs.showStatusBar).toBool();
     prefs.disableGpuAcceleration = s.value(QStringLiteral("navigator/disableGpuAcceleration"), prefs.disableGpuAcceleration).toBool();
     prefs.energySaverMode = s.value(QStringLiteral("navigator/energySaverMode"), prefs.energySaverMode).toBool();
     prefs.devToolsDetached = s.value(QStringLiteral("navigator/devToolsDetached"), prefs.devToolsDetached).toBool();
@@ -993,6 +1001,10 @@ void NetzacPreferences::save() const
         s.setValue(QStringLiteral("navigator/enableJavaScript"), enableJavaScript);
         s.setValue(QStringLiteral("navigator/rememberPasswords"), rememberPasswords);
         s.setValue(QStringLiteral("navigator/showNavButtonText"), showNavButtonText);
+        s.setValue(QStringLiteral("navigator/showNavToolbar"), showNavToolbar);
+        s.setValue(QStringLiteral("navigator/showLocationToolbar"), showLocationToolbar);
+        s.setValue(QStringLiteral("navigator/showPersonalToolbar"), showPersonalToolbar);
+        s.setValue(QStringLiteral("navigator/showStatusBar"), showStatusBar);
         s.setValue(QStringLiteral("navigator/disableGpuAcceleration"), disableGpuAcceleration);
         s.setValue(QStringLiteral("navigator/energySaverMode"), energySaverMode);
         s.setValue(QStringLiteral("navigator/devToolsDetached"), devToolsDetached);

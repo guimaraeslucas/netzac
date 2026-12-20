@@ -906,12 +906,12 @@ void NetzacWindow::buildMenus()
     // View
     QMenu *viewMenu = mb->addMenu(ztr("View"));
     QMenu *showHideMenu = viewMenu->addMenu(ztr("Show/Hide"));
-    m_actShowNav = addCheckableAction(showHideMenu, ztr("Navigation Toolbar"), true);
+    m_actShowNav = addCheckableAction(showHideMenu, ztr("Navigation Toolbar"), m_prefs.showNavToolbar);
     m_actShowNavText = addCheckableAction(
         showHideMenu, ztr("Navigation Button Labels"), m_prefs.showNavButtonText);
-    m_actShowLoc = addCheckableAction(showHideMenu, ztr("Location Toolbar"), true);
-    m_actShowPers = addCheckableAction(showHideMenu, ztr("Personal Toolbar"), true);
-    m_actShowStatus = addCheckableAction(showHideMenu, ztr("Status Bar"), true);
+    m_actShowLoc = addCheckableAction(showHideMenu, ztr("Location Toolbar"), m_prefs.showLocationToolbar);
+    m_actShowPers = addCheckableAction(showHideMenu, ztr("Personal Toolbar"), m_prefs.showPersonalToolbar);
+    m_actShowStatus = addCheckableAction(showHideMenu, ztr("Status Bar"), m_prefs.showStatusBar);
     m_actShowSitesSidebar = addCheckableAction(showHideMenu, ztr("Sites Sidebar"), m_prefs.showSitesSidebar);
     connect(m_actShowSitesSidebar, &QAction::triggered, this, [this](bool checked)
             {
@@ -1248,14 +1248,40 @@ void NetzacWindow::buildToolbars()
 
     m_persToolbar = new CollapsibleToolbar(ztr("Personal Toolbar"), m_persBody, this);
 
-    connect(m_actShowNav, &QAction::toggled, m_navToolbar, &QWidget::setVisible);
+    m_navToolbar->setVisible(m_prefs.showNavToolbar);
+    m_locToolbar->setVisible(m_prefs.showLocationToolbar);
+    m_persToolbar->setVisible(m_prefs.showPersonalToolbar);
+
+    connect(m_actShowNav, &QAction::triggered, this, [this](bool checked)
+            {
+        if (m_popupOpts.isPopup || m_popupOpts.hideToolbar)
+            return;
+        m_navToolbar->setVisible(checked);
+        m_prefs.showNavToolbar = checked;
+        m_prefs.save();
+        PreferencesBus::instance()->broadcast(m_prefs); });
     connect(m_actShowNavText, &QAction::toggled, this, [this](bool showText)
             {
         m_prefs.showNavButtonText = showText;
         m_prefs.save();
         PreferencesBus::instance()->broadcast(m_prefs); });
-    connect(m_actShowLoc, &QAction::toggled, m_locToolbar, &QWidget::setVisible);
-    connect(m_actShowPers, &QAction::toggled, m_persToolbar, &QWidget::setVisible);
+    connect(m_actShowLoc, &QAction::triggered, this, [this](bool checked)
+            {
+        if (m_popupOpts.isPopup || m_popupOpts.hideToolbar)
+            return;
+        m_locToolbar->setVisible(checked);
+        m_prefs.showLocationToolbar = checked;
+        m_prefs.save();
+        PreferencesBus::instance()->broadcast(m_prefs); });
+    connect(m_actShowPers, &QAction::triggered, this, [this](bool checked)
+            {
+        if (m_popupOpts.isPopup || m_popupOpts.hideToolbar)
+            return;
+        m_persToolbar->setVisible(checked);
+        m_preFsShowPers = checked;
+        m_prefs.showPersonalToolbar = checked;
+        m_prefs.save();
+        PreferencesBus::instance()->broadcast(m_prefs); });
     applyNavToolbarCompact(m_prefs.showNavButtonText);
 }
 
@@ -1588,7 +1614,13 @@ void NetzacWindow::buildStatusBar()
 
     m_status->addPermanentWidget(compBox);
 
-    connect(m_actShowStatus, &QAction::toggled, m_status, &QWidget::setVisible);
+    m_status->setVisible(m_prefs.showStatusBar);
+    connect(m_actShowStatus, &QAction::triggered, this, [this](bool checked)
+            {
+        m_status->setVisible(checked);
+        m_prefs.showStatusBar = checked;
+        m_prefs.save();
+        PreferencesBus::instance()->broadcast(m_prefs); });
     updateNavStates();
 }
 
@@ -2444,6 +2476,7 @@ void NetzacWindow::applyPopupRestrictions()
             m_sitesSidebarPane->hide();
         if (m_actShowSitesSidebar)
         {
+            const QSignalBlocker b(m_actShowSitesSidebar);
             m_actShowSitesSidebar->setChecked(false);
             m_actShowSitesSidebar->setEnabled(false);
         }
@@ -2455,16 +2488,22 @@ void NetzacWindow::applyPopupRestrictions()
             m_btnBookmarks->hide();
         if (m_actShowNav)
         {
+            const QSignalBlocker b(m_actShowNav);
             m_actShowNav->setChecked(false);
             m_actShowNav->setEnabled(false);
         }
         if (m_actShowPers)
         {
+            const QSignalBlocker b(m_actShowPers);
             m_actShowPers->setChecked(false);
             m_actShowPers->setEnabled(false);
         }
         if (m_actShowLoc)
+        {
+            const QSignalBlocker b(m_actShowLoc);
+            m_actShowLoc->setChecked(true);
             m_actShowLoc->setEnabled(false);
+        }
     }
 
     if (m_popupOpts.geometry.isValid())
@@ -2530,7 +2569,7 @@ void NetzacWindow::enterFullScreenMode(bool fromHtmlApi)
     if (!alreadyFs)
     {
         m_preFsWindowState = windowState();
-        m_preFsShowPers = m_actShowPers ? m_actShowPers->isChecked() : true;
+        m_preFsShowPers = m_prefs.showPersonalToolbar;
         m_preFsShowNavText = m_prefs.showNavButtonText;
     }
 
@@ -2539,8 +2578,13 @@ void NetzacWindow::enterFullScreenMode(bool fromHtmlApi)
         const QSignalBlocker b(m_actFullScreen);
         m_actFullScreen->setChecked(true);
     }
+    if (m_persToolbar)
+        m_persToolbar->setVisible(false);
     if (m_actShowPers)
+    {
+        const QSignalBlocker b(m_actShowPers);
         m_actShowPers->setChecked(false);
+    }
     applyNavToolbarCompact(false);
     if (m_actShowNavText)
     {
@@ -2632,8 +2676,16 @@ void NetzacWindow::exitFullScreenMode()
         const QSignalBlocker b(m_actFullScreen);
         m_actFullScreen->setChecked(false);
     }
-    if (m_actShowPers)
-        m_actShowPers->setChecked(m_preFsShowPers);
+    if (!m_popupOpts.isPopup && !m_popupOpts.hideToolbar)
+    {
+        if (m_persToolbar)
+            m_persToolbar->setVisible(m_preFsShowPers);
+        if (m_actShowPers)
+        {
+            const QSignalBlocker b(m_actShowPers);
+            m_actShowPers->setChecked(m_preFsShowPers);
+        }
+    }
     applyNavToolbarCompact(m_preFsShowNavText);
     if (m_actShowNavText)
     {
@@ -4814,6 +4866,45 @@ void NetzacWindow::applyPreferences(const NetzacPreferences &prefs, bool resetAl
         }
     }
 
+    if (!m_popupOpts.isPopup && !m_popupOpts.hideToolbar)
+    {
+        if (m_navToolbar)
+            m_navToolbar->setVisible(m_prefs.showNavToolbar);
+        if (m_actShowNav)
+        {
+            const QSignalBlocker b(m_actShowNav);
+            m_actShowNav->setChecked(m_prefs.showNavToolbar);
+        }
+        if (m_locToolbar)
+            m_locToolbar->setVisible(m_prefs.showLocationToolbar);
+        if (m_actShowLoc)
+        {
+            const QSignalBlocker b(m_actShowLoc);
+            m_actShowLoc->setChecked(m_prefs.showLocationToolbar);
+        }
+        if (isFullScreen())
+        {
+            m_preFsShowPers = m_prefs.showPersonalToolbar;
+        }
+        else
+        {
+            if (m_persToolbar)
+                m_persToolbar->setVisible(m_prefs.showPersonalToolbar);
+            if (m_actShowPers)
+            {
+                const QSignalBlocker b(m_actShowPers);
+                m_actShowPers->setChecked(m_prefs.showPersonalToolbar);
+            }
+        }
+    }
+    if (m_status)
+        m_status->setVisible(m_prefs.showStatusBar);
+    if (m_actShowStatus)
+    {
+        const QSignalBlocker b(m_actShowStatus);
+        m_actShowStatus->setChecked(m_prefs.showStatusBar);
+    }
+
     if (resetAll)
     {
         m_bookmarks = BookmarkStorage::load();
@@ -4828,17 +4919,6 @@ void NetzacWindow::applyPreferences(const NetzacPreferences &prefs, bool resetAl
             }
             if (m_urlBar)
                 m_urlBar->setUrls(m_visitedUrls);
-        }
-        if (!m_popupOpts.isPopup && !m_popupOpts.hideToolbar)
-        {
-            if (m_actShowNav)
-                m_actShowNav->setChecked(true);
-            if (m_actShowLoc)
-                m_actShowLoc->setChecked(true);
-            if (m_actShowPers)
-                m_actShowPers->setChecked(true);
-            if (m_actShowStatus)
-                m_actShowStatus->setChecked(true);
         }
         while (m_tabs.size() > 1)
             closeTab(int(m_tabs.size()) - 1);
