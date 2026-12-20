@@ -13,6 +13,7 @@
 #include <QStyleOptionComboBox>
 #include <QStyleOptionFrame>
 #include <QStyleOptionSlider>
+#include <QStyleOptionSpinBox>
 #include <QWidget>
 #include <algorithm>
 #include <cstring>
@@ -31,11 +32,37 @@ constexpr int kSbThumb = 15;
 constexpr int kSbEnd = kSbArrow + 2;
 constexpr int kSbSliderMin = kSbThumb + 2;
 constexpr int kPopupArrowsW = 21;
+constexpr int kSpinArrowsW = 15;
+constexpr int kSpinGap = 2;
+constexpr int kSpinMinH = 22;
 
 inline QColor grayColor(int n)
 {
     const int v = std::clamp(n, 0, 15) * 0x11;
     return QColor(v, v, v);
+}
+
+inline QColor lerpColor(const QColor &a, const QColor &b, double t)
+{
+    return QColor(
+        std::clamp(qRound(a.red() + (b.red() - a.red()) * t), 0, 255),
+        std::clamp(qRound(a.green() + (b.green() - a.green()) * t), 0, 255),
+        std::clamp(qRound(a.blue() + (b.blue() - a.blue()) * t), 0, 255));
+}
+
+inline QColor paletteRampColor(const QPalette &pal, int n)
+{
+    const int idx = std::clamp(n, 0, 15);
+    const QColor win = pal.color(QPalette::Window);
+    const QColor hi = pal.color(QPalette::Light);
+    if (win == QColor(0xDD, 0xDD, 0xDD) && hi == QColor(0xFF, 0xFF, 0xFF))
+        return grayColor(idx);
+    const QColor low = (win.lightness() < 128) ? pal.color(QPalette::Shadow) : QColor(0x00, 0x00, 0x00);
+    if (idx == 0)
+        return low;
+    if (idx <= 13)
+        return lerpColor(low, win, double(idx) / 13.0);
+    return lerpColor(win, hi, double(idx - 13) / 2.0);
 }
 
 inline int hexNibble(char ch)
@@ -193,7 +220,7 @@ constexpr NineSlice kBtnDefaultPressed = {
     },
 };
 
-void paintNine(QPainter &p, const NineSlice &ns, int x, int y, int w)
+void paintNine(QPainter &p, const NineSlice &ns, const QPalette &pal, int x, int y, int w)
 {
     if (w <= 0)
         return;
@@ -211,7 +238,7 @@ void paintNine(QPainter &p, const NineSlice &ns, int x, int y, int w)
         for (int i = 0; i < lw && i < srcLen; ++i) {
             const int n = hexNibble(str[i]);
             if (n >= 0) {
-                p.setPen(grayColor(n));
+                p.setPen(paletteRampColor(pal, n));
                 p.drawPoint(x + i, y + row);
             }
         }
@@ -219,7 +246,7 @@ void paintNine(QPainter &p, const NineSlice &ns, int x, int y, int w)
         if (mid > 0 && ns.left < srcLen) {
             const int n = hexNibble(str[ns.left]);
             if (n >= 0)
-                p.fillRect(x + lw, y + row, mid, 1, grayColor(n));
+                p.fillRect(x + lw, y + row, mid, 1, paletteRampColor(pal, n));
         }
 
         for (int i = 0; i < rw; ++i) {
@@ -227,7 +254,7 @@ void paintNine(QPainter &p, const NineSlice &ns, int x, int y, int w)
             if (k >= 0 && k < srcLen) {
                 const int n = hexNibble(str[k]);
                 if (n >= 0) {
-                    p.setPen(grayColor(n));
+                    p.setPen(paletteRampColor(pal, n));
                     p.drawPoint(x + lw + mid + i, y + row);
                 }
             }
@@ -383,7 +410,7 @@ void paintRadio(QPainter &p, int x, int y, bool on, bool pressed, bool enabled)
     }
 }
 
-void paintEditFrameOutline(QPainter &p, const QRect &outerRect)
+void paintEditFrameOutline(QPainter &p, const QRect &outerRect, const QPalette &pal, bool enabled = true)
 {
     if (outerRect.width() < 4 || outerRect.height() < 4)
         return;
@@ -392,17 +419,129 @@ void paintEditFrameOutline(QPainter &p, const QRect &outerRect)
     const int x1 = outerRect.right() - 1;
     const int y1 = outerRect.bottom() - 1;
 
-    // #888 outer top/left, #FFF outer bottom/right, #000 border
-    p.setPen(grayColor(0x8));
+    // #888 outer top/left, #FFF outer bottom/right, #000 border (palette-tinted when non-default)
+    p.setPen(paletteRampColor(pal, 0x8));
     p.drawLine(x0 - 1, y0 - 1, x1, y0 - 1);
     p.drawLine(x0 - 1, y0 - 1, x0 - 1, y1);
 
-    p.setPen(QColor(0xFF, 0xFF, 0xFF));
+    p.setPen(paletteRampColor(pal, 0xF));
     p.drawLine(x0, y1 + 1, x1 + 1, y1 + 1);
     p.drawLine(x1 + 1, y0, x1 + 1, y1 + 1);
 
-    p.setPen(QColor(0x00, 0x00, 0x00));
+    p.setPen(enabled ? QColor(0x00, 0x00, 0x00) : paletteRampColor(pal, 0x8));
     p.drawRect(x0, y0, x1 - x0, y1 - y0);
+}
+
+void paintSpinArrowHalf(
+    QPainter &p,
+    const QRect &halfRect,
+    const QPalette &pal,
+    bool pointUp,
+    bool boxEnabled,
+    bool stepEnabled,
+    bool pressed)
+{
+    if (halfRect.width() <= 0 || halfRect.height() <= 0)
+        return;
+
+    const int x0 = halfRect.left();
+    const int y0 = halfRect.top();
+    const int x1 = halfRect.right();
+    const int y1 = halfRect.bottom();
+
+    QColor face;
+    QColor arrowCol;
+    if (!stepEnabled) {
+        face = paletteRampColor(pal, boxEnabled ? 0xD : 0xE);
+        arrowCol = paletteRampColor(pal, 0x8);
+        p.fillRect(halfRect, face);
+    } else if (pressed) {
+        face = paletteRampColor(pal, 0x6);
+        arrowCol = QColor(0xFF, 0xFF, 0xFF);
+        p.fillRect(halfRect, face);
+        p.setPen(paletteRampColor(pal, 0x4));
+        p.drawLine(x0, y0, x1, y0);
+        p.drawLine(x0, y0, x0, y1);
+        p.setPen(paletteRampColor(pal, 0x8));
+        p.drawLine(x0 + 1, y1, x1, y1);
+        p.drawLine(x1, y0 + 1, x1, y1);
+    } else {
+        face = paletteRampColor(pal, 0xD);
+        arrowCol = QColor(0x00, 0x00, 0x00);
+        p.fillRect(halfRect, face);
+        p.setPen(paletteRampColor(pal, 0xF));
+        p.drawLine(x0, y0, x1 - 1, y0);
+        p.drawLine(x0, y0, x0, y1 - 1);
+        p.setPen(paletteRampColor(pal, 0xA));
+        p.drawLine(x0 + 1, y1, x1, y1);
+        p.drawLine(x1, y0 + 1, x1, y1);
+    }
+
+    // 5x3 crisp pixel triangle centered in the half
+    const int cx = x0 + halfRect.width() / 2;
+    const int cy = y0 + (halfRect.height() - 3) / 2;
+    p.setPen(arrowCol);
+    for (int row = 0; row < 3; ++row) {
+        const int halfW = pointUp ? row : (2 - row);
+        p.drawLine(cx - halfW, cy + row, cx + halfW, cy + row);
+    }
+}
+
+void paintZacosSpinBox(QPainter &p, const QStyleOptionSpinBox *spin)
+{
+    const QRect r = spin->rect;
+    if (r.width() < 4 || r.height() < 4)
+        return;
+
+    const QPalette &pal = spin->palette;
+    const bool enabled = (spin->state & QStyle::State_Enabled) != 0;
+    const bool hasButtons = (spin->buttonSymbols != QAbstractSpinBox::NoButtons);
+    const int arrowsW = hasButtons ? kSpinArrowsW : 0;
+    const int gap = hasButtons ? kSpinGap : 0;
+
+    const QRect editLogical(r.left(), r.top(), std::max(0, r.width() - arrowsW - gap), r.height());
+    const QRect editOuter = QStyle::visualRect(spin->direction, r, editLogical);
+    if (editOuter.width() >= 4 && editOuter.height() >= 4) {
+        p.fillRect(
+            editOuter.adjusted(2, 2, -2, -2),
+            enabled ? pal.color(QPalette::Base) : paletteRampColor(pal, 0xE));
+        if (spin->frame)
+            paintEditFrameOutline(p, editOuter, pal, enabled);
+    }
+
+    if (!hasButtons)
+        return;
+
+    const QRect arrowsLogical(r.right() - kSpinArrowsW + 1, r.top(), kSpinArrowsW, r.height());
+    const QRect arrowsRect = QStyle::visualRect(spin->direction, r, arrowsLogical);
+    if (arrowsRect.width() < 6 || arrowsRect.height() < 10)
+        return;
+
+    const int x0 = arrowsRect.left();
+    const int y0 = arrowsRect.top();
+    const int x1 = arrowsRect.right();
+    const int y1 = arrowsRect.bottom();
+    const int midY = y0 + arrowsRect.height() / 2;
+
+    const QColor frameCol = enabled ? QColor(0x00, 0x00, 0x00) : paletteRampColor(pal, 0x8);
+    p.setPen(frameCol);
+    // Clipped-corner 1px capsule frame + center horizontal divider
+    p.drawLine(x0 + 1, y0, x1 - 1, y0);
+    p.drawLine(x0 + 1, y1, x1 - 1, y1);
+    p.drawLine(x0, y0 + 1, x0, y1 - 1);
+    p.drawLine(x1, y0 + 1, x1, y1 - 1);
+    p.drawLine(x0 + 1, midY, x1 - 1, midY);
+
+    const bool upEnabled = enabled && (spin->stepEnabled & QAbstractSpinBox::StepUpEnabled);
+    const bool downEnabled = enabled && (spin->stepEnabled & QAbstractSpinBox::StepDownEnabled);
+    const bool sunken = (spin->state & QStyle::State_Sunken) != 0;
+    const bool upPressed = upEnabled && sunken && (spin->activeSubControls & QStyle::SC_SpinBoxUp);
+    const bool downPressed = downEnabled && sunken && (spin->activeSubControls & QStyle::SC_SpinBoxDown);
+
+    const QRect upHalf(x0 + 1, y0 + 1, x1 - x0 - 1, midY - y0 - 1);
+    const QRect downHalf(x0 + 1, midY + 1, x1 - x0 - 1, y1 - midY - 1);
+    paintSpinArrowHalf(p, upHalf, pal, true, enabled, upEnabled, upPressed);
+    paintSpinArrowHalf(p, downHalf, pal, false, enabled, downEnabled, downPressed);
 }
 
 struct SbAccent {
@@ -726,6 +865,11 @@ QSize NetzacZacos9Style::sizeFromContents(
         const int minH = kButtonH + (isDefault ? 2 * kButtonRing : 0);
         s.setHeight(std::max(s.height(), minH));
         s.setWidth(std::max(s.width(), kButtonMinW));
+    } else if (type == CT_SpinBox) {
+        s.setHeight(std::max(s.height(), kSpinMinH));
+        const auto *spin = qstyleoption_cast<const QStyleOptionSpinBox *>(option);
+        if (spin && spin->buttonSymbols != QAbstractSpinBox::NoButtons)
+            s.setWidth(std::max(s.width(), contentsSize.width() + kSpinArrowsW + kSpinGap + 12));
     }
     return s;
 }
@@ -786,7 +930,7 @@ void NetzacZacos9Style::drawPrimitive(
         if (hasFrame && r.width() >= 4 && r.height() >= 4) {
             painter->fillRect(
                 r.adjusted(2, 2, -2, -2), option->palette.color(QPalette::Base));
-            paintEditFrameOutline(*painter, r);
+            paintEditFrameOutline(*painter, r, option->palette, enabled);
         } else {
             painter->fillRect(r, option->palette.color(QPalette::Base));
         }
@@ -802,7 +946,7 @@ void NetzacZacos9Style::drawPrimitive(
             return;
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing, false);
-        paintEditFrameOutline(*painter, r);
+        paintEditFrameOutline(*painter, r, option->palette, enabled);
         painter->restore();
         return;
     }
@@ -832,29 +976,8 @@ void NetzacZacos9Style::drawControl(
         const bool isDefault = bo && (bo->features & QStyleOptionButton::DefaultButton);
         const bool enabled = (option->state & State_Enabled) != 0;
         const bool pressed = enabled && (option->state & (State_Sunken | State_On));
-        const QRect r = option->rect;
-        const int pad = isDefault ? kButtonRing : 0;
-        const int y = std::max((r.height() - kButtonH) / 2, pad);
-        const int w = std::max(r.width() - 2 * pad, 8);
-
-        painter->save();
-        painter->setRenderHint(QPainter::Antialiasing, false);
-        if (isDefault) {
-            paintNine(
-                *painter,
-                pressed ? kBtnDefaultPressed : kBtnDefault,
-                r.left(),
-                r.top() + y - kButtonRing,
-                w + 2 * kButtonRing);
-        } else {
-            paintNine(
-                *painter,
-                pressed ? kBtnStandardPressed : kBtnStandard,
-                r.left(),
-                r.top() + y,
-                w);
-        }
-        painter->restore();
+        drawZacos9PushButtonBevel(
+            *painter, option->rect, option->palette, enabled, pressed, isDefault);
         return;
     }
 
@@ -898,6 +1021,37 @@ QRect NetzacZacos9Style::subControlRect(
     SubControl sc,
     const QWidget *widget) const
 {
+    if (cc == CC_SpinBox) {
+        const auto *spin = qstyleoption_cast<const QStyleOptionSpinBox *>(opt);
+        if (!spin)
+            return QProxyStyle::subControlRect(cc, opt, sc, widget);
+
+        const QRect r = spin->rect;
+        const bool hasButtons = (spin->buttonSymbols != QAbstractSpinBox::NoButtons);
+        const int arrowsW = hasButtons ? kSpinArrowsW : 0;
+        const int gap = hasButtons ? kSpinGap : 0;
+        const QRect editOuter(r.left(), r.top(), std::max(0, r.width() - arrowsW - gap), r.height());
+        const QRect arrowsRect(r.right() - kSpinArrowsW + 1, r.top(), kSpinArrowsW, r.height());
+        const int midY = r.top() + r.height() / 2;
+
+        switch (sc) {
+        case SC_SpinBoxFrame:
+            return r;
+        case SC_SpinBoxEditField:
+            return visualRect(spin->direction, r, editOuter.adjusted(3, 2, -3, -2));
+        case SC_SpinBoxUp:
+            return hasButtons
+                ? visualRect(spin->direction, r, QRect(arrowsRect.left(), r.top(), kSpinArrowsW, midY - r.top()))
+                : QRect();
+        case SC_SpinBoxDown:
+            return hasButtons
+                ? visualRect(spin->direction, r, QRect(arrowsRect.left(), midY, kSpinArrowsW, r.bottom() - midY + 1))
+                : QRect();
+        default:
+            return QRect();
+        }
+    }
+
     const auto *sb = (cc == CC_ScrollBar)
         ? qstyleoption_cast<const QStyleOptionSlider *>(opt)
         : nullptr;
@@ -949,7 +1103,18 @@ void NetzacZacos9Style::drawComplexControl(
         if (cb && !cb->editable) {
             const bool enabled = (cb->state & State_Enabled) != 0;
             const bool sunken = (cb->state & (State_Sunken | State_On)) != 0;
-            drawZacos9PopupButton(*painter, cb->rect, enabled, sunken);
+            drawZacos9PopupButton(*painter, cb->rect, cb->palette, enabled, sunken);
+            return;
+        }
+    }
+
+    if (cc == CC_SpinBox && painter) {
+        const auto *spin = qstyleoption_cast<const QStyleOptionSpinBox *>(opt);
+        if (spin) {
+            painter->save();
+            painter->setRenderHint(QPainter::Antialiasing, false);
+            paintZacosSpinBox(*painter, spin);
+            painter->restore();
             return;
         }
     }
@@ -968,7 +1133,47 @@ void NetzacZacos9Style::drawComplexControl(
     painter->restore();
 }
 
-void drawZacos9PopupButton(QPainter &painter, const QRect &rect, bool enabled, bool down)
+void drawZacos9PushButtonBevel(
+    QPainter &painter,
+    const QRect &rect,
+    const QPalette &palette,
+    bool enabled,
+    bool pressed,
+    bool isDefault)
+{
+    const bool isPressed = enabled && pressed;
+    const int pad = isDefault ? kButtonRing : 0;
+    const int y = std::max((rect.height() - kButtonH) / 2, pad);
+    const int w = std::max(rect.width() - 2 * pad, 8);
+
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    if (isDefault) {
+        paintNine(
+            painter,
+            isPressed ? kBtnDefaultPressed : kBtnDefault,
+            palette,
+            rect.left(),
+            rect.top() + y - kButtonRing,
+            w + 2 * kButtonRing);
+    } else {
+        paintNine(
+            painter,
+            isPressed ? kBtnStandardPressed : kBtnStandard,
+            palette,
+            rect.left(),
+            rect.top() + y,
+            w);
+    }
+    painter.restore();
+}
+
+void drawZacos9PopupButton(
+    QPainter &painter,
+    const QRect &rect,
+    const QPalette &palette,
+    bool enabled,
+    bool down)
 {
     const int x = rect.left();
     const int y = rect.top();
@@ -980,11 +1185,13 @@ void drawZacos9PopupButton(QPainter &painter, const QRect &rect, bool enabled, b
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, false);
 
-    const QColor ink = enabled ? QColor(0x00, 0x00, 0x00) : grayColor(0x8);
-    const QColor face = (down && enabled) ? grayColor(0xC) : grayColor(0xD);
+    const QColor ink = enabled ? QColor(0x00, 0x00, 0x00) : paletteRampColor(palette, 0x8);
+    const QColor face = (down && enabled)
+        ? paletteRampColor(palette, 0xC)
+        : paletteRampColor(palette, 0xD);
     painter.fillRect(x + 1, y + 1, x1 - x - 1, y1 - y - 1, face);
 
-    const QColor frame = enabled ? QColor(0x00, 0x00, 0x00) : grayColor(0x8);
+    const QColor frame = enabled ? QColor(0x00, 0x00, 0x00) : paletteRampColor(palette, 0x8);
     painter.setPen(frame);
     painter.drawLine(x + 3, y, x1 - 3, y);
     painter.drawLine(x + 3, y1, x1 - 3, y1);
@@ -999,15 +1206,15 @@ void drawZacos9PopupButton(QPainter &painter, const QRect &rect, bool enabled, b
         const int dy = (cy == y) ? 1 : -1;
         painter.setPen(frame);
         painter.drawPoint(cx + dx, cy + dy);
-        painter.setPen(enabled ? grayColor(0x2) : grayColor(0x8));
+        painter.setPen(enabled ? paletteRampColor(palette, 0x2) : paletteRampColor(palette, 0x8));
         painter.drawPoint(cx + 2 * dx, cy);
         painter.drawPoint(cx, cy + 2 * dy);
     }
 
     const int div = x1 - kPopupArrowsW;
     if (enabled) {
-        const QColor hi = down ? grayColor(0x8) : QColor(0xFF, 0xFF, 0xFF);
-        const QColor lo = down ? QColor(0xFF, 0xFF, 0xFF) : grayColor(0xA);
+        const QColor hi = down ? paletteRampColor(palette, 0x8) : paletteRampColor(palette, 0xF);
+        const QColor lo = down ? paletteRampColor(palette, 0xF) : paletteRampColor(palette, 0xA);
         painter.setPen(hi);
         painter.drawLine(x + 2, y + 1, div - 1, y + 1);
         painter.drawLine(x + 1, y + 2, x + 1, y1 - 2);
@@ -1016,7 +1223,7 @@ void drawZacos9PopupButton(QPainter &painter, const QRect &rect, bool enabled, b
         painter.drawLine(div, y + 2, div, y1 - 2);
 
         const int ax = div + 2;
-        painter.setPen(grayColor(0xB));
+        painter.setPen(paletteRampColor(palette, 0xB));
         painter.drawPoint(div + 1, y1 - 1);
         painter.drawPoint(x1 - 2, y + 1);
 
@@ -1029,12 +1236,12 @@ void drawZacos9PopupButton(QPainter &painter, const QRect &rect, bool enabled, b
         painter.drawLine(ax + 1, y1 - 2, x1 - 3, y1 - 2);
         painter.drawPoint(x1 - 1, y + 2);
 
-        painter.setPen(grayColor(0x7));
+        painter.setPen(paletteRampColor(palette, 0x7));
         painter.drawLine(x1 - 1, y + 3, x1 - 1, y1 - 2);
         painter.drawLine(ax, y1 - 1, x1 - 2, y1 - 1);
         painter.drawLine(x1 - 2, y1 - 2, x1 - 1, y1 - 2);
     } else {
-        painter.setPen(grayColor(0xA));
+        painter.setPen(paletteRampColor(palette, 0xA));
         painter.drawLine(div, y + 2, div, y1 - 2);
     }
 

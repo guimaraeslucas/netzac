@@ -2880,3 +2880,7 @@ msgstr "清除数据"
 #: shell/netzac/netzacwindow.cpp
 msgid "Selected browsing data cleared."
 msgstr "已清除所选浏览数据。"
+
+#: shell/netzac/dialogs.cpp
+msgid "Unable to create the destination folder:\n%1"
+msgstr "无法创建目标文件夹：\n%1"

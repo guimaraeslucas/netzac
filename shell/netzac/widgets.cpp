@@ -213,11 +213,16 @@ PlatinumCompactButton::PlatinumCompactButton(
 void PlatinumCompactButton::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter painter(this);
-    QStyleOptionButton opt;
-    initStyleOption(&opt);
-    opt.text.clear();
-    opt.icon = QIcon();
-    style()->drawControl(QStyle::CE_PushButtonBevel, &opt, &painter, this);
+    if (activeUiTheme() == NetzacPreferences::UiTheme::Platinum
+        && palette().color(QPalette::Window) != QColor(0xDD, 0xDD, 0xDD)) {
+        drawZacos9PushButtonBevel(painter, rect(), palette(), isEnabled(), isDown(), false);
+    } else {
+        QStyleOptionButton opt;
+        initStyleOption(&opt);
+        opt.text.clear();
+        opt.icon = QIcon();
+        style()->drawControl(QStyle::CE_PushButtonBevel, &opt, &painter, this);
+    }
 
     const int offset = isDown() ? 1 : 0;
     int x = 5 + offset;
@@ -275,11 +280,16 @@ void PlatinumMiniIconButton::setIconName(const QString &iconName)
 void PlatinumMiniIconButton::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter painter(this);
-    QStyleOptionButton opt;
-    initStyleOption(&opt);
-    opt.text.clear();
-    opt.icon = QIcon();
-    style()->drawControl(QStyle::CE_PushButtonBevel, &opt, &painter, this);
+    if (activeUiTheme() == NetzacPreferences::UiTheme::Platinum
+        && palette().color(QPalette::Window) != QColor(0xDD, 0xDD, 0xDD)) {
+        drawZacos9PushButtonBevel(painter, rect(), palette(), isEnabled(), isDown(), false);
+    } else {
+        QStyleOptionButton opt;
+        initStyleOption(&opt);
+        opt.text.clear();
+        opt.icon = QIcon();
+        style()->drawControl(QStyle::CE_PushButtonBevel, &opt, &painter, this);
+    }
 
     const int offset = isDown() ? 1 : 0;
     const int ix = (width() - m_iconPm.width()) / 2 + offset;
@@ -626,7 +636,7 @@ void drawPopupButtonControl(
     const QColor textColor = palette.color(group, QPalette::ButtonText);
 
     if (activeUiTheme() == NetzacPreferences::UiTheme::Zacos9) {
-        drawZacos9PopupButton(painter, rect, enabled, down);
+        drawZacos9PopupButton(painter, rect, palette, enabled, down);
         painter.setFont(font);
         painter.setPen(textColor);
         const int textW = qMax(10, rect.width() - 29);

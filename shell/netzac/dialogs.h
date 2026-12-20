@@ -9,7 +9,6 @@
 #include <QPointer>
 #include <QString>
 #include <QStringList>
-#include <QTemporaryDir>
 #include <QTimer>
 #include <QUrl>
 #include <QVector>
@@ -273,36 +272,32 @@ class DownloadDialog : public PlatinumDialog {
     Q_OBJECT
 
 public:
-    explicit DownloadDialog(QWebEngineDownloadRequest *download, QWidget *parent = nullptr);
+    static void handleDownloadRequest(QWebEngineDownloadRequest *download, QWidget *parent = nullptr);
+
+    DownloadDialog(
+        QWebEngineDownloadRequest *download,
+        const QString &targetPath,
+        bool openAfterComplete,
+        QWidget *parent = nullptr);
     ~DownloadDialog() override;
 
 public slots:
     void reject() override;
 
 private slots:
-    void browseDestination();
-    void startDownload();
     void updateProgress();
     void openDownloadedFile();
     void openContainingFolder();
 
 private:
-    QString resolvedTargetPath() const;
-    void finalizeIfReady();
+    void syncTargetPathFromDownload();
+    void updateSavingToLabel();
     void finishDownloadUi(bool success, const QString &errorText = QString());
 
     QPointer<QWebEngineDownloadRequest> m_download;
-    QTemporaryDir m_stagingDir;
-    QString m_stagingPath;
     QString m_suggestedName;
     QString m_targetPath;
-    bool m_userConfirmed = false;
-    bool m_downloadDone = false;
-    bool m_downloadSuccess = false;
-    QString m_downloadError;
     bool m_finished = false;
-    bool m_openAutoToggled = false;
-    bool m_userToggledOpen = false;
 
     QElapsedTimer m_elapsed;
     QTimer m_tickTimer;
@@ -311,13 +306,6 @@ private:
     QLabel *m_fileNameLbl = nullptr;
     QLabel *m_sourceUrlLbl = nullptr;
     QLabel *m_sizeInfoLbl = nullptr;
-
-    QWidget *m_promptBox = nullptr;
-    QRadioButton *m_saveCustomRadio = nullptr;
-    QRadioButton *m_saveTempRadio = nullptr;
-    QLineEdit *m_customPathEdit = nullptr;
-    QPushButton *m_browseBtn = nullptr;
-    QLabel *m_tempPathLbl = nullptr;
 
     QWidget *m_progressBox = nullptr;
     QLabel *m_savingToLbl = nullptr;
@@ -329,7 +317,6 @@ private:
 
     QCheckBox *m_openAfterChk = nullptr;
 
-    QPushButton *m_startBtn = nullptr;
     QPushButton *m_openFileBtn = nullptr;
     QPushButton *m_openFolderBtn = nullptr;
     QPushButton *m_cancelCloseBtn = nullptr;

@@ -73,6 +73,12 @@ try {
     if (-not $env:QTDIR) { $env:QTDIR = $QtDir }
     $qtBin = Join-Path $QtDir 'bin'
     $env:Path = $qtBin + ';' + $env:Path
+    if (-not $env:QMAKE) {
+        $qmake6 = Join-Path $qtBin 'qmake6.exe'
+        $qmake = Join-Path $qtBin 'qmake.exe'
+        if (Test-Path $qmake6) { $env:QMAKE = $qmake6 }
+        elseif (Test-Path $qmake) { $env:QMAKE = $qmake }
+    }
     Write-Step "Qt: $QtDir"
 
     # ----------------------------------------------------------------- MSVC
@@ -100,6 +106,9 @@ try {
         }
     }
     Write-Step "MSVC: $((Get-Command cl.exe).Source)"
+    if (-not $env:CC) { $env:CC = 'cl' }
+    if (-not $env:CXX) { $env:CXX = 'cl' }
+    if (-not $env:RC) { $env:RC = 'rc' }
 
     if (-not $vsPath) {
         $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -111,14 +120,39 @@ try {
     }
 
     # ---------------------------------------------------------------- Meson
-    $meson = (Get-Command meson -ErrorAction SilentlyContinue).Source
-    if (-not $meson) {
-        $venvMeson = Join-Path $root '.venv\Scripts\meson.exe'
-        if (Test-Path $venvMeson) {
-            $meson = $venvMeson
-        } else {
-            throw 'meson not found. Install it with: python -m pip install meson ninja'
+    function Test-MesonCandidate([string]$Exe, [string[]]$PrefixArgs) {
+        if (-not $Exe -or -not (Test-Path $Exe)) { return $false }
+        try {
+            & $Exe @PrefixArgs --version *> $null
+            return ($LASTEXITCODE -eq 0)
+        } catch {
+            return $false
         }
+    }
+
+    $mesonExe = $null
+    $mesonPrefixArgs = @()
+    $mesonCandidates = @()
+    $mesonCmd = Get-Command meson -ErrorAction SilentlyContinue
+    if ($mesonCmd) {
+        $mesonCandidates += @{ Exe = $mesonCmd.Source; Args = @() }
+    }
+    $mesonCandidates += @{ Exe = (Join-Path $root '.venv\Scripts\meson.exe'); Args = @() }
+    $mesonCandidates += @{ Exe = (Join-Path $root '.venv\Scripts\python.exe'); Args = @('-m', 'mesonbuild.mesonmain') }
+    $sysPython = Get-Command python -ErrorAction SilentlyContinue
+    if ($sysPython) {
+        $mesonCandidates += @{ Exe = $sysPython.Source; Args = @('-m', 'mesonbuild.mesonmain') }
+    }
+
+    foreach ($cand in $mesonCandidates) {
+        if (Test-MesonCandidate $cand.Exe $cand.Args) {
+            $mesonExe = $cand.Exe
+            $mesonPrefixArgs = $cand.Args
+            break
+        }
+    }
+    if (-not $mesonExe) {
+        throw 'meson not found. Install it with: python -m pip install meson ninja'
     }
     if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
         throw 'ninja not found. Install it with: python -m pip install ninja'
@@ -129,17 +163,37 @@ try {
         $mesonArgs += "-Dapp_version=$Version"
     }
 
-    if (-not (Test-Path (Join-Path $BuildDir 'build.ninja'))) {
+    $buildNinja = Join-Path $BuildDir 'build.ninja'
+    $mesonInfoPath = Join-Path $BuildDir 'meson-info\meson-info.json'
+    $needSetup = -not (Test-Path $buildNinja)
+    if (-not $needSetup -and (Test-Path $mesonInfoPath)) {
+        try {
+            $info = Get-Content $mesonInfoPath -Raw | ConvertFrom-Json
+            $expectedSrc = [System.IO.Path]::GetFullPath($root).TrimEnd('\')
+            $expectedBuild = [System.IO.Path]::GetFullPath((Join-Path $root $BuildDir)).TrimEnd('\')
+            $recordedSrc = [System.IO.Path]::GetFullPath($info.directories.source).TrimEnd('\')
+            $recordedBuild = [System.IO.Path]::GetFullPath($info.directories.build).TrimEnd('\')
+            if ($recordedSrc -ine $expectedSrc -or $recordedBuild -ine $expectedBuild) {
+                Write-Step "Reconfiguring moved build directory ($BuildDir)"
+                Remove-Item $BuildDir -Recurse -Force
+                $needSetup = $true
+            }
+        } catch {
+            # Ignore unreadable metadata and let Meson handle the existing build dir.
+        }
+    }
+
+    if ($needSetup) {
         Write-Step "Configuring ($BuildType)"
-        & $meson setup $BuildDir @mesonArgs
+        & $mesonExe @mesonPrefixArgs setup $BuildDir @mesonArgs
         if ($LASTEXITCODE -ne 0) { throw 'meson setup failed.' }
     } elseif ($Version) {
-        & $meson configure $BuildDir "-Dapp_version=$Version"
+        & $mesonExe @mesonPrefixArgs configure $BuildDir "-Dapp_version=$Version"
         if ($LASTEXITCODE -ne 0) { throw 'meson configure failed.' }
     }
 
     Write-Step 'Building'
-    & $meson compile -C $BuildDir
+    & $mesonExe @mesonPrefixArgs compile -C $BuildDir
     if ($LASTEXITCODE -ne 0) { throw 'build failed.' }
 
     $exe = Join-Path $BuildDir 'shell\netzac\zacos9-netzac.exe'

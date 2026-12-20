@@ -2880,3 +2880,7 @@ msgstr "محو البيانات"
 #: shell/netzac/netzacwindow.cpp
 msgid "Selected browsing data cleared."
 msgstr "تم مسح بيانات التصفح المحددة."
+
+#: shell/netzac/dialogs.cpp
+msgid "Unable to create the destination folder:\n%1"
+msgstr "تعذر إنشاء مجلد الوجهة:\n%1"

@@ -2,6 +2,7 @@
 
 #include "adblocker.h"
 #include "bookmarks.h"
+#include "hibernation.h"
 #include "i18n.h"
 #include "netzac_version.h"
 #include "netzacwindow.h"
@@ -2654,22 +2655,6 @@ QString formatDownloadTime(qint64 totalSeconds)
         .arg(secs, 2, 10, QLatin1Char('0'));
 }
 
-bool moveFileWithFallback(const QString &src, const QString &dst)
-{
-    if (src == dst)
-        return true;
-    QDir().mkpath(QFileInfo(dst).absolutePath());
-    if (QFile::exists(dst))
-        QFile::remove(dst);
-    if (QFile::rename(src, dst))
-        return true;
-    if (QFile::copy(src, dst)) {
-        QFile::remove(src);
-        return true;
-    }
-    return false;
-}
-
 } // namespace
 
 class DownloadGlobeWidget : public QWidget {
@@ -2789,9 +2774,288 @@ private:
     bool m_animating = false;
 };
 
-DownloadDialog::DownloadDialog(QWebEngineDownloadRequest *download, QWidget *parent)
+class DownloadPromptDialog : public PlatinumDialog {
+public:
+    explicit DownloadPromptDialog(QWebEngineDownloadRequest *download, QWidget *parent = nullptr)
+        : PlatinumDialog(parent)
+        , m_download(download)
+    {
+        setWindowModality(Qt::ApplicationModal);
+        setWindowTitle(ztr("File Download"));
+        setMinimumWidth(480);
+
+        m_suggestedName = download ? download->suggestedFileName().trimmed() : QString();
+        if (m_suggestedName.isEmpty())
+            m_suggestedName = QStringLiteral("download");
+
+        QString defaultDir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+        if (defaultDir.isEmpty())
+            defaultDir = QDir::homePath();
+        const QString defaultFilePath = QDir(defaultDir).filePath(m_suggestedName);
+        const QString tempFilePath = QDir(QDir::tempPath()).filePath(m_suggestedName);
+
+        const QFont bodyFont = zacosFont(QStringLiteral("ZacOS 9 System"), 11);
+        const QFont boldFont = zacosFont(QStringLiteral("ZacOS 9 System"), 11, true);
+        const QFontMetrics fm(bodyFont);
+
+        auto *rootLay = new QVBoxLayout(this);
+        rootLay->setContentsMargins(14, 14, 14, 12);
+        rootLay->setSpacing(10);
+
+        auto *headerLay = new QHBoxLayout();
+        headerLay->setSpacing(12);
+
+        auto *globeAnim = new DownloadGlobeWidget(this);
+        headerLay->addWidget(globeAnim, 0, Qt::AlignVCenter);
+
+        auto *metaLay = new QVBoxLayout();
+        metaLay->setSpacing(3);
+
+        auto *fileNameLbl = new QLabel(m_suggestedName, this);
+        fileNameLbl->setFont(boldFont);
+        metaLay->addWidget(fileNameLbl);
+
+        const QString rawUrl = download ? download->url().toString(QUrl::RemoveUserInfo) : QString();
+        const QString elidedUrl = fm.elidedText(rawUrl, Qt::ElideMiddle, 290);
+        auto *sourceUrlLbl = new QLabel(ztr("From: %1").arg(elidedUrl), this);
+        sourceUrlLbl->setFont(bodyFont);
+        sourceUrlLbl->setToolTip(rawUrl);
+        metaLay->addWidget(sourceUrlLbl);
+
+        const qint64 initialTotal = download ? download->totalBytes() : -1;
+        const QString sizeText = initialTotal > 0 ? formatByteSize(initialTotal) : ztr("Unknown");
+        m_sizeInfoLbl = new QLabel(ztr("Size: %1").arg(sizeText), this);
+        m_sizeInfoLbl->setFont(bodyFont);
+        metaLay->addWidget(m_sizeInfoLbl);
+
+        headerLay->addLayout(metaLay, 1);
+        rootLay->addLayout(headerLay);
+
+        auto *sep = new QFrame(this);
+        sep->setFrameShape(QFrame::HLine);
+        sep->setFrameShadow(QFrame::Sunken);
+        rootLay->addWidget(sep);
+
+        m_saveCustomRadio = new QRadioButton(ztr("Save to folder:"), this);
+        m_saveCustomRadio->setFont(bodyFont);
+        m_saveCustomRadio->setChecked(true);
+        rootLay->addWidget(m_saveCustomRadio);
+
+        auto *customRow = new QHBoxLayout();
+        customRow->setContentsMargins(20, 0, 0, 0);
+        customRow->setSpacing(6);
+        m_customPathEdit = new QLineEdit(defaultFilePath, this);
+        m_customPathEdit->setFont(bodyFont);
+        customRow->addWidget(m_customPathEdit, 1);
+
+        m_browseBtn = makeDialogButton(ztr("Browse..."), false, this);
+        connect(m_browseBtn, &QPushButton::clicked, this, [this]() {
+            const QString initial = m_customPathEdit->text().trimmed().isEmpty()
+                ? m_suggestedName
+                : m_customPathEdit->text().trimmed();
+            const QString picked = platinumSaveFileName(this, ztr("Save File"), initial);
+            if (!picked.isEmpty()) {
+                m_saveCustomRadio->setChecked(true);
+                m_customPathEdit->setText(picked);
+                m_overwriteConfirmedPath = QFileInfo(picked).absoluteFilePath();
+            }
+        });
+        customRow->addWidget(m_browseBtn);
+        rootLay->addLayout(customRow);
+
+        m_saveTempRadio = new QRadioButton(ztr("Save to system temporary folder"), this);
+        m_saveTempRadio->setFont(bodyFont);
+        rootLay->addWidget(m_saveTempRadio);
+
+        m_tempPathLbl = new QLabel(fm.elidedText(tempFilePath, Qt::ElideMiddle, 400), this);
+        m_tempPathLbl->setFont(bodyFont);
+        m_tempPathLbl->setToolTip(tempFilePath);
+        m_tempPathLbl->setContentsMargins(20, 0, 0, 0);
+        m_tempPathLbl->setEnabled(false);
+        rootLay->addWidget(m_tempPathLbl);
+
+        auto *destGroup = new QButtonGroup(this);
+        destGroup->addButton(m_saveCustomRadio);
+        destGroup->addButton(m_saveTempRadio);
+
+        m_openAfterChk = new QCheckBox(ztr("Open file after download completes"), this);
+        m_openAfterChk->setFont(bodyFont);
+        connect(m_openAfterChk, &QCheckBox::toggled, this, [this](bool) {
+            if (!m_openAutoToggled)
+                m_userToggledOpen = true;
+        });
+        rootLay->addWidget(m_openAfterChk);
+
+        connect(m_saveCustomRadio, &QRadioButton::toggled, this, [this](bool checked) {
+            m_customPathEdit->setEnabled(checked);
+            m_browseBtn->setEnabled(checked);
+            m_tempPathLbl->setEnabled(!checked);
+            if (!checked && !m_userToggledOpen) {
+                m_openAutoToggled = true;
+                m_openAfterChk->setChecked(true);
+                m_openAutoToggled = false;
+            } else if (checked && !m_userToggledOpen) {
+                m_openAutoToggled = true;
+                m_openAfterChk->setChecked(false);
+                m_openAutoToggled = false;
+            }
+        });
+
+        auto *btnRow = new QHBoxLayout();
+        btnRow->addStretch(1);
+
+        QPushButton *startBtn = makeDialogButton(ztr("Start Download"), true, this);
+        connect(startBtn, &QPushButton::clicked, this, &DownloadPromptDialog::accept);
+        btnRow->addWidget(startBtn);
+
+        QPushButton *cancelBtn = makeDialogButton(ztr("Cancel"), false, this);
+        connect(cancelBtn, &QPushButton::clicked, this, &DownloadPromptDialog::reject);
+        btnRow->addWidget(cancelBtn);
+
+        rootLay->addLayout(btnRow);
+
+        if (m_download) {
+            connect(m_download, &QWebEngineDownloadRequest::totalBytesChanged, this, [this]() {
+                if (!m_download)
+                    return;
+                const qint64 total = m_download->totalBytes();
+                m_sizeInfoLbl->setText(ztr("Size: %1").arg(total > 0 ? formatByteSize(total) : ztr("Unknown")));
+            });
+            connect(m_download, &QWebEngineDownloadRequest::stateChanged, this, [this](QWebEngineDownloadRequest::DownloadState state) {
+                if (state == QWebEngineDownloadRequest::DownloadCancelled
+                    || state == QWebEngineDownloadRequest::DownloadInterrupted) {
+                    reject();
+                }
+            });
+            connect(m_download, &QObject::destroyed, this, [this]() {
+                reject();
+            });
+        }
+        connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, [this]() {
+            reject();
+        });
+
+        adjustSize();
+    }
+
+    QString resolvedTargetPath() const
+    {
+        if (m_saveTempRadio->isChecked())
+            return QDir(QDir::tempPath()).filePath(m_suggestedName);
+        const QString path = m_customPathEdit->text().trimmed();
+        if (path.isEmpty()) {
+            QString dlDir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+            if (dlDir.isEmpty())
+                dlDir = QDir::homePath();
+            return QDir(dlDir).filePath(m_suggestedName);
+        }
+        const QFileInfo fi(path);
+        if (fi.isDir())
+            return QDir(fi.absoluteFilePath()).filePath(m_suggestedName);
+        return fi.absoluteFilePath();
+    }
+
+    bool openAfterComplete() const
+    {
+        return m_openAfterChk && m_openAfterChk->isChecked();
+    }
+
+    bool isOverwriteConfirmedFor(const QString &path) const
+    {
+        return m_saveCustomRadio->isChecked()
+            && !m_overwriteConfirmedPath.isEmpty()
+            && QFileInfo(path).absoluteFilePath() == m_overwriteConfirmedPath;
+    }
+
+    void accept() override
+    {
+        const QString target = resolvedTargetPath();
+        const QFileInfo fi(target);
+        const QString dirPath = fi.absolutePath();
+        const QString fileName = fi.fileName();
+        if (dirPath.isEmpty() || fileName.isEmpty() || !QDir().mkpath(dirPath)) {
+            PlatinumAlertDialog alert(
+                ztr("File Download"),
+                ztr("Unable to create the destination folder:\n%1").arg(dirPath),
+                QStringLiteral("warning"),
+                this);
+            alert.exec();
+            return;
+        }
+        PlatinumDialog::accept();
+    }
+
+private:
+    QPointer<QWebEngineDownloadRequest> m_download;
+    QString m_suggestedName;
+    QString m_overwriteConfirmedPath;
+    bool m_openAutoToggled = false;
+    bool m_userToggledOpen = false;
+
+    QLabel *m_sizeInfoLbl = nullptr;
+    QRadioButton *m_saveCustomRadio = nullptr;
+    QRadioButton *m_saveTempRadio = nullptr;
+    QLineEdit *m_customPathEdit = nullptr;
+    QPushButton *m_browseBtn = nullptr;
+    QLabel *m_tempPathLbl = nullptr;
+    QCheckBox *m_openAfterChk = nullptr;
+};
+
+void DownloadDialog::handleDownloadRequest(QWebEngineDownloadRequest *download, QWidget *parent)
+{
+    if (!download)
+        return;
+
+    QPointer<QWebEngineDownloadRequest> safeDownload(download);
+    HibernationManager::instance()->registerDownload(safeDownload);
+
+    DownloadPromptDialog prompt(safeDownload, parent ? parent : QApplication::activeWindow());
+    if (prompt.exec() != QDialog::Accepted) {
+        if (safeDownload && !safeDownload->isFinished())
+            safeDownload->cancel();
+        return;
+    }
+
+    if (!safeDownload || safeDownload->state() != QWebEngineDownloadRequest::DownloadRequested)
+        return;
+
+    const QString targetPath = prompt.resolvedTargetPath();
+    const QFileInfo targetInfo(targetPath);
+    const QString targetDir = targetInfo.absolutePath();
+    const QString targetFileName = targetInfo.fileName();
+    if (targetDir.isEmpty() || targetFileName.isEmpty() || !QDir().mkpath(targetDir)) {
+        safeDownload->cancel();
+        return;
+    }
+
+    if (prompt.isOverwriteConfirmedFor(targetPath) && QFile::exists(targetPath))
+        QFile::remove(targetPath);
+
+    const QPoint promptPos = prompt.pos();
+    const bool openAfter = prompt.openAfterComplete();
+
+    // Create the progress dialog before accept() so no early signals are missed.
+    auto *dlg = new DownloadDialog(safeDownload, targetPath, openAfter);
+    safeDownload->setDownloadDirectory(targetDir);
+    safeDownload->setDownloadFileName(targetFileName);
+    safeDownload->accept();
+
+    if (!promptPos.isNull())
+        dlg->move(promptPos);
+    dlg->show();
+    dlg->raise();
+    dlg->activateWindow();
+    dlg->updateProgress();
+}
+
+DownloadDialog::DownloadDialog(
+    QWebEngineDownloadRequest *download,
+    const QString &targetPath,
+    bool openAfterComplete,
+    QWidget *parent)
     : PlatinumDialog(parent)
     , m_download(download)
+    , m_targetPath(targetPath)
 {
     setModal(false);
     setAttribute(Qt::WA_DeleteOnClose, true);
@@ -2799,15 +3063,11 @@ DownloadDialog::DownloadDialog(QWebEngineDownloadRequest *download, QWidget *par
     setWindowTitle(ztr("File Download"));
     setMinimumWidth(480);
 
-    m_suggestedName = download ? download->suggestedFileName().trimmed() : QString();
+    m_suggestedName = QFileInfo(m_targetPath).fileName().trimmed();
+    if (m_suggestedName.isEmpty() && download)
+        m_suggestedName = download->suggestedFileName().trimmed();
     if (m_suggestedName.isEmpty())
         m_suggestedName = QStringLiteral("download");
-
-    QString defaultDir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
-    if (defaultDir.isEmpty())
-        defaultDir = QDir::homePath();
-    const QString defaultFilePath = QDir(defaultDir).filePath(m_suggestedName);
-    const QString tempFilePath = QDir(QDir::tempPath()).filePath(m_suggestedName);
 
     auto *rootLay = new QVBoxLayout(this);
     rootLay->setContentsMargins(14, 14, 14, 12);
@@ -2818,6 +3078,7 @@ DownloadDialog::DownloadDialog(QWebEngineDownloadRequest *download, QWidget *par
     headerLay->setSpacing(12);
 
     m_globeAnim = new DownloadGlobeWidget(this);
+    m_globeAnim->setAnimating(true);
     headerLay->addWidget(m_globeAnim, 0, Qt::AlignVCenter);
 
     auto *metaLay = new QVBoxLayout();
@@ -2844,7 +3105,7 @@ DownloadDialog::DownloadDialog(QWebEngineDownloadRequest *download, QWidget *par
     headerLay->addLayout(metaLay, 1);
     rootLay->addLayout(headerLay);
 
-    // Progress bar & IE-style stats (visible immediately)
+    // Progress bar & IE-style stats
     m_progressBox = new QWidget(this);
     auto *progLay = new QVBoxLayout(m_progressBox);
     progLay->setContentsMargins(0, 0, 0, 0);
@@ -2852,7 +3113,7 @@ DownloadDialog::DownloadDialog(QWebEngineDownloadRequest *download, QWidget *par
 
     m_savingToLbl = new QLabel(this);
     m_savingToLbl->setWordWrap(false);
-    m_savingToLbl->setVisible(false);
+    updateSavingToLabel();
     progLay->addWidget(m_savingToLbl);
 
     m_progressBar = new PlatinumProgressBar(m_progressBox);
@@ -2887,69 +3148,9 @@ DownloadDialog::DownloadDialog(QWebEngineDownloadRequest *download, QWidget *par
 
     rootLay->addWidget(m_progressBox);
 
-    auto *sep = new QFrame(this);
-    sep->setFrameShape(QFrame::HLine);
-    sep->setFrameShadow(QFrame::Sunken);
-    rootLay->addWidget(sep);
-
-    // Destination selection
-    m_promptBox = new QWidget(this);
-    auto *promptLay = new QVBoxLayout(m_promptBox);
-    promptLay->setContentsMargins(0, 0, 0, 0);
-    promptLay->setSpacing(6);
-
-    m_saveCustomRadio = new QRadioButton(ztr("Save to folder:"), m_promptBox);
-    m_saveCustomRadio->setChecked(true);
-    promptLay->addWidget(m_saveCustomRadio);
-
-    auto *customRow = new QHBoxLayout();
-    customRow->setContentsMargins(20, 0, 0, 0);
-    customRow->setSpacing(6);
-    m_customPathEdit = new QLineEdit(defaultFilePath, m_promptBox);
-    m_customPathEdit->setFont(zacosFont(QStringLiteral("ZacOS 9 System"), 12));
-    customRow->addWidget(m_customPathEdit, 1);
-
-    m_browseBtn = makeDialogButton(ztr("Browse..."), false, m_promptBox);
-    connect(m_browseBtn, &QPushButton::clicked, this, &DownloadDialog::browseDestination);
-    customRow->addWidget(m_browseBtn);
-    promptLay->addLayout(customRow);
-
-    m_saveTempRadio = new QRadioButton(ztr("Save to system temporary folder"), m_promptBox);
-    promptLay->addWidget(m_saveTempRadio);
-
-    m_tempPathLbl = new QLabel(fm.elidedText(tempFilePath, Qt::ElideMiddle, 400), m_promptBox);
-    m_tempPathLbl->setToolTip(tempFilePath);
-    m_tempPathLbl->setContentsMargins(20, 0, 0, 0);
-    m_tempPathLbl->setEnabled(false);
-    promptLay->addWidget(m_tempPathLbl);
-
-    auto *destGroup = new QButtonGroup(this);
-    destGroup->addButton(m_saveCustomRadio);
-    destGroup->addButton(m_saveTempRadio);
-
-    connect(m_saveCustomRadio, &QRadioButton::toggled, this, [this](bool checked) {
-        m_customPathEdit->setEnabled(checked);
-        m_browseBtn->setEnabled(checked);
-        m_tempPathLbl->setEnabled(!checked);
-        if (!checked && !m_userToggledOpen) {
-            m_openAutoToggled = true;
-            m_openAfterChk->setChecked(true);
-            m_openAutoToggled = false;
-        } else if (checked && !m_userToggledOpen) {
-            m_openAutoToggled = true;
-            m_openAfterChk->setChecked(false);
-            m_openAutoToggled = false;
-        }
-    });
-
-    rootLay->addWidget(m_promptBox);
-
     // Shared option: open after download completes
     m_openAfterChk = new QCheckBox(ztr("Open file after download completes"), this);
-    connect(m_openAfterChk, &QCheckBox::toggled, this, [this](bool) {
-        if (!m_openAutoToggled)
-            m_userToggledOpen = true;
-    });
+    m_openAfterChk->setChecked(openAfterComplete);
     rootLay->addWidget(m_openAfterChk);
 
     // Buttons row
@@ -2966,51 +3167,34 @@ DownloadDialog::DownloadDialog(QWebEngineDownloadRequest *download, QWidget *par
     connect(m_openFolderBtn, &QPushButton::clicked, this, &DownloadDialog::openContainingFolder);
     btnRow->addWidget(m_openFolderBtn);
 
-    m_startBtn = makeDialogButton(ztr("Start Download"), true, this);
-    connect(m_startBtn, &QPushButton::clicked, this, &DownloadDialog::startDownload);
-    btnRow->addWidget(m_startBtn);
-
     m_cancelCloseBtn = makeDialogButton(ztr("Cancel"), false, this);
     connect(m_cancelCloseBtn, &QPushButton::clicked, this, &DownloadDialog::reject);
     btnRow->addWidget(m_cancelCloseBtn);
 
     rootLay->addLayout(btnRow);
 
+    m_elapsed.start();
     m_tickTimer.setInterval(250);
     connect(&m_tickTimer, &QTimer::timeout, this, &DownloadDialog::updateProgress);
+    m_tickTimer.start();
 
     if (m_download) {
-        // Qt WebEngine requires accept() or cancel() synchronously inside downloadRequested.
-        // Accept into a temporary staging directory and immediately pause so no transfer
-        // proceeds until the user clicks Start Download.
-        const QString stageDir = m_stagingDir.isValid() ? m_stagingDir.path() : QDir::tempPath();
-        m_stagingPath = QDir(stageDir).filePath(m_suggestedName);
-        m_download->setDownloadDirectory(stageDir);
-        m_download->setDownloadFileName(m_suggestedName);
-        m_download->accept();
-        m_download->pause();
-
         connect(m_download, &QWebEngineDownloadRequest::totalBytesChanged, this, [this]() {
             if (!m_download)
                 return;
             const qint64 total = m_download->totalBytes();
             m_sizeInfoLbl->setText(ztr("Size: %1").arg(total > 0 ? formatByteSize(total) : ztr("Unknown")));
-            if (m_userConfirmed)
-                updateProgress();
-            else
-                m_downloadedLbl->setText(total > 0 ? QStringLiteral("0 B / %1 (0%)").arg(formatByteSize(total)) : QStringLiteral("0 B"));
+            updateProgress();
         });
         connect(m_download, &QWebEngineDownloadRequest::receivedBytesChanged, this, &DownloadDialog::updateProgress);
         connect(m_download, &QWebEngineDownloadRequest::stateChanged, this, &DownloadDialog::updateProgress);
         connect(m_download, &QWebEngineDownloadRequest::isFinishedChanged, this, &DownloadDialog::updateProgress);
+        connect(m_download, &QWebEngineDownloadRequest::downloadDirectoryChanged, this, &DownloadDialog::syncTargetPathFromDownload);
+        connect(m_download, &QWebEngineDownloadRequest::downloadFileNameChanged, this, &DownloadDialog::syncTargetPathFromDownload);
         connect(m_download, &QObject::destroyed, this, [this]() {
             m_tickTimer.stop();
-            if (!m_downloadDone && !m_finished) {
-                m_downloadDone = true;
-                m_downloadSuccess = false;
-                m_downloadError = ztr("Download was interrupted.");
-                finishDownloadUi(false, m_downloadError);
-            }
+            if (!m_finished)
+                finishDownloadUi(false, ztr("Download was interrupted."));
         });
     }
 
@@ -3032,93 +3216,45 @@ void DownloadDialog::reject()
     PlatinumDialog::reject();
 }
 
-void DownloadDialog::browseDestination()
+void DownloadDialog::syncTargetPathFromDownload()
 {
-    const QString initial = m_customPathEdit->text().trimmed().isEmpty()
-        ? m_suggestedName
-        : m_customPathEdit->text().trimmed();
-    const QString picked = platinumSaveFileName(this, ztr("Save File"), initial);
-    if (!picked.isEmpty()) {
-        m_saveCustomRadio->setChecked(true);
-        m_customPathEdit->setText(picked);
-    }
-}
-
-QString DownloadDialog::resolvedTargetPath() const
-{
-    if (m_saveTempRadio->isChecked())
-        return QDir(QDir::tempPath()).filePath(m_suggestedName);
-    const QString path = m_customPathEdit->text().trimmed();
-    if (path.isEmpty()) {
-        QString dlDir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
-        if (dlDir.isEmpty())
-            dlDir = QDir::homePath();
-        return QDir(dlDir).filePath(m_suggestedName);
-    }
-    const QFileInfo fi(path);
-    if (fi.isDir())
-        return QDir(fi.absoluteFilePath()).filePath(m_suggestedName);
-    return fi.absoluteFilePath();
-}
-
-void DownloadDialog::startDownload()
-{
-    if (m_userConfirmed)
+    if (!m_download)
+        return;
+    const QString dir = m_download->downloadDirectory();
+    const QString file = m_download->downloadFileName();
+    if (dir.isEmpty() || file.isEmpty())
         return;
 
-    m_userConfirmed = true;
-    m_targetPath = resolvedTargetPath();
+    const QString actualTarget = QDir(dir).filePath(file);
+    if (actualTarget != m_targetPath) {
+        m_targetPath = actualTarget;
+        updateSavingToLabel();
+    }
+    if (file != m_suggestedName) {
+        m_suggestedName = file;
+        if (m_fileNameLbl)
+            m_fileNameLbl->setText(m_suggestedName);
+    }
+}
 
-    m_promptBox->setVisible(false);
-    m_startBtn->setVisible(false);
-
+void DownloadDialog::updateSavingToLabel()
+{
+    if (!m_savingToLbl)
+        return;
     const QFontMetrics fm(font());
     const QString elidedDest = fm.elidedText(m_targetPath, Qt::ElideMiddle, 380);
     m_savingToLbl->setText(ztr("Saving to: %1").arg(elidedDest));
     m_savingToLbl->setToolTip(m_targetPath);
-    m_savingToLbl->setVisible(true);
-
-    m_elapsed.start();
-    m_tickTimer.start();
-    if (m_globeAnim)
-        m_globeAnim->setAnimating(true);
-
-    if (m_download && m_download->isPaused())
-        m_download->resume();
-
-    updateProgress();
-    finalizeIfReady();
-    adjustSize();
 }
 
 void DownloadDialog::updateProgress()
 {
-    if (m_finished || m_downloadDone || !m_download)
+    if (m_finished || !m_download)
         return;
 
-    const QString actualStage = QDir(m_download->downloadDirectory()).filePath(m_download->downloadFileName());
-    if (!actualStage.isEmpty())
-        m_stagingPath = actualStage;
+    syncTargetPathFromDownload();
 
     const auto st = m_download->state();
-    if (!m_userConfirmed) {
-        if (st == QWebEngineDownloadRequest::DownloadCompleted) {
-            m_downloadDone = true;
-            m_downloadSuccess = true;
-        } else if (st == QWebEngineDownloadRequest::DownloadInterrupted) {
-            m_downloadDone = true;
-            m_downloadSuccess = false;
-            m_downloadError = m_download->interruptReasonString();
-            finishDownloadUi(false, m_downloadError);
-        } else if (st == QWebEngineDownloadRequest::DownloadCancelled) {
-            m_downloadDone = true;
-            m_downloadSuccess = false;
-            m_downloadError = ztr("Download cancelled.");
-            finishDownloadUi(false, m_downloadError);
-        }
-        return;
-    }
-
     const qint64 received = m_download->receivedBytes();
     const qint64 total = m_download->totalBytes();
     const qint64 elapsedMs = qMax<qint64>(1, m_elapsed.elapsed());
@@ -3126,7 +3262,7 @@ void DownloadDialog::updateProgress()
     const double bytesPerSec = (double(received) * 1000.0) / double(elapsedMs);
 
     if (total > 0) {
-        const int pct = int(qBound(qint64(0), (received * 100) / total, qint64(100)));
+        const int pct = int(qBound(0.0, (double(received) * 100.0) / double(total), 100.0));
         m_progressBar->setIndeterminate(false);
         m_progressBar->setValue(pct);
         m_downloadedLbl->setText(
@@ -3154,39 +3290,11 @@ void DownloadDialog::updateProgress()
     m_elapsedLbl->setText(formatDownloadTime(elapsedSecs));
 
     if (st == QWebEngineDownloadRequest::DownloadCompleted) {
-        m_downloadDone = true;
-        m_downloadSuccess = true;
-        m_tickTimer.stop();
-        m_progressBar->setIndeterminate(false);
-        m_progressBar->setValue(100);
-        m_remainingLbl->setText(formatDownloadTime(0));
-        finalizeIfReady();
-    } else if (st == QWebEngineDownloadRequest::DownloadInterrupted) {
-        m_downloadDone = true;
-        m_downloadSuccess = false;
-        m_downloadError = m_download->interruptReasonString();
-        finishDownloadUi(false, m_downloadError);
-    } else if (st == QWebEngineDownloadRequest::DownloadCancelled) {
-        m_downloadDone = true;
-        m_downloadSuccess = false;
-        m_downloadError = ztr("Download cancelled.");
-        finishDownloadUi(false, m_downloadError);
-    }
-}
-
-void DownloadDialog::finalizeIfReady()
-{
-    if (!m_userConfirmed || !m_downloadDone || m_finished)
-        return;
-
-    if (m_downloadSuccess) {
-        if (!moveFileWithFallback(m_stagingPath, m_targetPath)) {
-            // Fallback to staging path if moving failed
-            m_targetPath = m_stagingPath;
-        }
         finishDownloadUi(true);
-    } else {
-        finishDownloadUi(false, m_downloadError);
+    } else if (st == QWebEngineDownloadRequest::DownloadInterrupted) {
+        finishDownloadUi(false, m_download->interruptReasonString());
+    } else if (st == QWebEngineDownloadRequest::DownloadCancelled) {
+        finishDownloadUi(false, ztr("Download cancelled."));
     }
 }
 
@@ -3212,8 +3320,6 @@ void DownloadDialog::finishDownloadUi(bool success, const QString &errorText)
             m_remainingLbl->setText(errorText);
     }
 
-    m_promptBox->setVisible(false);
-    m_startBtn->setVisible(false);
     m_openAfterChk->setEnabled(false);
     m_cancelCloseBtn->setText(ztr("Close"));
     m_cancelCloseBtn->setDefault(true);

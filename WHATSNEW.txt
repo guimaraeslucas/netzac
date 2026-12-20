@@ -1,5 +1,14 @@
 Netzac Navigator 
 ======================
+ZacOS 9 Private Toolbar Colors & Numeric Inputs - 12/19/2026
+Buttons on the Location Bar and Personal Toolbar now adopt the active window color in the ZacOS 9 theme (matching the lavender tint in Private windows while keeping normal mode unchanged), and numeric spin fields now use the classic ZacOS 9 / Mac OS 8 appearance with stacked little arrows.
+
+Fixed Active Tab Address on Restart - 12/19/2026
+When Netzac restarts with multiple tabs open, the location bar now always shows the address of the selected tab instead of the last tab loaded in the background.
+
+Direct Downloads for Large Files - 12/19/2026
+File downloads now save directly to the destination folder you choose instead of downloading into a temporary folder first, preventing out-of-space errors on large files (such as in Flatpak or when saving to another drive) and avoiding a slow file copy when the download finishes.
+
 Fixed Default Browser Setup on Flatpak - 12/17/2026
 Setting Netzac as the default web browser and detecting default browser status now work properly when running the Flatpak edition.
 

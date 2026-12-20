@@ -1,6 +1,5 @@
 #include "debianmigration.h"
 #include "dialogs.h"
-#include "hibernation.h"
 #include "i18n.h"
 #include "netzac_version.h"
 #include "netzacwindow.h"
@@ -262,13 +261,7 @@ int main(int argc, char *argv[])
         &QWebEngineProfile::downloadRequested,
         &app,
         [](QWebEngineDownloadRequest *download) {
-            if (!download)
-                return;
-            HibernationManager::instance()->registerDownload(download);
-            auto *dlg = new DownloadDialog(download);
-            dlg->show();
-            dlg->raise();
-            dlg->activateWindow();
+            DownloadDialog::handleDownloadRequest(download);
         });
 
     QString initialUrl;

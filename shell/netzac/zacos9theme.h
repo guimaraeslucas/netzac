@@ -4,6 +4,7 @@
 #include <QRect>
 
 class QPainter;
+class QPalette;
 
 class NetzacZacos9Style : public QProxyStyle {
 public:
@@ -41,4 +42,16 @@ public:
         const QWidget *widget = nullptr) const override;
 };
 
-void drawZacos9PopupButton(QPainter &painter, const QRect &rect, bool enabled, bool down);
+void drawZacos9PushButtonBevel(
+    QPainter &painter,
+    const QRect &rect,
+    const QPalette &palette,
+    bool enabled,
+    bool pressed,
+    bool isDefault = false);
+void drawZacos9PopupButton(
+    QPainter &painter,
+    const QRect &rect,
+    const QPalette &palette,
+    bool enabled,
+    bool down);

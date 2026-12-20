@@ -2880,3 +2880,7 @@ msgstr "Borrar datos"
 #: shell/netzac/netzacwindow.cpp
 msgid "Selected browsing data cleared."
 msgstr "Se borraron los datos de navegación seleccionados."
+
+#: shell/netzac/dialogs.cpp
+msgid "Unable to create the destination folder:\n%1"
+msgstr "No se pudo crear la carpeta de destino:\n%1"

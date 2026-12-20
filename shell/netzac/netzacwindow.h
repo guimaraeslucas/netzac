@@ -222,6 +222,7 @@ private:
     void buildStatusBar();
     void connectTabSignals(NetzacWebView *view, NetzacWebPage *page, CalmModeController *calm);
     void updateNavStates();
+    void navigateTab(BrowserTab *tab, const QString &url);
     void loadBuiltinAbout(BrowserTab *tab, const QString &aboutUrl);
     void attachTerminalToPage(
         NetzacWebPage *page,

@@ -556,13 +556,17 @@ NetzacWindow::NetzacWindow(
             return;
         updateFullScreenMouseState(mapFromGlobal(QCursor::pos())); });
 
+    bool restoredSession = false;
     if (loadInitial && initialUrl.isEmpty() && !m_popupOpts.isPopup && !isPrivateWindow() && m_prefs.linkOpenMode == NetzacPreferences::LinkOpenMode::Tabs && m_prefs.startupMode == NetzacPreferences::StartupMode::RestoreLastPage && !m_prefs.lastTabs.isEmpty())
     {
+        const int targetTab = qBound(0, m_prefs.lastActiveTab, int(m_prefs.lastTabs.size()) - 1);
         for (int i = 0; i < m_prefs.lastTabs.size(); ++i)
-            createTabInternal(m_prefs.lastTabs.at(i), i == 0, true);
-        const int targetTab = qBound(0, m_prefs.lastActiveTab, int(m_tabs.size()) - 1);
+            createTabInternal(m_prefs.lastTabs.at(i), i == targetTab, true);
         if (targetTab != m_currentTabIndex)
             switchToTab(targetTab);
+        else
+            syncUiToCurrentTab();
+        restoredSession = true;
     }
     else
     {
@@ -572,6 +576,7 @@ NetzacWindow::NetzacWindow(
             if (!isPrivateWindow() && m_prefs.startupMode == NetzacPreferences::StartupMode::RestoreLastPage && !m_prefs.lastUrl.isEmpty())
             {
                 startTarget = m_prefs.lastUrl;
+                restoredSession = true;
             }
             else
             {
@@ -593,8 +598,16 @@ NetzacWindow::NetzacWindow(
                 child->setPalette(privPal);
         }
     }
-    if (!m_popupOpts.isPopup && !m_popupOpts.hideToolbar && loadInitial && initialUrl.isEmpty())
+    const BrowserTab *activeTab = currentTab();
+    const QString activeUrl = activeTab ? activeTab->currentUrl.trimmed() : QString();
+    const bool activeIsStartPage = activeUrl.isEmpty()
+        || activeUrl.compare(QLatin1String("about:netzac"), Qt::CaseInsensitive) == 0
+        || activeUrl.compare(QLatin1String("about:navigator"), Qt::CaseInsensitive) == 0;
+    if (!m_popupOpts.isPopup && !m_popupOpts.hideToolbar && loadInitial && initialUrl.isEmpty()
+        && (!restoredSession || activeIsStartPage))
+    {
         QTimer::singleShot(0, this, &NetzacWindow::focusLocationBar);
+    }
 
     connect(
         PreferencesBus::instance(),
@@ -1265,6 +1278,8 @@ void NetzacWindow::rebuildPersonalToolbar()
                                      ? QStringLiteral("folder")
                                      : (link.icon.isEmpty() ? QStringLiteral("page") : link.icon);
         auto *btn = new PlatinumCompactButton(link.title, iconName, isFolder);
+        if (isPrivateWindow())
+            btn->setPalette(palette());
         if (isFolder)
         {
             btn->setToolTip(ztr("%1 (%2 item(s))").arg(link.title).arg(link.children.size()));
@@ -1646,13 +1661,7 @@ int NetzacWindow::createTabInternal(const QString &url, bool switchTo, bool load
         switchToTab(idx);
 
     if (loadInitial && !url.isEmpty())
-    {
-        const int prev = m_currentTabIndex;
-        m_currentTabIndex = idx;
-        navigateTo(url);
-        if (!switchTo && prev >= 0 && prev < m_tabs.size())
-            m_currentTabIndex = prev;
-    }
+        navigateTab(&m_tabs[idx], url);
 
     return idx;
 }
@@ -3210,7 +3219,7 @@ void NetzacWindow::onTabUrlChanged(NetzacWebView *view, const QUrl &qurl)
             m_urlBar->recordUrl(urlStr);
         }
         HistoryStorage::recordVisit(m_history, urlStr, view->title());
-        if (!m_popupOpts.isPopup)
+        if (!m_popupOpts.isPopup && idx == m_currentTabIndex)
             NetzacPreferences::saveLastUrl(urlStr);
     }
 
@@ -3743,7 +3752,11 @@ void NetzacWindow::updateNavStates()
 
 void NetzacWindow::navigateTo(const QString &url)
 {
-    BrowserTab *tab = currentTab();
+    navigateTab(currentTab(), url);
+}
+
+void NetzacWindow::navigateTab(BrowserTab *tab, const QString &url)
+{
     if (!tab || !tab->view || !tab->page)
         return;
 
@@ -3780,6 +3793,17 @@ void NetzacWindow::navigateTo(const QString &url)
     tab->loadingErrorPage = false;
     tab->page->setBuiltInPage(false);
     tab->currentUrl = targetUrl.isValid() ? targetUrl.toString() : raw;
+    const int idx = indexOfView(tab->view);
+    if (idx >= 0)
+        m_tabBar->setTabUrl(idx, tab->currentUrl);
+    if (tab == currentTab())
+    {
+        m_urlBar->setText(tab->currentUrl);
+        const bool isWeb = tab->currentUrl.startsWith(QLatin1String("http://")) || tab->currentUrl.startsWith(QLatin1String("https://"));
+        m_locationLabel->setText(isWeb ? ztr("Netsite:") : ztr("Location:"));
+        const bool isHttps = tab->currentUrl.startsWith(QLatin1String("https://"));
+        m_statusSecurity->setIconName(isHttps ? QStringLiteral("security_locked") : QStringLiteral("security_open"));
+    }
     tab->view->setUrl(targetUrl);
 }
 
@@ -4197,13 +4221,7 @@ void NetzacWindow::newPrivateWindow()
         QCoreApplication::instance(),
         [](QWebEngineDownloadRequest *download)
         {
-            if (!download)
-                return;
-            HibernationManager::instance()->registerDownload(download);
-            auto *dlg = new DownloadDialog(download);
-            dlg->show();
-            dlg->raise();
-            dlg->activateWindow();
+            DownloadDialog::handleDownloadRequest(download);
         });
     auto *win = new NetzacWindow(QString(), nullptr, true, PopupOptions(), std::move(profile));
     win->setAttribute(Qt::WA_DeleteOnClose);

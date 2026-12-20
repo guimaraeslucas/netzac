@@ -2878,3 +2878,7 @@ msgstr ""
 #: shell/netzac/netzacwindow.cpp
 msgid "Selected browsing data cleared."
 msgstr ""
+
+#: shell/netzac/dialogs.cpp
+msgid "Unable to create the destination folder:\n%1"
+msgstr ""

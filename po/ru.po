@@ -2880,3 +2880,7 @@ msgstr "Удалить данные"
 #: shell/netzac/netzacwindow.cpp
 msgid "Selected browsing data cleared."
 msgstr "Выбранные данные браузера очищены."
+
+#: shell/netzac/dialogs.cpp
+msgid "Unable to create the destination folder:\n%1"
+msgstr "Не удалось создать папку назначения:\n%1"

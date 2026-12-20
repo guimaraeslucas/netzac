@@ -2880,3 +2880,7 @@ msgstr "Cancella dati"
 #: shell/netzac/netzacwindow.cpp
 msgid "Selected browsing data cleared."
 msgstr "Dati di navigazione selezionati cancellati."
+
+#: shell/netzac/dialogs.cpp
+msgid "Unable to create the destination folder:\n%1"
+msgstr "Impossibile creare la cartella di destinazione:\n%1"
