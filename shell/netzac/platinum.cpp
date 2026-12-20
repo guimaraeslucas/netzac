@@ -571,145 +571,424 @@ QPixmap makeNavIcon(const QString &name, int size)
     pm.fill(Qt::transparent);
     QPainter p(&pm);
     p.setRenderHint(QPainter::Antialiasing, false);
+    if (size != 20)
+        p.scale(size / 20.0, size / 20.0);
 
     const QColor black(QStringLiteral("#000000"));
     const QColor white(QStringLiteral("#ffffff"));
-    // Classic Mac OS 8 Navigator purple & light pink highlight palette
+    const QColor shadow(0, 0, 0, 44);
+
+    // Classic Mac OS 7/8 Navigator purple & soft pink Platinum palette
     const QColor purple(QStringLiteral("#685096"));
     const QColor purpleLight(QStringLiteral("#8b72ba"));
+    const QColor purpleMid(QStringLiteral("#a98fd6"));
     const QColor purpleDark(QStringLiteral("#3b2a5e"));
+    const QColor lavender(QStringLiteral("#e4daf2"));
+    const QColor lavenderLight(QStringLiteral("#f2ecff"));
     const QColor pinkLight(QStringLiteral("#f4c6e7"));
     const QColor pinkSoft(QStringLiteral("#ffe3f5"));
     const QColor gold(QStringLiteral("#f2c230"));
     const QColor goldDark(QStringLiteral("#996600"));
     const QColor red(QStringLiteral("#cc2222"));
-    const QColor redLight(QStringLiteral("#ff6655"));
-    const QColor grayLight(QStringLiteral("#eeeeee"));
-    const QColor grayMid(QStringLiteral("#999999"));
+    const QColor redLight(QStringLiteral("#ff7766"));
+    const QColor mintHi(QStringLiteral("#d8ffea"));
+    const QColor mint(QStringLiteral("#88e6b0"));
+    const QColor emerald(QStringLiteral("#48aa70"));
+    const QColor emeraldDark(QStringLiteral("#266840"));
+    const QColor cream(QStringLiteral("#ffffdd"));
+    const QColor yellow(QStringLiteral("#ffee66"));
+    const QColor grass(QStringLiteral("#44aa44"));
+    const QColor grassDark(QStringLiteral("#226622"));
+
+    // Authentic Mac OS 7/8 ordered 2x2 checkerboard dither helpers
+    const auto ditherRect = [&](const QRect &r, const QColor &c1, const QColor &c2) {
+        for (int y = r.top(); y <= r.bottom(); ++y) {
+            for (int x = r.left(); x <= r.right(); ++x) {
+                p.setPen(((x + y) & 1) == 0 ? c1 : c2);
+                p.drawPoint(x, y);
+            }
+        }
+    };
+    const auto ditherPolygon = [&](const QPolygon &poly, const QColor &c1, const QColor &c2) {
+        p.save();
+        p.setClipRegion(QRegion(poly));
+        ditherRect(poly.boundingRect(), c1, c2);
+        p.restore();
+    };
 
     if (name == QLatin1String("back"))
     {
+        // Classic 3D beveled mint-emerald arrow pointing left with 2x2 dithering
         const QPolygon arrow({
             QPoint(2, 10),
             QPoint(9, 3),
             QPoint(9, 7),
-            QPoint(17, 7),
-            QPoint(17, 13),
+            QPoint(16, 7),
+            QPoint(16, 13),
             QPoint(9, 13),
             QPoint(9, 17),
         });
-        p.setPen(QPen(black, 1));
-        p.setBrush(purple);
+        // Subtle ground shadow
+        p.setPen(Qt::NoPen);
+        p.setBrush(shadow);
+        p.drawPolygon(arrow.translated(1, 1));
+
+        // Base fill + ordered 2x2 mint/emerald dither
+        p.setPen(black);
+        p.setBrush(mint);
         p.drawPolygon(arrow);
-        p.setPen(pinkLight);
-        p.drawLine(4, 9, 8, 5);
-        p.drawLine(9, 8, 16, 8);
-        p.setPen(purpleLight);
-        p.drawLine(9, 9, 16, 9);
-        p.setPen(purpleDark);
-        p.drawLine(9, 12, 16, 12);
+        ditherPolygon(
+            QPolygon({QPoint(3, 10), QPoint(9, 4), QPoint(9, 16)}),
+            mint,
+            emerald);
+        ditherRect(QRect(9, 8, 7, 5), mint, emerald);
+
+        // Crisp top-left highlight & bottom-right bevel
+        p.setPen(white);
+        p.drawLine(3, 9, 8, 4);
+        p.drawLine(9, 8, 15, 8);
+        p.setPen(mintHi);
+        p.drawLine(4, 10, 8, 6);
+        p.drawLine(9, 9, 14, 9);
+        p.setPen(emeraldDark);
+        p.drawLine(9, 12, 15, 12);
+        p.drawLine(4, 11, 8, 15);
+        p.drawLine(15, 8, 15, 12);
+
+        // Re-stroke crisp 1px black outline
+        p.setPen(black);
+        p.setBrush(Qt::NoBrush);
+        p.drawPolygon(arrow);
     }
     else if (name == QLatin1String("forward"))
     {
+        // Matching 3D beveled mint-emerald arrow pointing right with 2x2 dithering
         const QPolygon arrow({
             QPoint(17, 10),
             QPoint(10, 3),
             QPoint(10, 7),
-            QPoint(2, 7),
-            QPoint(2, 13),
+            QPoint(3, 7),
+            QPoint(3, 13),
             QPoint(10, 13),
             QPoint(10, 17),
         });
-        p.setPen(QPen(black, 1));
-        p.setBrush(purple);
+        p.setPen(Qt::NoPen);
+        p.setBrush(shadow);
+        p.drawPolygon(arrow.translated(1, 1));
+
+        p.setPen(black);
+        p.setBrush(mint);
         p.drawPolygon(arrow);
-        p.setPen(pinkLight);
-        p.drawLine(3, 8, 10, 8);
-        p.drawLine(11, 5, 15, 9);
-        p.setPen(purpleLight);
-        p.drawLine(3, 9, 10, 9);
-        p.setPen(purpleDark);
-        p.drawLine(3, 12, 10, 12);
+        ditherPolygon(
+            QPolygon({QPoint(16, 10), QPoint(10, 4), QPoint(10, 16)}),
+            mint,
+            emerald);
+        ditherRect(QRect(4, 8, 6, 5), mint, emerald);
+
+        p.setPen(white);
+        p.drawLine(4, 8, 10, 8);
+        p.drawLine(11, 4, 15, 8);
+        p.setPen(mintHi);
+        p.drawLine(4, 9, 10, 9);
+        p.drawLine(11, 6, 14, 9);
+        p.setPen(emeraldDark);
+        p.drawLine(4, 12, 10, 12);
+        p.drawLine(11, 15, 15, 11);
+        p.drawLine(11, 11, 11, 15);
+
+        p.setPen(black);
+        p.setBrush(Qt::NoBrush);
+        p.drawPolygon(arrow);
     }
     else if (name == QLatin1String("reload"))
     {
-        p.setPen(black);
-        p.setBrush(white);
-        p.drawRect(5, 3, 10, 14);
-        p.setPen(pinkLight);
-        p.drawLine(6, 4, 14, 4);
-        p.setPen(purpleDark);
-        p.drawArc(2, 2, 15, 15, 30 * 16, 140 * 16);
-        p.drawArc(2, 2, 15, 15, 210 * 16, 140 * 16);
+        // Classic Netscape Mac 3D curled Navigator lavender-purple ribbon loop
+        p.setPen(Qt::NoPen);
+        p.setBrush(shadow);
+        p.drawRect(8, 5, 10, 12);
+        p.drawRect(5, 14, 12, 4);
+
+        // 1. Deep purple back vertical loop (right side)
+        const QPolygon backCurve({
+            QPoint(9, 2),
+            QPoint(14, 2),
+            QPoint(16, 4),
+            QPoint(16, 14),
+            QPoint(13, 17),
+            QPoint(9, 17),
+            QPoint(9, 13),
+            QPoint(12, 13),
+            QPoint(12, 6),
+            QPoint(9, 6),
+        });
+        p.setPen(Qt::NoPen);
         p.setBrush(purple);
+        p.drawPolygon(backCurve);
+        ditherPolygon(backCurve, purple, purpleDark);
+        p.setPen(purpleLight);
+        p.drawLine(13, 5, 13, 13);
         p.setPen(black);
-        p.drawPolygon(QPolygon({QPoint(15, 5), QPoint(18, 9), QPoint(12, 9)}));
-        p.drawPolygon(QPolygon({QPoint(4, 14), QPoint(1, 10), QPoint(7, 10)}));
-        p.setPen(pinkLight);
-        p.drawPoint(15, 7);
-        p.drawPoint(4, 12);
+        p.setBrush(Qt::NoBrush);
+        p.drawPolygon(backCurve);
+
+        // 2. Lower curled lavender ribbon coming forward at the bottom
+        const QPolygon lowerCurl({
+            QPoint(4, 12),
+            QPoint(12, 12),
+            QPoint(12, 17),
+            QPoint(6, 17),
+            QPoint(4, 15),
+        });
+        p.setPen(Qt::NoPen);
+        p.setBrush(lavender);
+        p.drawPolygon(lowerCurl);
+        ditherRect(QRect(5, 13, 7, 3), lavender, purpleMid);
+        p.setPen(white);
+        p.drawLine(5, 13, 11, 13);
+        p.setPen(purple);
+        p.drawLine(6, 16, 11, 16);
+        p.setPen(black);
+        p.setBrush(Qt::NoBrush);
+        p.drawPolygon(lowerCurl);
+
+        // 3. Upper lavender ribbon arch curving into a crisp downward-left arrowhead
+        const QPolygon topBand({
+            QPoint(6, 2),
+            QPoint(12, 2),
+            QPoint(13, 4),
+            QPoint(9, 6),
+            QPoint(5, 6),
+            QPoint(5, 4),
+        });
+        p.setPen(Qt::NoPen);
+        p.setBrush(lavender);
+        p.drawPolygon(topBand);
+        ditherRect(QRect(6, 3, 6, 3), lavenderLight, purpleMid);
+        p.setPen(white);
+        p.drawLine(6, 3, 11, 3);
+        p.setPen(black);
+        p.setBrush(Qt::NoBrush);
+        p.drawPolygon(topBand);
+
+        // Solid crisp downward-left arrowhead over clean interior
+        const QPolygon head({
+            QPoint(2, 6),
+            QPoint(11, 6),
+            QPoint(6, 11),
+        });
+        p.setPen(Qt::NoPen);
+        p.setBrush(lavenderLight);
+        p.drawPolygon(head);
+        ditherRect(QRect(4, 7, 5, 2), lavenderLight, purpleMid);
+        p.setPen(white);
+        p.drawLine(4, 7, 9, 7);
+        p.setPen(purpleLight);
+        p.drawPoint(6, 9);
+        p.setPen(black);
+        p.setBrush(Qt::NoBrush);
+        p.drawPolygon(head);
     }
     else if (name == QLatin1String("home"))
     {
+        // Classic Mac OS 7/8 Platinum cottage with 2x2 dithered purple roof & garden
+        p.setPen(Qt::NoPen);
+        p.setBrush(shadow);
+        p.drawRect(5, 10, 13, 9);
+
+        // Chimney on upper right slope
         p.setPen(black);
-        p.setBrush(purpleDark);
-        p.drawRect(13, 3, 2, 4);
-        const QPolygon roof({QPoint(10, 2), QPoint(2, 10), QPoint(18, 10)});
+        p.setBrush(purple);
+        p.drawRect(13, 2, 2, 5);
+        p.setPen(purpleMid);
+        p.drawLine(14, 3, 14, 5);
+
+        // Bright sunlit front wall (x: 4..11, y: 9..17)
+        p.setPen(black);
+        p.setBrush(lavenderLight);
+        p.drawRect(4, 9, 8, 8);
+        ditherRect(QRect(5, 10, 6, 7), lavenderLight, lavender);
+        p.setPen(white);
+        p.drawLine(5, 10, 5, 16);
+        p.drawLine(5, 10, 10, 10);
+
+        // Shaded 3D right side wall (x: 12..16, y: 9..17)
+        p.setPen(black);
+        p.setBrush(purpleMid);
+        p.drawRect(12, 9, 4, 8);
+        ditherRect(QRect(13, 10, 3, 7), purpleMid, purpleLight);
+        p.setPen(purple);
+        p.drawLine(15, 10, 15, 16);
+
+        // Pitched gable roof with crisp 2x2 purple dither & sunlit left slope
+        const QPolygon roof({
+            QPoint(8, 2),
+            QPoint(17, 9),
+            QPoint(2, 9),
+        });
+        p.setPen(black);
         p.setBrush(purple);
         p.drawPolygon(roof);
+        ditherPolygon(QPolygon({QPoint(8, 3), QPoint(15, 8), QPoint(4, 8)}), purpleLight, purple);
+        // Sunlit triangular gable highlight
+        p.setPen(white);
+        p.drawLine(3, 8, 7, 4);
         p.setPen(pinkLight);
-        p.drawLine(10, 4, 4, 9);
+        p.drawLine(4, 8, 8, 4);
+        p.setPen(purpleDark);
+        p.drawLine(9, 4, 15, 8);
         p.setPen(black);
-        p.setBrush(pinkSoft);
-        p.drawRect(4, 10, 12, 8);
-        p.setPen(pinkLight);
-        p.drawLine(5, 11, 15, 11);
+        p.setBrush(Qt::NoBrush);
+        p.drawPolygon(roof);
+
+        // Front door (centered on front wall) with gold doorknob + tiny side window
         p.setPen(black);
         p.setBrush(purpleDark);
-        p.drawRect(8, 12, 4, 6);
-        p.setBrush(purpleLight);
-        p.drawRect(5, 12, 2, 2);
+        p.drawRect(6, 12, 3, 5);
+        p.setPen(purple);
+        p.drawLine(7, 13, 7, 16);
+        p.setPen(gold);
+        p.drawPoint(8, 15);
+
+        p.setPen(black);
+        p.setBrush(pinkSoft);
+        p.drawRect(13, 11, 2, 2);
+
+        // Tiny green grass tufts & red/pink blossoms along bottom corners
+        p.setPen(grassDark);
+        p.drawLine(2, 17, 5, 17);
+        p.drawLine(15, 17, 18, 17);
+        p.setPen(grass);
+        p.drawPoint(2, 16);
+        p.drawPoint(4, 16);
+        p.drawPoint(16, 16);
+        p.drawPoint(18, 16);
+        p.setPen(red);
+        p.drawPoint(3, 16);
+        p.drawPoint(17, 16);
+        p.setPen(pinkLight);
+        p.drawPoint(1, 17);
     }
     else if (name == QLatin1String("find"))
     {
-        // Purple/pink magnifying glass over white page
+        // Diagonal 3D Navigator purple flashlight projecting a dithered yellow light beam
+        // Dithered warm glowing light cone to upper-right
+        const QPolygon beam({
+            QPoint(10, 4),
+            QPoint(18, 1),
+            QPoint(18, 10),
+            QPoint(13, 8),
+        });
+        ditherPolygon(beam, yellow, cream);
+        p.setPen(white);
+        p.drawPoint(15, 3);
+        p.drawPoint(17, 5);
+        p.drawPoint(14, 6);
+        p.setPen(yellow);
+        p.drawPoint(17, 2);
+        p.drawPoint(18, 7);
+        p.drawPoint(13, 2);
+
+        // Soft cast shadow under flashlight
+        p.setPen(Qt::NoPen);
+        p.setBrush(shadow);
+        p.drawPolygon(QPolygon({QPoint(4, 17), QPoint(14, 9), QPoint(15, 11), QPoint(6, 18)}));
+
+        // Flashlight barrel (diagonal) + flared reflector head
+        const QPolygon body({
+            QPoint(2, 14),
+            QPoint(8, 8),
+            QPoint(9, 5),
+            QPoint(14, 9),
+            QPoint(11, 11),
+            QPoint(5, 17),
+        });
         p.setPen(black);
-        p.setBrush(white);
-        p.drawRect(3, 2, 11, 14);
-        p.setPen(grayMid);
-        p.drawLine(5, 5, 11, 5);
-        p.drawLine(5, 8, 9, 8);
-        p.drawLine(5, 11, 10, 11);
+        p.setBrush(purple);
+        p.drawPolygon(body);
+        ditherPolygon(
+            QPolygon({QPoint(3, 14), QPoint(9, 7), QPoint(12, 9), QPoint(5, 16)}),
+            purpleMid,
+            purple);
+        // Sunlit white specular stripe along barrel top & glowing yellow lens rim
+        p.setPen(white);
+        p.drawLine(4, 13, 9, 8);
+        p.setPen(lavenderLight);
+        p.drawLine(9, 6, 12, 8);
+        p.setPen(purpleDark);
+        p.drawLine(5, 16, 11, 10);
+        p.setPen(yellow);
+        p.drawLine(10, 6, 13, 9);
+        // Small power switch bump on top of barrel
         p.setPen(black);
-        p.setBrush(pinkSoft);
-        p.drawEllipse(6, 5, 8, 8);
+        p.drawPoint(6, 9);
         p.setPen(pinkLight);
-        p.drawArc(7, 6, 6, 6, 45 * 16, 120 * 16);
-        p.setPen(QPen(purpleDark, 2));
-        p.drawLine(13, 12, 17, 16);
+        p.drawPoint(7, 9);
+        // Re-stroke crisp 1px black outline
         p.setPen(black);
-        p.drawRect(6, 5, 8, 8);
+        p.setBrush(Qt::NoBrush);
+        p.drawPolygon(body);
     }
     else if (name == QLatin1String("print"))
     {
+        // Classic 3D isometric Navigator purple/lavender desktop printer with cream paper
+        p.setPen(Qt::NoPen);
+        p.setBrush(shadow);
+        p.drawRect(3, 10, 16, 8);
+
+        // Cream paper rising cleanly from top feeder
         p.setPen(black);
-        p.setBrush(white);
-        p.drawRect(5, 2, 10, 6);
-        p.setPen(purpleLight);
-        p.drawLine(7, 4, 13, 4);
-        p.drawLine(7, 6, 11, 6);
+        p.setBrush(cream);
+        p.drawRect(5, 2, 9, 6);
+        p.setPen(white);
+        p.drawLine(6, 3, 6, 7);
+        p.drawLine(6, 3, 13, 3);
+        p.setPen(goldDark);
+        p.drawLine(7, 4, 11, 4);
+        p.drawLine(7, 6, 12, 6);
+
+        // Top deck bevel
+        const QPolygon topDeck({
+            QPoint(2, 10),
+            QPoint(5, 7),
+            QPoint(15, 7),
+            QPoint(18, 10),
+        });
         p.setPen(black);
-        p.setBrush(pinkSoft);
-        p.drawRect(2, 8, 16, 7);
-        p.setPen(pinkLight);
-        p.drawLine(3, 9, 17, 9);
+        p.setBrush(lavender);
+        p.drawPolygon(topDeck);
+        ditherPolygon(topDeck, lavenderLight, purpleMid);
+        p.setPen(white);
+        p.drawLine(3, 10, 5, 8);
+        p.drawLine(6, 8, 14, 8);
+
+        // Main printer body front face + right shaded bezel
         p.setPen(black);
-        p.setBrush(purple);
-        p.drawRect(4, 11, 12, 3);
-        p.setBrush(white);
-        p.drawRect(5, 13, 10, 5);
+        p.setBrush(purpleMid);
+        p.drawRect(2, 10, 16, 7);
+        ditherRect(QRect(3, 11, 11, 5), lavender, purpleMid);
+        ditherRect(QRect(14, 11, 3, 5), purpleLight, purple);
+        p.setPen(white);
+        p.drawLine(3, 11, 13, 11);
         p.setPen(purpleDark);
-        p.drawPoint(15, 9);
+        p.drawLine(3, 16, 17, 16);
+
+        // Dark paper output tray slot & front status LEDs (amber + green)
+        p.setPen(black);
+        p.setBrush(purpleDark);
+        p.drawRect(4, 13, 8, 2);
+        p.setPen(white);
+        p.drawLine(5, 14, 10, 14);
+        p.setPen(gold);
+        p.drawPoint(13, 13);
+        p.setPen(grass);
+        p.drawPoint(15, 13);
+
+        // Bottom base edge
+        p.setPen(black);
+        p.drawLine(4, 17, 15, 17);
+        p.setBrush(Qt::NoBrush);
+        p.drawPolygon(topDeck);
+        p.drawRect(2, 10, 16, 7);
     }
     else if (name == QLatin1String("pdf"))
     {
@@ -730,7 +1009,7 @@ QPixmap makeNavIcon(const QString &name, int size)
 
         const QPolygon fold({QPoint(12, 1), QPoint(16, 5), QPoint(12, 5)});
         p.setPen(black);
-        p.setBrush(QColor(QStringLiteral("#e4daf2")));
+        p.setBrush(lavender);
         p.drawPolygon(fold);
 
         p.setPen(purpleLight);
@@ -909,25 +1188,55 @@ QPixmap makeNavIcon(const QString &name, int size)
     }
     else if (name == QLatin1String("stop"))
     {
-        const QPolygon octPts({
-            QPoint(6, 2),
-            QPoint(14, 2),
-            QPoint(18, 6),
-            QPoint(18, 14),
-            QPoint(14, 18),
-            QPoint(6, 18),
-            QPoint(2, 14),
-            QPoint(2, 6),
-        });
+        // Classic 3D Navigator purple/lavender vertical traffic signal with glowing red top lens
+        p.setPen(Qt::NoPen);
+        p.setBrush(shadow);
+        p.drawRect(6, 3, 10, 16);
+
+        // Compact 1px visor ears on the sides of each light (not protruding legs)
+        p.setPen(black);
+        for (int vy : {4, 8, 12}) {
+            p.drawLine(4, vy, 4, vy + 1);
+            p.drawLine(15, vy, 15, vy + 1);
+        }
+
+        // Main traffic light housing (x: 5..14, y: 2..17) with 2x2 lavender/purple dither
+        p.setPen(black);
+        p.setBrush(lavender);
+        p.drawRect(5, 2, 9, 15);
+        ditherRect(QRect(6, 3, 7, 13), lavender, purpleMid);
+        p.setPen(white);
+        p.drawLine(6, 3, 12, 3);
+        p.drawLine(6, 3, 6, 15);
+        p.setPen(purple);
+        p.drawLine(13, 3, 13, 16);
+        p.drawLine(6, 16, 13, 16);
+
+        // Subtle horizontal dividers between the three lens compartments
+        p.setPen(purpleLight);
+        p.drawLine(6, 7, 13, 7);
+        p.drawLine(6, 11, 13, 11);
+
+        // Top glowing ruby-red lens (x: 7..12, y: 3..6) with specular glint
         p.setPen(black);
         p.setBrush(red);
-        p.drawPolygon(octPts);
+        p.drawRect(7, 3, 5, 3);
         p.setPen(redLight);
-        p.drawLine(6, 3, 13, 3);
-        p.drawLine(3, 6, 3, 13);
+        p.drawLine(8, 4, 10, 4);
+        p.drawPoint(8, 5);
         p.setPen(white);
-        p.drawLine(7, 7, 13, 13);
-        p.drawLine(13, 7, 7, 13);
+        p.drawPoint(8, 4);
+
+        // Middle & bottom dark unlit lenses with soft purple highlight
+        for (int ly : {8, 12}) {
+            p.setPen(black);
+            p.setBrush(purpleDark);
+            p.drawRect(7, ly, 5, 3);
+            p.setPen(purpleLight);
+            p.drawPoint(8, ly + 1);
+            p.setPen(purpleMid);
+            p.drawPoint(9, ly + 1);
+        }
     }
 
     p.end();

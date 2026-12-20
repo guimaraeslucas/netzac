@@ -1,5 +1,8 @@
 Netzac Navigator 
 ======================
+Classic Navigation Toolbar Icons - 12/19/2026
+Redesigned the Navigation Toolbar buttons with new 3D pixel-art icons inspired by classic Netscape Navigator for Mac OS, featuring mint-green Back and Forward arrows, a curled periwinkle Reload ribbon, an isometric Home cottage, a glowing flashlight Find icon, a desktop Print icon, and a glowing red traffic light Stop icon.
+
 ZacOS 9 Private Toolbar Colors & Numeric Inputs - 12/19/2026
 Buttons on the Location Bar and Personal Toolbar now adopt the active window color in the ZacOS 9 theme (matching the lavender tint in Private windows while keeping normal mode unchanged), and numeric spin fields now use the classic ZacOS 9 / Mac OS 8 appearance with stacked little arrows.
 
